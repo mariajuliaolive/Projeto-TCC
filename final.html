@@ -88,6 +88,26 @@
 
         <p class="situacao" id="situacaoEnvio"></p>
 
+        <!-- Os resultados: o perfil declarado ao lado do que a
+             pessoa fez em cada nível. Montados por resultados.js
+             e final.js, só com números reais desta pessoa. -->
+        <section class="resultados" id="resultados" hidden aria-labelledby="tituloResultados">
+          <h3 class="resultados__titulo" id="tituloResultados">Seus resultados</h3>
+          <p class="resultados__aviso">
+            Esta página descreve o que você declarou no questionário e o que
+            você fez no ambiente virtual. <strong>Não é diagnóstico nem
+            avaliação clínica.</strong>
+          </p>
+
+          <div class="resultados__perfil" id="resultadosPerfil"></div>
+
+          <div class="resultados__rolagem">
+            <table class="resultados__tabela" id="resultadosNiveis"></table>
+          </div>
+
+          <ul class="resultados__frases" id="resultadosFrases"></ul>
+        </section>
+
         <div class="acoes">
           <a class="botao botao--principal" href="index.html">
             Voltar ao início
@@ -117,6 +137,7 @@
   <script src="pesquisa.js"></script>
   <script src="configuracao.js"></script>
   <script src="armazenamento.js"></script>
+  <script src="resultados.js"></script>
   <script src="final.js"></script>
 </body>
 </html>

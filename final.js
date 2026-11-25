@@ -206,6 +206,8 @@ document.querySelector('#enviar').addEventListener('click', async function () {
     'Suas respostas foram registradas. Elas ajudam a avaliar o protótipo '
     + 'e vão aparecer no trabalho apenas como um código, sem identificar você.';
 
+  mostrarResultados();
+
   /* Envio depois de a tela já ter mudado: ninguém espera a
      rede para receber um obrigada. */
   const situacao = document.querySelector('#situacaoEnvio');
@@ -231,13 +233,101 @@ document.querySelector('#enviar').addEventListener('click', async function () {
 });
 
 /* =========================================================
+   OS RESULTADOS
+
+   Depois do questionário (para não influenciar as respostas),
+   o perfil declarado ao lado do que a pessoa fez em cada nível.
+   As regras de cada frase estão em resultados.js.
+   ========================================================= */
+const ENCERRAMENTOS = {
+  proximo: 'avançou',
+  sair: 'saiu',
+  interrompida: 'interrompido',
+  fechou: 'fechou a página'
+};
+
+function porcento(valor) {
+  return typeof valor === 'number' ? Math.round(valor * 100) + '%' : '—';
+}
+
+function mostrarResultados() {
+  if (!animalFeito) {
+    return;
+  }
+  const r = montarResultados(Armazenamento.perfil(), Armazenamento.historico(), animalFeito.id);
+  if (!r.niveis.length && r.perfil.medo === undefined) {
+    return;
+  }
+
+  /* ---------- o perfil ---------- */
+  const perfil = Armazenamento.perfil() || {};
+  const blocos = [];
+  if (perfil.medo) {
+    blocos.push(`<div class="resultados__linha"><strong>Medo declarado (0 a 5):</strong> `
+      + ANIMAIS.map(function (a) {
+        const nota = perfil.medo[a.id];
+        const texto = `${a.nome} ${typeof nota === 'number' ? nota : '—'}`;
+        return a.id === animalFeito.id ? `<span class="atual">${texto}</span>` : `<span>${texto}</span>`;
+      }).join('') + '</div>');
+  }
+  if (perfil.rastreio && typeof perfil.rastreio.total === 'number') {
+    const alvo = buscarAnimal(perfil.rastreio.animal_alvo);
+    const maximos = {};
+    IMPACTO.dimensoes.forEach(function (d) { maximos[d.id] = d.itens.length * ESCALA_IMPACTO.maximo; });
+    blocos.push(`<div class="resultados__linha"><strong>Questionário, sobre ${alvo ? alvo.nome.toLowerCase() : 'o animal-alvo'}:</strong> `
+      + IMPACTO.dimensoes.map(function (d) {
+        return `<span>${d.titulo.split(' (')[0]}: ${perfil.rastreio[d.id]} de ${maximos[d.id]}</span>`;
+      }).join('') + `<span>Total: ${perfil.rastreio.total} de 40</span></div>`);
+  }
+  document.querySelector('#resultadosPerfil').innerHTML = blocos.join('');
+
+  /* ---------- os níveis ---------- */
+  const tabela = document.querySelector('#resultadosNiveis');
+  if (r.niveis.length) {
+    tabela.innerHTML = `
+      <thead><tr>
+        <th>Nível</th><th>Tempo</th><th>Mais perto</th><th>Animais paravam a</th>
+        <th>Aproximou</th><th>Afastou</th><th>Recuos</th><th>Olhando</th>
+        <th>Tempo para notar</th><th>Desconforto</th><th>Terminou</th>
+      </tr></thead>
+      <tbody>${r.niveis.map(function (m) {
+        return `<tr>
+          <td>${m.nivel}</td>
+          <td>${segundos(m.duracao)}</td>
+          <td>${metros(m.distancia_minima)}</td>
+          <td>${metros(m.distancia_nivel)}</td>
+          <td>${metros(m.aproximacao)}</td>
+          <td>${metros(m.afastamento)}</td>
+          <td>${m.recuos}</td>
+          <td>${porcento(m.tempo_olhando)}</td>
+          <td>${segundos(m.latencia_media)}</td>
+          <td>${typeof m.desconforto_maximo === 'number' ? m.desconforto_maximo + '/10' : '—'}</td>
+          <td>${ENCERRAMENTOS[m.encerramento] || '—'}</td>
+        </tr>`;
+      }).join('')}</tbody>`;
+  } else {
+    tabela.parentNode.hidden = true;
+  }
+
+  /* ---------- o que os dados mostram ---------- */
+  document.querySelector('#resultadosFrases').innerHTML = r.frases
+    .map(function (f) { return `<li>${f}</li>`; }).join('');
+
+  document.querySelector('#resultados').hidden = false;
+}
+
+/* =========================================================
    JÁ RESPONDEU?
 
    Um participante responde uma vez. Se voltar à página, o
    aviso evita gravar duas vezes a mesma percepção — o que
    contaria a mesma pessoa duas vezes na média.
    ========================================================= */
-const CHAVE_RESPONDIDO = 'vr-exposicao:questionario-final';
+/* Por participante: no dia da coleta o mesmo computador atende
+   várias pessoas, e a segunda não pode ver o aviso da primeira. */
+const quemResponde = Armazenamento.participante();
+const CHAVE_RESPONDIDO = 'vr-exposicao:questionario-final'
+  + (quemResponde ? ':' + quemResponde.id : '');
 
 try {
   if (localStorage.getItem(CHAVE_RESPONDIDO)) {

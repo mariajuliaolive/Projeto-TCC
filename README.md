@@ -50,7 +50,7 @@ cadastro.html      consentimento, cadastro e questionario de rastreio (4 passos)
 selecao.html       escolha do estimulo, do nivel e do modo (tela ou VR Box)
 vrbox.html         preparar o VR Box: controle, calibracao, ajuste das lentes
 experiencia.html   cena 3D em A-Frame
-final.html         questionario final de percepcao
+final.html         questionario final de percepcao e tela de resultados
 
 FONTES UNICAS DE VERDADE
 dados.js           os 5 animais e os 5 niveis
@@ -67,13 +67,15 @@ DE CADA PAGINA     cadastro.*, selecao.*, final.*, vrbox.css, vrbox-entrada.js,
 
 COMPONENTES DA CENA 3D
 cenarios.js        os quatro ambientes, superficies, obstaculos e esconderijos
-comportamentos.js  como cada especie se move (vida-animal) e o carinho na cobra
+comportamentos.js  como cada especie se move (vida-animal) e a agenda de aparicoes
 animador.js        toca as animacoes que vem dentro do .glb
-descoberta.js      portas de armario e animais que aparecem ao serem achados
+descoberta.js      portas de armario (abrem por clique ou sozinhas)
 controles.js       andar no celular (joystick de toque)
 painel.js          paineis de texto desenhados num canvas (usados no VR)
 console.js         o painel de comandos dentro do oculos
-metricas.js        mede distancia, recuos, agitacao, olhar e deslocamento
+metricas.js        calcula as metricas de cada nivel (ver "Metricas", abaixo)
+sons.js            os sons dos animais, tocados como acontecimentos
+resultados.js      regras da tela de resultados (perfil x comportamento)
 vrbox.js           modo VR Box: tela dividida, mira, controle e marcha no lugar
 
 OUTRAS PASTAS
@@ -163,32 +165,25 @@ contato e sempre com UM animal, para todos os participantes.
 | Sapo   | 1     | 1  | 3  | 6  | 10 | 15 |
 | Cobra  | 0,5   | 1  | 2  | 3  | 5  | 8  |
 
-## Animais escondidos
+## Aparicao dos animais
 
-Do nivel 2 em diante, parte dos animais comeca **invisivel**, dentro de
-um armario ou atras de um movel, e so aparece quando a pessoa o encontra.
-Sao 35% das copias nos niveis 2 e 3, e 45% nos niveis 4 e 5.
+Nao ha procura. Parte dos animais ja esta na cena quando o nivel comeca;
+os outros APARECEM em instantes combinados (o primeiro aos 4 s, os demais
+ao longo dos 40 s seguintes), vindos de um elemento do cenario:
 
-Cada cenario declara seus esconderijos em `cenarios.js`, com
-`esconderijo(x, z, porta)` (no chao) ou `esconderijoNaSuperficie(...)`
-(em parede ou teto, so para algumas especies). Sao 32 no total: 11 na
-sala (6 em paredes e no teto, so para a aranha), 11 na cozinha (5 dentro
-dos armarios, com porta, e 2 na parede, so para a barata), 5 na floresta
-e 5 no quintal.
+| animal | ja na cena | de onde aparece |
+|--------|------------|-----------------|
+| Cobra  | todas      | nao aparece: esta no chao da mata desde o inicio |
+| Aranha | nenhuma nos niveis 1-2; 30% do 3 em diante | sai do aparador (a porta abre sozinha, com rangido), de tras dos quadros, da cortina e da tevê, ou desce do teto por um fio |
+| Barata | metade     | de baixo dos armarios, de tras da geladeira, do fogao e da lixeira |
+| Rato   | metade     | de baixo do sofa, da mesa, da estante; de tras da luminaria e do vaso |
+| Sapo   | um terco   | vem pulando do fundo do quintal ou do tanque |
 
-Dois modos de aparecer, no componente `revela-perto` (`descoberta.js`):
-
-| esconderijo | como aparece |
-|-------------|--------------|
-| com porta   | so quando a pessoa **abre a porta do armario** (clique ou mira) |
-| sem porta   | quando a pessoa **chega a menos de 1,6 m** dele |
-
-Ao aparecer, o animal corre para fora do esconderijo, em direcao ao meio
-do ambiente. O HUD mostra "Animais encontrados: X de Y" — sem isso, quem
-explora desiste achando que ja viu tudo.
-
-A exposicao passa a acontecer no ritmo de quem explora: e a pessoa que
-decide quando abrir a proxima porta, e o controle continua com ela.
+No nivel 1, o unico animal aparece (menos a cobra). Os pontos de entrada
+estao em `cenarios.js` (`esconderijo` e `esconderijoNaSuperficie`, com a
+lista de especies que podem sair de cada um). A agenda (componente
+`agenda`, em `comportamentos.js`) conta o tempo de cena: com a aba em
+segundo plano, ninguem aparece.
 
 ## Modelos 3D
 
@@ -228,45 +223,25 @@ controlada. Modelos sem animacao recebem um movimento gerado por codigo.
 
 ### Comportamento de cada copia
 
-Um grupo em que todos se mexem igual nao parece um grupo, parece um
-enfeite. Cada copia recebe um comportamento sorteado **com semente**, o
-que significa que o mesmo nivel monta sempre igual — sem isso, dois
-participantes veriam cenas diferentes e a comparacao entre eles perderia
-sentido.
+Todos os animais se movem, em todos os niveis, pelo componente
+`vida-animal` (`comportamentos.js`): a barata corre e sobe pelas paredes,
+armarios e teto; a aranha anda por paredes e teto e desce por um fio; o
+rato anda, para, corre e se esconde sob os moveis; o sapo pula; a cobra
+rasteja. O que muda entre os niveis:
 
-| comportamento | o que faz | custo |
-|---------------|-----------|-------|
-| `quieto`    | so respira (balanco vertical lento) | barato: nao recebe o tocador de animacao |
-| `inquieto`  | toca a animacao `parado` e gira o corpo, olhando em volta | medio |
-| `andarilho` | toca a animacao `movendo`, gira e ainda caminha devagar entre dois pontos proximos | maior |
+- a **distancia do nivel** (`dados.js`): a menor distancia a que um
+  animal chega da pessoa por conta propria. A pessoa pode chegar mais
+  perto — e isso e medido;
+- o **ritmo** (`ritmo` em `dados.js`): 0,6 e 0,75 nos niveis 1 e 2
+  (mais devagar, pausas mais longas), 1 do nivel 3 em diante;
+- a **quantidade**.
 
-Sorteio: nos niveis 1 e 2, 65% ficam quietos e o resto inquietos (nada
-anda). Do nivel 3 em diante, 20% quietos, 20% inquietos e 60% andarilhos;
-quem estava escondido sempre sai andando.
+Ate 16 copias tocam a animacao do arquivo (`LIMITE_ANIMADOS`, em
+`experiencia.js`); as demais andam do mesmo jeito, so com a respiracao.
 
-Do nivel 3 em diante, quem anda e guiado pelo componente `vida-animal`
-(`comportamentos.js`), com um jeito proprio de cada especie: a barata
-corre e sobe pelas paredes e armarios, a aranha anda por paredes e teto e
-desce por um fio, o rato para, muda de rumo e se esconde, o sapo ajeita o
-corpo e pula, a cobra rasteja serpenteando. No nivel 5 a cobra fica numa
-pedra e da para passar a mao nela (componente `carinho`).
-
-Tres regras fixas:
-
-1. **Nenhuma copia fica totalmente imovel.** Quem nao toca animacao
-   recebe pelo menos a respiracao. Sempre ha movimento na cena.
-2. **Sempre ha alguma copia parada.** Sem contraste, o grupo inteiro vira
-   um borrao de movimento e nada chama atencao.
-3. **O animal principal (o primeiro) nunca muda de distancia.** Ela e a
-   distancia que define o nivel, e mudar desmancharia a progressao que
-   estamos medindo. Do nivel 3 em diante ele anda, mas sobre um arco em
-   volta da pessoa, sempre na mesma distancia.
-
-No maximo 10 copias tocam a animacao do arquivo ao mesmo tempo
-(`LIMITE_ANIMADOS`, em `experiencia.js`). Cada modelo animado recalcula a
-posicao de cada osso a cada quadro; a decima primeira copia em diante custa caro e
-ninguem acompanha 24 bichos ao mesmo tempo. As demais continuam
-respirando e girando, que e barato.
+No nivel 5, tocar um animal exige chegar a menos de 1 m dele e
+seleciona-lo. Sem essa regra, no celular e no VR Box, so olhar para um
+animal por 1,5 s contaria como toque.
 
 ### Modelos em uso
 
@@ -334,35 +309,49 @@ hardware adequado, aprovacao em Comite de Etica em Pesquisa.
 
 ## Audio
 
-Dois sons, com papeis diferentes:
+Cada som e um ACONTECIMENTO (`sons.js`): toca uma vez, de onde esta o
+animal que o produziu, quando ele faz aquilo. Nada toca em laco, alem do
+ambiente.
 
-- **ambiente** (`assets/sounds/ambiente.wav`) — o rumor de fundo do
-  comodo. Nao tem posicao: vem de todos os lados. Volume baixo.
-- **animal** (`assets/sounds/<id>.wav`) — posicional, preso a camada da
-  distancia. O navegador calcula o volume pela posicao, entao a
-  progressao dos niveis aparece tambem no som, sem conta nenhuma no
-  codigo: quanto mais perto o animal (ver a tabela de distancias acima),
-  mais alto o som.
+| animal | som e momento |
+|--------|---------------|
+| Rato   | guincho ao parar (as vezes); unhas no piso ao correr |
+| Barata | tique-tique das patas a cada arrancada |
+| Sapo   | coaxar ao chegar e ao parar (as vezes); baque ao pousar |
+| Cobra  | farfalhar de folhas ao rastejar; sibilo quando a pessoa chega perto |
+| Aranha | nenhum (aranhas nao fazem som audivel); rangido da porta do aparador |
 
-Cada arquivo tem o som no comeco e silencio no resto. Tocando em laco, o
-resultado e um som intermitente com pausas naturais, sem codigo para
-controlar o intervalo.
+Os arquivos e volumes estao no campo `sons` de cada animal, em
+`dados.js`. Os `.wav` sao gerados por `ferramentas/gerar-sons.py`
+(sintese); para usar gravacoes reais, troque o arquivo mantendo o nome e
+registre a origem em `assets/CREDITOS.md`.
 
-### O botao "Som" e obrigatorio
+O som comeca desligado: navegadores proibem tocar audio antes de a
+pessoa interagir com a pagina. O botao "Som" liga, e a escolha vale para
+os niveis seguintes.
 
-Navegadores proibem tocar audio antes de a pessoa interagir com a pagina.
-Quem chega a experiencia veio de outra pagina, e o clique anterior nao
-conta. Por isso o som comeca desligado e o botao e a permissao. A escolha
-fica em `sessionStorage`, entao trocar de nivel nao exige reativar; a
-preferencia some ao fechar a aba.
+## Metricas
 
-### Sons provisorios
+Calculadas por `metricas.js`, dez vezes por segundo, so com tempo de
+cena (aba em segundo plano nao conta) e so com os animais VISIVEIS:
 
-Os arquivos atuais foram **sintetizados** por `ferramentas/gerar-sons.py`,
-para permitir avaliar volume, espacializacao e ritmo antes de existirem os
-sons definitivos. Para trocar por sons reais (Freesound.org, por exemplo,
-atento a licenca), basta substituir o `.wav` mantendo o nome. Nenhum
-codigo muda.
+| metrica | o que e |
+|---------|---------|
+| duracao, tempo_exposto | s de cena; s com algum animal visivel |
+| distancia_minima, distancia_media | m, no plano do chao, ate o animal visivel mais proximo |
+| aproximacao, afastamento | m que a PESSOA andou em direcao ao animal mais proximo / para longe (o movimento do animal nao conta) |
+| recuos | episodios de afastamento de 15 cm ou mais |
+| agitacao_media | graus por segundo de giro da cabeca (pelo quaternio, sem o salto de 180 graus) |
+| tempo_olhando | fracao do tempo exposto com algum animal a menos de 30 graus do olhar |
+| aparicoes, aparicoes_vistas, latencia_media | animais que surgiram, quantos foram olhados, tempo medio ate olhar |
+| deslocamento | m percorridos |
+| tocou, toques | toque no nivel 5 |
+| desconforto, desconforto_maximo, relatos_desconforto | ultimo e maior autorrelato (0 a 10), quantos relatos |
+| distancia_nivel, som_ligado, encerramento | contexto do nivel |
+
+Nada e sorteado: sem dado, a metrica fica vazia (null). Se a pagina vai
+para o segundo plano, fica gravado um resumo parcial ("interrompida");
+se a pessoa volta, a medicao continua e o resumo final o substitui.
 
 ## Realidade Virtual (WebXR)
 
@@ -445,6 +434,11 @@ em `pesquisa.js`, e sao os mesmos dos Apendices A e B do TCC.
 Tudo e gravado primeiro no navegador e depois enviado ao Supabase
 (`armazenamento.js`). Se a rede cair, nada se perde: o envio e tentado de
 novo depois.
+
+No fim, depois do questionario final, a tela de resultados mostra o
+perfil declarado (medo por animal e somas do questionario) ao lado das
+metricas de cada nivel, com frases geradas por regras fixas
+(`resultados.js`). Nao e diagnostico.
 
 No Supabase:
 

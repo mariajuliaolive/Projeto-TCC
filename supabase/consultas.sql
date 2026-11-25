@@ -43,7 +43,7 @@ select p.codigo,
        max(s.nivel)                      as nivel_maximo,
        min(m.distancia_minima)           as chegou_a_metros,
        bool_or(m.tocou)                  as tocou_no_animal,
-       sum(m.encontrados)                as encontrados,
+       sum(m.aparicoes_vistas)           as animais_vistos,
        round(sum(m.duracao)::numeric, 0) as segundos_totais
   from participantes p
   left join sessoes s  on s.participante_id = p.id
@@ -87,9 +87,20 @@ select p.codigo,
        m.agitacao_media,
        m.tempo_olhando,
        m.deslocamento,
-       m.encontrados,
+       m.tempo_exposto,
+       m.aproximacao,
+       m.afastamento,
+       m.aparicoes,
+       m.aparicoes_vistas,
+       m.latencia_media,
        m.tocou,
+       m.toques,
        m.desconforto,
+       m.desconforto_maximo,
+       m.relatos_desconforto,
+       m.distancia_nivel,
+       m.som_ligado,
+       m.encerramento,
        m.duracao
   from metricas m
   join participantes p on p.id = m.participante_id

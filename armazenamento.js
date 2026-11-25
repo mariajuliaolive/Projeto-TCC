@@ -181,7 +181,40 @@ const Armazenamento = (function () {
       });
     });
 
+    guardarNoPerfil({ medo: respostas });
     return respostas;
+  }
+
+  /* ---------------------------------------------------------
+     O PERFIL E O HISTÓRICO, NO PRÓPRIO NAVEGADOR
+
+     A fila é esvaziada depois do envio: o que foi para o banco
+     sai do navegador. Mas a tela de resultados, no fim, precisa
+     do medo declarado, do questionário e das medidas de cada
+     nível desta pessoa. Por isso uma cópia fica guardada aqui,
+     por participante. São os MESMOS números que foram para o
+     banco — nada é recalculado nem estimado.
+     --------------------------------------------------------- */
+  function chaveDe(tipo) {
+    const quem = participante();
+    return quem ? 'vr-exposicao:' + tipo + ':' + quem.id : null;
+  }
+
+  function guardarNoPerfil(dados) {
+    const chave = chaveDe('perfil');
+    if (chave) {
+      escrever(chave, Object.assign({}, ler(chave) || {}, dados));
+    }
+  }
+
+  function perfil() {
+    const chave = chaveDe('perfil');
+    return chave ? ler(chave) : null;
+  }
+
+  function historico() {
+    const chave = chaveDe('historico');
+    return (chave && ler(chave)) || [];
   }
 
   /* A parte 2 do questionário de rastreio (o impacto do medo
@@ -202,6 +235,18 @@ const Armazenamento = (function () {
     const somas = typeof somarImpacto === 'function'
       ? somarImpacto(dados.respostas || {})
       : {};
+
+    guardarNoPerfil({
+      rastreio: {
+        animal_alvo: dados.animalAlvo || null,
+        alvo_por_empate: Boolean(dados.empate),
+        trauma: dados.trauma === 'sim' ? true : dados.trauma === 'nao' ? false : null,
+        atencao: somas.atencao === undefined ? null : somas.atencao,
+        autorregulacao: somas.autorregulacao === undefined ? null : somas.autorregulacao,
+        esquiva: somas.esquiva === undefined ? null : somas.esquiva,
+        total: somas.total === undefined ? null : somas.total
+      }
+    });
 
     return enfileirar('rastreio', {
       id: novoId(),
@@ -244,6 +289,9 @@ const Armazenamento = (function () {
 
     const sessao = {
       id: novoId(),
+      /* a linha de métricas desta sessão já nasce com nome: é o
+         que permite substituir um resumo parcial pelo final */
+      idMetricas: novoId(),
       participante_id: quem ? quem.id : null,
       animal: animal,
       nivel: nivel,
@@ -254,20 +302,56 @@ const Armazenamento = (function () {
       concluida: false
     };
 
-    enfileirar('sessoes', sessao);
+    /* a tabela "sessoes" não tem a coluna idMetricas */
+    const linha = Object.assign({}, sessao);
+    delete linha.idMetricas;
+    enfileirar('sessoes', linha);
     return sessao;
   }
 
-  function fecharSessao(sessao, metricas, concluida) {
-    enfileirar('metricas', Object.assign({
-      id: novoId(),
+  /* ---------------------------------------------------------
+     AS MÉTRICAS DE UMA SESSÃO
+
+     Uma linha por sessão, sempre com o mesmo id. Chamada mais
+     de uma vez (um resumo parcial quando a página vai para o
+     segundo plano, o final ao terminar), a linha que ainda está
+     na fila é SUBSTITUÍDA, e não duplicada. Se a parcial já
+     tiver sido enviada, o banco recusa a repetida como
+     duplicada — e o sincronizar trata isso como entregue.
+     --------------------------------------------------------- */
+  function registrarMetricas(sessao, metricas, concluida) {
+    const linha = Object.assign({
+      id: sessao.idMetricas,
       sessao_id: sessao.id,
       participante_id: sessao.participante_id,
       animal: sessao.animal,
       nivel: sessao.nivel,
       fim: new Date().toISOString(),
       concluida: Boolean(concluida)
-    }, metricas));
+    }, metricas);
+
+    const itens = fila();
+    const existente = itens.find(function (i) {
+      return i.tabela === 'metricas' && i.linha.id === linha.id && !i.enviado;
+    });
+    if (existente) {
+      existente.linha = linha;
+      escrever(CHAVE_FILA, itens);
+    } else {
+      enfileirar('metricas', linha);
+    }
+
+    /* e a cópia para a tela de resultados */
+    const chave = chaveDe('historico');
+    if (chave) {
+      const lista = (ler(chave) || []).filter(function (h) {
+        return h.sessao_id !== sessao.id;
+      });
+      lista.push({ sessao_id: sessao.id, animal: sessao.animal, nivel: sessao.nivel,
+                   inicio: sessao.inicio, metricas: linha });
+      escrever(chave, lista);
+    }
+    return linha;
   }
 
   function gravarEvento(sessao, tipo, dado, instante) {
@@ -371,6 +455,10 @@ const Armazenamento = (function () {
       const detalhe = await resposta.text();
       const erro = new Error(`${tabela}: ${resposta.status} ${detalhe.slice(0, 200)}`);
       erro.respondido = true;   // o banco respondeu: a rede está de pé
+      /* "já existe uma linha com este id": ela chegou antes (um
+         envio cuja resposta se perdeu, ou o resumo parcial de
+         uma sessão). Não é falha. */
+      erro.duplicada = resposta.status === 409 || detalhe.indexOf('23505') !== -1;
       throw erro;
     }
   }
@@ -399,6 +487,10 @@ const Armazenamento = (function () {
         await enviarLinha(item.tabela, item.linha);
         entregues.push(item.linha.id);
       } catch (erro) {
+        if (erro.duplicada) {
+          entregues.push(item.linha.id);
+          continue;
+        }
         console.warn('Armazenamento: envio falhou, fica na fila.', erro.message);
 
         /* Dois casos diferentes:
@@ -557,7 +649,9 @@ const Armazenamento = (function () {
     gravarQuestionarioFinal: gravarQuestionarioFinal,
 
     abrirSessao: abrirSessao,
-    fecharSessao: fecharSessao,
+    registrarMetricas: registrarMetricas,
+    perfil: perfil,
+    historico: historico,
     gravarEvento: gravarEvento,
 
     sincronizar: sincronizar,

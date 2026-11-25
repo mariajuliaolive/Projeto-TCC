@@ -325,8 +325,8 @@ function plafon(pai, position) {
 /* =========================================================
    SALA — aranha e rato
    ========================================================= */
-/* Lista preenchida por cada cenário: onde um animal pode estar
-   escondido, e a porta que o revela (quando houver). */
+/* Lista preenchida por cada cenário: de onde os animais podem
+   sair, e a porta que se abre para isso (quando houver). */
 let esconderijos = [];
 
 /* ---------------------------------------------------------
@@ -375,11 +375,17 @@ function esconderijoNaSuperficie(id, u, v, especies) {
   });
 }
 
-/* Um esconderijo guarda três coisas·
+/* PONTOS DE ENTRADA ("esconderijos")
 
-   posicao   onde o animal espera, invisível
-   saida     para onde ele corre quando é descoberto
-   porta     a porta que o revela, quando existe uma
+   Os animais não são procurados: eles APARECEM, num instante
+   combinado, vindo de um destes lugares (ver experiencia.js).
+   Cada ponto guarda:
+
+   posicao   de onde o animal sai (dentro do armário, sob o
+             sofá, atrás da geladeira)
+   saida     até onde ele anda ao sair, antes de seguir a vida
+   porta     a porta que se abre para ele sair, quando existe
+   especies  quem pode sair dali (sem lista: qualquer um)
 
    A saída não é escolhida à mão em cada chamada. Todo
    esconderijo fica encostado em alguma coisa — um armário,
@@ -393,7 +399,7 @@ function esconderijoNaSuperficie(id, u, v, especies) {
    quem entra (z próximo de zero)· dar o passo à frente ali
    colocaria o animal em cima da pessoa, o que é susto, não
    exposição. Nesses, ele só sai de lado. */
-function esconderijo(x, z, porta) {
+function esconderijo(x, z, porta, especies) {
   const passoAFrente = z + 0.5;
 
   /* quem sai de um armário precisa afastar-se um pouco mais:
@@ -406,7 +412,8 @@ function esconderijo(x, z, porta) {
       x: x * puxada,
       z: passoAFrente > -0.5 ? z : passoAFrente
     },
-    porta: porta || null
+    porta: porta || null,
+    especies: especies || null
   });
 }
 
@@ -532,6 +539,23 @@ function montarSala(raiz) {
   /* ---------- luz de teto ---------- */
   plafon(raiz, '0 2.775 -4');
 
+  /* ---------- aparador com porta, na parede direita ----------
+     É de onde a aranha sai no nível 1: a porta se abre sozinha
+     e ela sai andando. A porta gira em torno da dobradiça, como
+     as dos armários da cozinha (ver lá a explicação), mas abre
+     para o outro lado: aqui a sala fica a oeste do móvel. */
+  const aparador = criar('a-entity', { position: '2.75 0 -6.5' }, raiz);
+  criar('a-box', { position: '0 0.42 0', width: 0.5, height: 0.84, depth: 0.9, color: '#7B5A3A' }, aparador);
+  criar('a-box', { position: '-0.01 0.86 0', width: 0.54, height: 0.04, depth: 0.94, color: '#5E4328' }, aparador);
+  criar('a-cylinder', { position: '0 0.96 0.2', radius: 0.07, height: 0.16, color: '#B4785A', 'segments-radial': 10 }, aparador);
+  const portaAparador = criar('a-entity', {
+    position: '2.49 0.44 -6.1',
+    class: 'porta clicavel',
+    'porta-armario': ''
+  }, raiz);
+  criar('a-box', { position: '0 0 -0.4', width: 0.03, height: 0.72, depth: 0.8, color: '#9A7247' }, portaAparador);
+  criar('a-box', { position: '-0.03 0 -0.72', width: 0.02, height: 0.22, depth: 0.03, color: '#3A3530' }, portaAparador);
+
   /* onde um bicho se esconderia numa sala */
   /* ---------- por onde os animais andam ---------- */
   superficie({ id: 'chao', chao: true, origem: [0, 0, 0], u: [1, 0, 0], v: [0, 0, -1],
@@ -558,21 +582,28 @@ function montarSala(raiz) {
   obstaculo(2.5, -7.4, 0.25);                                    // vaso
   obstaculo(-2.4, -8.3, 0.25);  obstaculo(-1.8, -8.3, 0.25);   // estante
   obstaculo(-2.62, -2.75, 0.26);                                 // mesinha
+  obstaculo(2.75, -6.5, 0.5);                                    // aparador
 
-  /* esconderijos só da aranha: atrás dos quadros, atrás da
-     cortina, atrás da tevê e num canto do teto */
+  /* de onde sai a aranha: de dentro do aparador, de trás dos
+     quadros, da cortina e da tevê, e do teto (descendo por um
+     fio) */
+  esconderijo(2.75, -6.5, portaAparador, ['aranha']);
   esconderijoNaSuperficie('paredeEsq', 3.0, 1.75, ['aranha']);
   esconderijoNaSuperficie('paredeEsq', 4.7, 1.8, ['aranha']);
   esconderijoNaSuperficie('paredeFundo', -1.02, 1.4, ['aranha']);
   esconderijoNaSuperficie('paredeFundo', 1.02, 1.9, ['aranha']);
   esconderijoNaSuperficie('paredeDir', -4.6, 1.2, ['aranha']);
   esconderijoNaSuperficie('teto', 2.6, -8.1, ['aranha']);
+  esconderijoNaSuperficie('teto', -1.2, -3.2, ['aranha']);
+  esconderijoNaSuperficie('teto', 1.1, -5.6, ['aranha']);
+  esconderijoNaSuperficie('teto', -1.6, -6.9, ['aranha']);
 
-  esconderijo(-2.1, -4.2);    // sob o sofá
-  esconderijo(-0.35, -4.3);   // sob a mesa de centro
-  esconderijo(2.3, -4.6);     // atrás da estante
-  esconderijo(-2.5, -6.4);    // atrás da luminária
-  esconderijo(2.4, -7.4);     // atrás do vaso
+  /* de onde sai o rato: de baixo e de trás dos móveis */
+  esconderijo(-2.1, -4.2, null, ['rato']);    // sob o sofá
+  esconderijo(-0.35, -4.3, null, ['rato']);   // sob a mesa de centro
+  esconderijo(2.3, -4.6, null, ['rato']);     // atrás da estante
+  esconderijo(-2.5, -6.4, null, ['rato']);    // atrás da luminária
+  esconderijo(2.4, -7.4, null, ['rato']);     // atrás do vaso
 
   /* ---------- iluminação ---------- */
   criar('a-light', { type: 'ambient', color: '#8C99AB', intensity: 0.55 }, raiz);
@@ -753,18 +784,27 @@ function montarCozinha(raiz) {
     u0: 0.5, u1: 6.5, v0: 0.93, v1: 1.6, especies: ['barata'],
     ligacoes: { v0: 'bancada' } });
   superficie({ id: 'paredeFundo', origem: [0, 0, -7.49], u: [1, 0, 0], v: [0, 1, 0],
-    u0: -1.88, u1: 2.5, v0: 0, v1: 2.65, especies: ['barata'],
-    ligacoes: { v0: 'chao', u1: 'paredeDir' } });
+    u0: -1.88, u1: 2.5, v0: 0, v1: 2.69, especies: ['barata'],
+    ligacoes: { v0: 'chao', u1: 'paredeDir', v1: 'teto' } });
   superficie({ id: 'paredeDir', origem: [2.49, 0, 0], u: [0, 0, 1], v: [0, 1, 0],
     u0: -7.5, u1: -0.6, v0: 0, v1: 1.35, especies: ['barata'],
     ligacoes: { v0: 'chao', u0: 'paredeFundo' } });
+  /* a parede direita acima da geladeira, que leva ao teto */
+  superficie({ id: 'paredeDirAlta', origem: [2.49, 0, 0], u: [0, 0, 1], v: [0, 1, 0],
+    u0: -7.5, u1: -4.8, v0: 1.85, v1: 2.69, especies: ['barata'],
+    ligacoes: { v1: 'teto', u0: 'paredeFundo' } });
+  /* o teto: a barata chega a ele pela parede do fundo ou pela
+     parede acima da geladeira, e anda de cabeça para baixo */
+  superficie({ id: 'teto', origem: [0, 2.69, 0], u: [1, 0, 0], v: [0, 0, 1],
+    u0: -2.5, u1: 2.5, v0: -7.5, v1: -0.6, especies: ['barata'],
+    ligacoes: { v0: 'paredeFundo', u1: 'paredeDirAlta' } });
 
   obstaculo(2.1, -6.2, 0.45);   // geladeira
   obstaculo(2.15, -4.3, 0.45);  // fogão
   obstaculo(1.9, -2.6, 0.24);   // lixeira
 
-  /* atrás da geladeira e atrás do fogão: aparecem subindo pela
-     parede quando alguém chega perto */
+  /* atrás da geladeira e atrás do fogão: saem subindo pela
+     parede */
   esconderijoNaSuperficie('paredeDir', -6.2, 0.9, ['barata']);
   esconderijoNaSuperficie('paredeDir', -4.3, 0.5, ['barata']);
 
@@ -876,15 +916,11 @@ function montarFloresta(raiz) {
   cogumelo(raiz, -2.9, -5.15, 1.6);
   cogumelo(raiz, -3.25, -5.05, 1.1);
 
-  /* sob os troncos e entre as pedras */
+  /* As cobras não saem de lugar nenhum: estão no chão da mata
+     desde o começo, e rastejam (ver experiencia.js). Por isso
+     não há pontos de entrada aqui. */
   superficie({ id: 'chao', chao: true, origem: [0, 0, 0], u: [1, 0, 0], v: [0, 0, -1],
     u0: -6, u1: 6, v0: 0.6, v1: 14.5, semMargemV0: true });
-
-  esconderijo(-3.4, -5.5);
-  esconderijo(3.8, -8.2);
-  esconderijo(-1.9, -7.3);
-  esconderijo(2.4, -6.1);
-  esconderijo(-4.6, -9.4);
 
   criar('a-light', { type: 'ambient', color: '#9FB49B', intensity: 0.75 }, raiz);
   criar('a-light', { type: 'directional', color: '#FFF6DC', intensity: 0.85, position: '5 8 -3' }, raiz);
@@ -1017,11 +1053,13 @@ function montarQuintal(raiz) {
   obstaculo(3.1, -4, 0.1);  obstaculo(5.9, -4, 0.1);   // postes do varal
   obstaculo(-2.75, -5.9, 0.16);                        // balde
 
-  esconderijo(-4.2, -5.5);
-  esconderijo(-3.4, 0.2);
-  esconderijo(3.2, 0.4);
-  esconderijo(-2.0, -9.6);
-  esconderijo(2.5, -9.6);
+  /* de onde vêm os sapos: do fundo do quintal e de dentro do
+     tanque. De lá eles vêm pulando (ver experiencia.js). */
+  esconderijo(-4.2, -5.5, null, ['sapo']);   // tanque
+  esconderijo(-2.0, -9.4, null, ['sapo']);
+  esconderijo(0.4, -9.4, null, ['sapo']);
+  esconderijo(2.5, -9.4, null, ['sapo']);
+  esconderijo(5.2, -8.4, null, ['sapo']);
 
   criar('a-light', { type: 'ambient', color: '#BCCBD6', intensity: 0.8 }, raiz);
   criar('a-light', { type: 'directional', color: '#FFF4D8', intensity: 0.9, position: '-4 7 -2' }, raiz);

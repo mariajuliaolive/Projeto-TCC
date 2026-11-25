@@ -73,7 +73,9 @@ select p.codigo,
 -- 2. SESSÕES — uma linha por nível percorrido
 --
 -- É a planilha principal: tudo o que foi medido em cada
--- passagem, com o medo que a pessoa declarou ao lado.
+-- passagem, com o PERFIL da pessoa ao lado — o medo que ela
+-- declarou para aquele animal, se ele era o animal-alvo do
+-- questionário e a soma do impacto.
 --
 -- Parte de "sessoes" e não de "metricas" de propósito. Uma
 -- sessão é registrada quando o nível ABRE; as métricas,
@@ -81,8 +83,15 @@ select p.codigo,
 -- chegaram, a linha aparece aqui com as medidas vazias — e
 -- o buraco fica à vista, em vez de a linha sumir.
 --
--- As unidades estão no nome da coluna, para ninguém ter de
--- adivinhar se "1.3" é metro ou segundo.
+-- As unidades estão no nome da coluna.
+--
+-- proximidade_relativa = distância média ÷ distância do nível.
+-- Os animais nunca chegam, sozinhos, mais perto que a distância
+-- do nível. Então:
+--   ≈ 1 ou mais   a pessoa ficou onde os animais a deixaram
+--   abaixo de 1   a pessoa foi até eles
+-- Por ser uma razão, dá para comparar níveis com distâncias
+-- diferentes.
 -- ---------------------------------------------------------
 create view analise.sessoes
 with (security_invoker = true) as
@@ -97,18 +106,33 @@ select p.codigo || '-S' || lpad(n.ordem::text, 2, '0') as sessao,
        n.ordem::int                                    as ordem,
        n.animal,
        n.nivel,
-       r.medo                                          as medo_declarado,
+       r.medo                                          as medo_declarado_0a5,
+       (x.animal_alvo = n.animal)                      as e_animal_alvo,
+       x.total                                         as impacto_total_0a40,
        m.concluida,
+       m.encerramento,
+       round(m.duracao::numeric, 0)                    as duracao_s,
+       round(m.tempo_exposto::numeric, 0)              as exposto_s,
+       round(m.distancia_nivel::numeric, 2)            as distancia_nivel_m,
        round(m.distancia_minima::numeric, 2)           as chegou_a_m,
        round(m.distancia_media::numeric, 2)            as distancia_media_m,
+       round((m.distancia_media / nullif(m.distancia_nivel, 0))::numeric, 2)
+                                                       as proximidade_relativa,
+       round(m.aproximacao::numeric, 2)                as aproximou_m,
+       round(m.afastamento::numeric, 2)                as afastou_m,
        m.recuos,
        round(m.agitacao_media::numeric, 1)             as agitacao_graus_por_s,
        round((m.tempo_olhando * 100)::numeric, 0)      as olhando_pct,
+       m.aparicoes,
+       m.aparicoes_vistas,
+       round(m.latencia_media::numeric, 2)             as latencia_media_s,
        round(m.deslocamento::numeric, 2)               as andou_m,
-       m.encontrados,
        m.tocou,
-       m.desconforto,
-       round(m.duracao::numeric, 0)                    as duracao_s,
+       m.toques,
+       m.desconforto                                   as desconforto_ultimo,
+       m.desconforto_maximo,
+       m.relatos_desconforto,
+       round((m.som_ligado * 100)::numeric, 0)         as som_ligado_pct,
        n.dispositivo,
        n.inicio                                        as iniciada_em,
        (m.id is not null)                              as metricas_chegaram
@@ -117,29 +141,35 @@ select p.codigo || '-S' || lpad(n.ordem::text, 2, '0') as sessao,
   left join public.metricas m        on m.sessao_id = n.id
   left join public.respostas_perfil r on r.participante_id = n.participante_id
                                      and r.animal = n.animal
+  left join public.rastreio x        on x.participante_id = n.participante_id
  order by p.codigo, n.ordem;
 
 -- ---------------------------------------------------------
 -- 3. POR ANIMAL — uma linha por participante e animal
 --
--- A pergunta central do trabalho numa planilha só: quem
--- declarou mais medo foi menos longe e ficou mais distante?
--- Ordene por "medo_declarado" no painel e compare com
--- "nivel_maximo" e "chegou_a_m".
+-- A pergunta central do trabalho numa planilha só: o perfil
+-- declarado (medo, impacto) ao lado do comportamento somado de
+-- todos os níveis daquele animal.
 -- ---------------------------------------------------------
 create view analise.por_animal
 with (security_invoker = true) as
 select s.participante,
        s.animal,
-       max(s.medo_declarado)                     as medo_declarado,
+       max(s.medo_declarado_0a5)                 as medo_declarado_0a5,
+       bool_or(s.e_animal_alvo)                  as e_animal_alvo,
+       max(s.impacto_total_0a40)                 as impacto_total_0a40,
        count(*)::int                             as sessoes,
        max(s.nivel)                              as nivel_maximo,
        count(*) filter (where s.concluida)::int  as niveis_concluidos,
        min(s.chegou_a_m)                         as chegou_a_m,
+       round(avg(s.proximidade_relativa), 2)     as proximidade_relativa_media,
+       round(sum(s.aproximou_m), 2)              as aproximou_m,
+       round(sum(s.afastou_m), 2)                as afastou_m,
        sum(s.recuos)::int                        as recuos,
        round(avg(s.agitacao_graus_por_s), 1)     as agitacao_graus_por_s,
        round(avg(s.olhando_pct), 0)              as olhando_pct,
-       max(s.desconforto)                        as desconforto_maximo,
+       round(avg(s.latencia_media_s), 2)         as latencia_media_s,
+       max(s.desconforto_maximo)                 as desconforto_maximo,
        bool_or(s.tocou)                          as tocou,
        sum(s.duracao_s)::int                     as tempo_total_s
   from analise.sessoes s

@@ -37,19 +37,21 @@ específico.
 \toprule
 \textbf{Arquivo} & \textbf{Responsabilidade} & \textbf{Linhas} \\
 \midrule
-\texttt{dados.js}         & os cinco animais e os cinco níveis             & 326 \\
-\texttt{cenarios.js}      & os quatro ambientes. superfícies e esconderijos& 1.070 \\
-\texttt{experiencia.js}   & lê a escolha. monta a cena e conduz a sessão   & 1.993 \\
-\texttt{comportamentos.js} & o deslocamento de cada espécie e o carinho     & 973 \\
+\texttt{dados.js}         & os cinco animais, os cinco níveis e os sons    & 353 \\
+\texttt{cenarios.js}      & os quatro ambientes, superfícies e entradas    & 1.108 \\
+\texttt{experiencia.js}   & monta a cena e conduz a sessão                & 1.980 \\
+\texttt{comportamentos.js} & o deslocamento de cada espécie e a agenda     & 960 \\
+\texttt{metricas.js}      & o cálculo das métricas                         & 426 \\
+\texttt{sons.js}          & os sons como acontecimentos                    & 135 \\
 \texttt{console.js}       & painel de informação dentro da cena            & 436 \\
 \texttt{painel.js}        & painéis de texto desenhados em canvas          & 229 \\
-\texttt{vrbox.js}         & modo para óculos de encaixe (VR Box)           & 895 \\
+\texttt{vrbox.js}         & modo para óculos de encaixe (VR Box)           & 875 \\
 \texttt{joystick.js}      & leitura e calibração do controle               & 161 \\
 \texttt{controles.js}     & controle de caminhada por toque                & 190 \\
 \texttt{animador.js}      & reprodução das animações dos modelos           & 173 \\
-\texttt{descoberta.js}    & portas de armário e revelação por aproximação  & 136 \\
+\texttt{descoberta.js}    & portas de armário                              & 54 \\
 \midrule
-\multicolumn{2}{l}{Total da experiência} & 6.582 \\
+\multicolumn{2}{l}{Total da experiência} & 7.080 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -151,8 +153,9 @@ olho nu.
 \subsection{Níveis de exposição}
 
 A progressão é organizada em cinco níveis, nos quais variam quatro
-dimensões: a distância até o estímulo, a quantidade de exemplares, a
-presença de movimento e a possibilidade de interação direta.
+dimensões: a distância do nível, a quantidade de exemplares, o ritmo do
+movimento e a possibilidade de interação direta. Os animais se movem em
+todos os níveis; o que se gradua é o ritmo desse movimento.
 
 \begin{table}[htbp]
 \centering
@@ -160,23 +163,32 @@ presença de movimento e a possibilidade de interação direta.
 \label{tab:niveis}
 \begin{tabular}{clccc}
 \toprule
-\textbf{Nível} & \textbf{Denominação} & \textbf{Distância} & \textbf{Movimento} & \textbf{Interação} \\
+\textbf{Nível} & \textbf{Denominação} & \textbf{Distância} & \textbf{Ritmo} & \textbf{Interação} \\
 \midrule
-1 & Primeiro contato      & máxima    & não & não \\
-2 & Aproximação           & média     & não & não \\
-3 & Movimento do estímulo & média     & sim & não \\
-4 & Proximidade elevada   & reduzida  & sim & não \\
-5 & Interação direta      & mínima    & sim & sim \\
+1 & Visualização distante & máxima    & calmo (0,6)   & não \\
+2 & Aproximação moderada  & média     & calmo (0,75)  & não \\
+3 & Movimento ativo       & média     & natural (1,0) & não \\
+4 & Proximidade elevada   & reduzida  & natural (1,0) & não \\
+5 & Interação direta      & mínima    & natural (1,0) & sim \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 Os níveis 2 e 3 compartilham a mesma distância por definição: entre eles
-muda o movimento, não a proximidade. Isolar uma variável por vez é o que
-permite, na análise, atribuir eventual mudança de comportamento ao fator
-correto.
+muda o ritmo do movimento, não a proximidade. Isolar uma variável por vez
+é o que permite, na análise, atribuir eventual mudança de comportamento
+ao fator correto. O ritmo multiplica a velocidade e a frequência de
+corridas e divide a duração das pausas: no ritmo calmo, os animais andam
+mais devagar, correm menos e param por mais tempo.
 
 \subsubsection{Distâncias}
+
+A \emph{distância do nível} é a menor distância, medida no plano do
+chão, a que um animal chega do participante por conta própria: ao
+escolher para onde ir, nenhum animal escolhe um ponto dentro desse raio,
+e quem estiver prestes a entrar nele interrompe o passo e muda de rumo.
+O participante, por sua vez, pode aproximar-se quanto quiser --- e é
+justamente essa aproximação voluntária que as métricas registram.
 
 Cada animal possui a sua própria escala de distâncias, porque os tamanhos
 variam em uma ordem de grandeza. Cada um declara a distância do Nível~1 e
@@ -185,7 +197,7 @@ declarada no nível.
 
 \begin{table}[htbp]
 \centering
-\caption{Distância ao estímulo principal, em metros, por nível.}
+\caption{Distância do nível, em metros: a menor distância a que os animais chegam por conta própria.}
 \label{tab:distancias}
 \begin{tabular}{lrrrrr}
 \toprule
@@ -231,11 +243,13 @@ previsível.
 
 \subsubsection{Reprodutibilidade da disposição}
 
-As posições dos exemplares são sorteadas, mas o sorteio parte de uma
-semente derivada do animal e do nível. A consequência é que o mesmo nível
-monta sempre a mesma cena. Sem isso, dois participantes veriam
-disposições diferentes e a comparação entre eles perderia sentido --- um
-poderia ter encontrado três animais a um metro e o outro, nenhum.
+As posições, os instantes de aparição e os pontos de entrada são
+sorteados, mas o sorteio parte de uma semente derivada do animal e do
+nível, e o embaralhamento é feito pelo próprio algoritmo do protótipo
+(Fisher--Yates), e não pelo ordenamento do navegador, cujo resultado
+varia entre navegadores. A consequência é que o mesmo nível apresenta
+sempre a mesma sequência. Sem isso, dois participantes veriam cenas
+diferentes e a comparação entre eles perderia sentido.
 
 \subsubsection{Exclusão deliberada das animações de ataque}
 
@@ -251,53 +265,16 @@ com uma linha de configuração.
 
 \subsection{Comportamento dos estímulos}
 
-Um grupo em que todos os exemplares se movem de maneira idêntica não
-parece um grupo: parece um enfeite. Cada exemplar recebe, portanto, um
-comportamento próprio, sorteado com a mesma semente que determina as
-posições.
+Todos os exemplares se movem, em todos os níveis, segundo o
+comportamento da sua espécie (Tabela~\ref{tab:especies}), modulado pelo
+ritmo do nível. Na primeira versão, os exemplares iam e voltavam em
+linha reta entre dois pontos, o que produzia um movimento
+reconhecivelmente mecânico, e nos níveis 1 e 2 apenas respiravam no
+lugar; a versão atual substituiu os dois.
 
 \begin{table}[htbp]
 \centering
-\caption{Comportamentos atribuídos a cada exemplar.}
-\label{tab:comportamentos}
-\small
-\begin{tabular}{p{2.9cm}p{6.4cm}p{2.8cm}}
-\toprule
-\textbf{Comportamento} & \textbf{O que faz} & \textbf{Custo} \\
-\midrule
-Quieto    & apenas respira, com balanço vertical lento & baixo: dispensa o reprodutor de animação \\
-Inquieto  & reproduz a animação do arquivo e gira o corpo & médio \\
-Andarilho & o mesmo, e ainda se desloca pelo ambiente segundo o comportamento da espécie (Tabela~\ref{tab:especies}) & maior \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-Nos níveis 1 e 2, 65\% dos exemplares permanecem quietos e nenhum se
-desloca; a partir do Nível~3, que é o nível em que o estímulo passa a se
-mover, a proporção passa a 20\% quietos, 20\% inquietos e 60\%
-andarilhos. Três regras são mantidas em todos os casos:
-
-\begin{enumerate}
-  \item \textbf{nenhum exemplar fica completamente imóvel} --- quem não
-  reproduz animação recebe ao menos o balanço de respiração;
-  \item \textbf{sempre há algum exemplar parado} --- sem contraste, o
-  grupo inteiro se torna um borrão de movimento e nada chama atenção;
-  \item \textbf{o exemplar principal nunca muda de distância} --- ele
-  está na distância exata que define o nível. Nos níveis 1 e 2 permanece
-  no lugar; a partir do Nível~3 desloca-se sobre um arco centrado no
-  ponto de entrada, de modo a mudar de posição sem mudar de distância.
-\end{enumerate}
-
-\subsubsection{Comportamento por espécie}
-
-Na primeira versão, o andarilho ia e voltava em linha reta entre dois
-pontos, o que produzia um movimento reconhecivelmente mecânico. Cada
-espécie passou a ter um comportamento próprio, baseado no modo como o
-animal real se desloca (Tabela~\ref{tab:especies}).
-
-\begin{table}[htbp]
-\centering
-\caption{Comportamento de deslocamento de cada espécie, a partir do Nível~3.}
+\caption{Comportamento de deslocamento de cada espécie.}
 \label{tab:especies}
 \small
 \begin{tabular}{p{1.6cm}p{11.0cm}}
@@ -305,67 +282,79 @@ animal real se desloca (Tabela~\ref{tab:especies}).
 \textbf{Espécie} & \textbf{Comportamento} \\
 \midrule
 Barata & arrancadas curtas e rápidas, pausas breves, mudanças bruscas de
-rumo; sobe pelas paredes, pela frente dos armários e pela bancada \\
+rumo; sobe pela frente dos armários, pela bancada e pelas paredes, e
+anda pelo teto \\
 Aranha & deslocamento lento pelo chão, pelas paredes e pelo teto; desce
 do teto por um fio, permanece suspensa e volta a subir \\
-Rato & caminha, para como quem fareja, muda de direção e às vezes corre;
-entra sob um móvel e reaparece por outro \\
+Rato & caminha, para como quem fareja, muda de direção e corre; entra sob
+um móvel e reaparece por outro \\
 Sapo & ajusta o corpo, agacha, salta e pousa, em intervalos irregulares;
 às vezes emenda dois saltos \\
-Cobra & rasteja devagar, serpenteando, com pausas longas \\
+Cobra & rasteja devagar pelo chão da mata, serpenteando, com pausas
+longas \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Para que a barata e a aranha percorram as paredes de fato, e não apenas
-apareçam posicionadas nelas, cada cenário descreve suas superfícies ---
-piso, paredes, teto, frente dos armários --- como retângulos ligados pelas
-bordas. O animal desloca-se nas coordenadas da superfície em que está e,
-ao alcançar uma borda ligada a outra, passa para ela, com o corpo girando
-suavemente na quina de modo que o ventre permaneça voltado para a
-superfície. Os móveis que ocupam o piso são descritos como obstáculos,
-contornados pelos animais que andam no chão.
+Para que a barata e a aranha percorram as paredes e o teto de fato, e
+não apenas apareçam posicionadas neles, cada cenário descreve suas
+superfícies --- piso, paredes, teto, frente dos armários --- como
+retângulos ligados pelas bordas. O animal desloca-se nas coordenadas da
+superfície em que está e, ao alcançar uma borda ligada a outra, passa
+para ela, com o corpo girando suavemente na quina de modo que o ventre
+permaneça voltado para a superfície. Os móveis que ocupam o piso são
+descritos como obstáculos, contornados pelos animais que andam no chão.
 
-\subsection{Exploração e descoberta}
+Até dezesseis exemplares por nível reproduzem a animação do arquivo
+(patas, corpo); os demais se deslocam da mesma forma, com um leve
+balanço de respiração. O limite existe por desempenho: cada modelo
+animado recalcula a posição de cada osso a cada quadro.
 
-A partir do Nível~2, parte dos exemplares inicia a cena invisível,
-alojada em esconderijos distribuídos pelos ambientes. São trinta e dois
-esconderijos no total: onze na sala (cinco no piso e seis em paredes e no
-teto, estes reservados à aranha --- atrás dos quadros, da cortina e da
-televisão), onze na cozinha (nove no piso e dentro dos armários, e dois
-na parede, atrás da geladeira e do fogão, reservados à barata), cinco na
-floresta e cinco no quintal. A fração de exemplares escondidos é de 35\%
-nos níveis 2 e 3 e de 45\% nos níveis 4 e 5, e o aviso de abertura
-informa quantos há a encontrar --- sem esse aviso, quem não sabe que há o
-que procurar não procura.
+\subsection{Aparição dos animais}
+\label{sec:aparicao}
 
-Dois modos de revelação foram implementados:
+Não há mecânica de procura. Parte dos exemplares já está na cena quando
+o nível começa --- sempre fora da distância do nível --- e os demais
+\emph{aparecem} em instantes combinados, vindos de um elemento do próprio
+cenário que justifica de onde vêm (Tabela~\ref{tab:aparicao}). O
+objetivo é que o participante perceba a presença dos animais como
+perceberia num ambiente real, e não que os procure.
 
 \begin{table}[htbp]
 \centering
-\caption{Modos de revelação dos exemplares escondidos.}
-\label{tab:revelacao}
-\begin{tabular}{p{2.6cm}p{10.0cm}}
+\caption{De onde e como cada espécie aparece.}
+\label{tab:aparicao}
+\small
+\begin{tabular}{p{1.6cm}p{2.6cm}p{8.2cm}}
 \toprule
-\textbf{Esconderijo} & \textbf{Como o exemplar aparece} \\
+\textbf{Espécie} & \textbf{Já na cena} & \textbf{Como aparece} \\
 \midrule
-Com porta & somente quando o participante \textbf{abre a porta do armário}; a aproximação não basta \\
-Sem porta & quando o participante \textbf{chega a menos de 1,6~m} do esconderijo \\
+Cobra & todas & não aparece: está no chão da mata desde o início \\
+Aranha & nenhuma nos níveis 1--2; 30\% a partir do 3 (nas paredes e no teto) & sai de dentro do aparador, cuja porta se abre sozinha com um rangido (sempre a primeira aparição, inclusive no Nível~1); sai de trás dos quadros, da cortina e da televisão; desce do teto por um fio \\
+Barata & metade & sai de baixo dos armários, de trás da geladeira, do fogão e da lixeira, e sobe pela parede \\
+Rato & metade & sai de baixo do sofá, da mesa e da estante, e de trás da luminária e do vaso \\
+Sapo & um terço & vem pulando do fundo do quintal ou de dentro do tanque, na direção do participante (até a distância do nível) ou atravessando a cena \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-% [FIGURA] cozinha com as portas fechadas e abertas
-Dos nove esconderijos da cozinha, cinco são armários com porta articulada
-que gira ao ser tocada. Ao aparecer, o exemplar desloca-se para fora do
-esconderijo, em direção ao centro do ambiente.
+No Nível~1, o único exemplar aparece (exceto a cobra). A primeira
+aparição ocorre 4~s após o início da medição; as demais se distribuem
+pelos 40~s seguintes. O ponto de entrada é escolhido no instante da
+aparição, entre os que estão fora da distância do nível em relação à
+posição atual do participante. A agenda de aparições conta o tempo de
+cena: com a página em segundo plano, nenhum animal aparece sem que o
+participante esteja diante da cena --- o que invalidaria a medida de
+latência de detecção. Cada aparição é registrada como evento, com o lugar
+de origem e a distância até o participante naquele instante.
 
-O efeito pretendido é deslocar o controle da exposição. Em lugar de
-encarar todos os estímulos de uma só vez, o participante avança no
-próprio ritmo e decide quando abrir a próxima porta. O painel de
-informação indica quantos exemplares já foram encontrados do total
-escondido --- sem esse indicador, quem explora tende a desistir supondo
-já ter visto tudo.
+Todo exemplar --- inclusive os que já estão na cena --- permanece
+invisível até estar de fato no lugar em que começa: o modelo carregado
+e, se for o caso, já posicionado na parede ou no teto. A regra foi
+introduzida depois que os testes mostraram que, por uma fração de
+segundo, a caixa provisória de um exemplar destinado à parede ficava no
+ponto inicial do piso, e a métrica de distância mínima a registrava como
+estímulo presente.
 
 \subsection{Interface}
 \label{sec:interface}
@@ -465,8 +454,8 @@ VR Box & mover a cabeça & \textit{joystick} ou marcha no lugar & mira e botão,
 \end{table}
 
 No celular não há teclado, e girar o aparelho permite olhar em volta mas
-não mover-se --- o que inviabilizaria tanto a exploração quanto a
-descoberta dos exemplares escondidos. Foi implementado, para esse caso,
+não mover-se --- o que inviabilizaria a exploração do ambiente. Foi
+implementado, para esse caso,
 um controle circular de toque, cujo deslocamento é \emph{relativo ao
 olhar} e limitado pelas paredes do cenário, com folga de 45~cm.
 
@@ -506,17 +495,27 @@ não, estão entre as principais causas de desconforto em Realidade
 Virtual. As sessões nesse modo são registradas com o dispositivo
 \texttt{vrbox}, o que permite separá-las na análise.
 
-\subsubsection{Passar a mão na cobra}
+\subsubsection{Tocar um animal}
 
-No Nível~5 da cobra, o exemplar principal repousa sobre uma pedra baixa,
-ao alcance das mãos. Com controles de mão rastreados, encostar o
-controle no corpo da cobra conta como contato, e o controle vibra. Sem
-eles --- no celular, no computador e no VR Box ---, o gesto é
-representado por apertar o botão sobre a cobra e deslizar o olhar pelo
-corpo dela, com uma mão desenhada no ponto de contato. A cobra reage ao
-primeiro contato encolhendo-se levemente e, em seguida, relaxa; não há
-bote, pelo mesmo motivo que exclui as animações de ataque. O início e a
-duração do contato são registrados como eventos da sessão.
+No Nível~5, o participante pode tocar um animal: basta estar a menos de
+1~m dele, no plano do chão, e selecioná-lo. A exigência de proximidade
+foi introduzida depois de se constatar que, nos modos de seleção pelo
+olhar (celular e VR Box), manter a mira sobre um animal por 1,5~s ---
+algo que acontece naturalmente ao observá-lo --- contava como toque.
+Uma tentativa fora de alcance mostra o aviso ``chegue a menos de 1~metro''
+e é registrada à parte. A versão anterior, em que o participante passava
+a mão sobre a cobra numa pedra, foi retirada.
+
+\subsection{Tela de resultados}
+
+Depois do questionário final, a aplicação apresenta ao participante o
+seu perfil declarado (o medo por animal e as somas do questionário de
+rastreio) ao lado das métricas de cada nível percorrido, e um conjunto
+de frases geradas pelas regras descritas na
+Seção~\ref{sec:perfil-resultado}. Os números vêm de uma cópia local
+exata do que foi enviado ao banco; nada é recalculado nem estimado. A
+tela é mostrada apenas depois do questionário final, para não
+influenciar as respostas dele, e declara não constituir diagnóstico.
 
 \subsection{Verificação técnica}
 \label{sec:verificacao}
@@ -531,6 +530,37 @@ quadros sustentada e a ausência de erros de execução.
 A ferramenta não é um acessório. Foi ela que detectou o erro de escala da
 cobra mencionado anteriormente, e é ela que permite afirmar, com número,
 que uma alteração não degradou o que já funcionava.
+
+\subsubsection{Correções na medição}
+
+Uma revisão da primeira versão do medidor encontrou cinco defeitos que
+comprometeriam os dados, todos corrigidos antes da coleta:
+
+\begin{enumerate}
+  \item a agitação era calculada pelos ângulos de Euler da câmera, que
+  saltam de $+180^\circ$ para $-180^\circ$ quando a pessoa se vira de
+  costas: cada volta produzia um giro fictício de cerca de 3.600°/s, e
+  o mesmo acontecia ao recentralizar a cena no VR Box;
+  \item nos modos de seleção pelo olhar, olhar um animal por 1,5~s
+  contava como toque;
+  \item ir para o segundo plano --- apagar a tela por um instante, por
+  exemplo --- encerrava o nível como desistência e parava a medição para
+  sempre, mesmo que a pessoa voltasse;
+  \item a duração era calculada pelo relógio, e incluía o tempo com a
+  página em segundo plano;
+  \item a distância e os recuos eram medidos apenas em relação ao
+  exemplar principal, e um recuo era contado sempre que a distância
+  aumentava --- inclusive quando era o animal que se afastava.
+\end{enumerate}
+
+A verificação das correções foi feita com uma cena de teste em que a
+câmera é deslocada por quantidades conhecidas: aproximar 1~m, recuar
+0,5~m e andar 0,4~m de lado resultam em aproximação de 1,00~m,
+afastamento de 0,53~m (o passo lateral afasta ligeiramente), um recuo e
+deslocamento de 1,90~m; um animal que se move sozinho não altera nenhum
+desses valores; girar 90° soma 90°, e girar mais 120° atravessando
+180° soma 120°, sem salto; um animal que surge e é olhado 1~s depois
+registra latência de cerca de 1~s.
 
 \subsubsection{Desempenho}
 
@@ -651,9 +681,36 @@ varia de modelo para modelo.
 
 \subsection{Áudio}
 
-Cada animal possui um som próprio, posicionado na cena, de modo que o
-volume percebido varia com a distância --- a progressão dos níveis também
-se ouve. Há ainda um som de ambiente, não posicionado.
+Na primeira versão, cada cena tinha um único som, em laço contínuo, preso
+à posição do exemplar principal --- tocava sem parar, fizesse o animal o
+que fizesse. Na versão atual, cada som é um \emph{acontecimento}: toca
+uma vez, sai da posição do animal que o produziu e o acompanha enquanto
+dura, de modo que o volume e a direção percebidos acompanham o animal.
+O momento é decidido pelo comportamento (Tabela~\ref{tab:sons}).
+
+\begin{table}[htbp]
+\centering
+\caption{Sons de cada espécie e quando são produzidos.}
+\label{tab:sons}
+\small
+\begin{tabular}{p{1.6cm}p{11.0cm}}
+\toprule
+\textbf{Espécie} & \textbf{Som e momento} \\
+\midrule
+Rato & guinchos curtos e agudos ao parar (às vezes); unhas no piso ao correr \\
+Barata & o tique-tique fino das patas a cada arrancada \\
+Sapo & coaxar em duas notas ao chegar e ao parar (às vezes); baque leve ao pousar \\
+Cobra & farfalhar de folhas ao começar a rastejar; sibilo quando o participante se aproxima \\
+Aranha & nenhum som próprio, porque aranhas não produzem som audível; ouve-se o rangido da porta do aparador quando ela sai \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Cada som tem um intervalo mínimo entre repetições e poucos emissores
+compartilhados, de modo que um grupo numeroso não produza um ruído
+contínuo. Há ainda um som de ambiente, não posicionado, que é o único em
+laço. A fração do tempo de cada nível com o som ligado é registrada,
+porque o estímulo sonoro faz parte da exposição.
 
 O áudio começa desligado e depende de ativação explícita. Não se trata de
 opção de interface: navegadores proíbem a reprodução de áudio antes de
@@ -671,7 +728,13 @@ são de natureza técnica:
   real, pelas razões expostas; o fator está documentado, mas a
   apresentação não é fisicamente fiel;
 
-  \item os sons foram sintetizados e não são gravações dos animais;
+  \item os sons foram sintetizados, imitando o som de cada animal (o
+  sibilo da cobra, o guincho do rato, o coaxar do sapo), e não são
+  gravações; gravações reais aumentariam o realismo;
+
+  \item nos modos de seleção pelo olhar, tocar um animal no Nível~5
+  equivale a chegar a menos de 1~m dele e manter a mira sobre ele;
+  não há mão rastreada;
 
   \item não há medida fisiológica. A possibilidade de captar frequência
   cardíaca foi investigada e descartada: exige sensor com perfil padrão

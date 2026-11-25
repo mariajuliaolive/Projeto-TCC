@@ -120,8 +120,14 @@ create table if not exists eventos (
 );
 
 -- ---------------------------------------------------------
--- 5. MÉTRICAS — o resumo numérico de cada sessão
+-- 5. MÉTRICAS — o resumo numérico de cada sessão (nível)
 -- É desta tabela que saem as figuras da seção de resultados.
+-- Como cada número é calculado está em metricas.js e no
+-- capítulo de Metodologia do TCC.
+--
+-- Todas as distâncias são no plano do chão, entre a cabeça da
+-- pessoa e o animal VISÍVEL mais próximo. Todos os tempos são
+-- tempo de cena (a aba em segundo plano não conta).
 -- ---------------------------------------------------------
 create table if not exists metricas (
   id                 uuid primary key,
@@ -129,19 +135,34 @@ create table if not exists metricas (
   participante_id    uuid references participantes(id),
   animal             text,
   nivel              smallint,
-  distancia_minima   real,     -- metros; o quanto chegou perto
-  distancia_media    real,
-  recuos             smallint, -- quantas vezes se afastou
-  agitacao_media     real,     -- graus por segundo da cabeça
-  tempo_olhando      real,     -- fração do tempo com o animal à vista
-  deslocamento       real,     -- metros percorridos
-  encontrados        smallint, -- animais escondidos descobertos
-  tocou              boolean,  -- interagiu com o animal (nível 5)
-  desconforto        smallint, -- autorrelato 0 a 10
-  duracao            real,     -- segundos
+  distancia_minima   real,     -- m; o mais perto que esteve de um animal
+  distancia_media    real,     -- m; média ponderada pelo tempo exposto
+  recuos             smallint, -- episódios de afastamento (≥ 15 cm) da pessoa
+  agitacao_media     real,     -- graus por segundo de giro da cabeça
+  tempo_olhando      real,     -- fração (0 a 1) do tempo exposto olhando um animal
+  deslocamento       real,     -- m percorridos
+  encontrados        smallint, -- (não usado desde 25/11/2026: não há mais procura)
+  tocou              boolean,  -- tocou um animal (nível 5)
+  desconforto        smallint, -- último autorrelato 0 a 10
+  duracao            real,     -- s de cena
   fim                timestamptz,
   concluida          boolean
 );
+
+-- Colunas acrescentadas em 25/11/2026. "add column if not
+-- exists" acrescenta sem mexer no que já está gravado.
+alter table metricas add column if not exists tempo_exposto       real;     -- s com algum animal visível
+alter table metricas add column if not exists aproximacao         real;     -- m andados em direção ao animal
+alter table metricas add column if not exists afastamento         real;     -- m andados para longe dele
+alter table metricas add column if not exists aparicoes           smallint; -- animais que surgiram no nível
+alter table metricas add column if not exists aparicoes_vistas    smallint; -- quantos deles a pessoa olhou
+alter table metricas add column if not exists latencia_media      real;     -- s entre surgir e ser olhado
+alter table metricas add column if not exists toques              smallint; -- quantas vezes tocou (nível 5)
+alter table metricas add column if not exists desconforto_maximo  smallint; -- maior autorrelato no nível
+alter table metricas add column if not exists relatos_desconforto smallint; -- quantos relatos fez
+alter table metricas add column if not exists distancia_nivel     real;     -- m; distância do nível (dados.js)
+alter table metricas add column if not exists som_ligado          real;     -- fração do tempo com som
+alter table metricas add column if not exists encerramento        text;     -- proximo, sair, interrompida, fechou
 
 -- ---------------------------------------------------------
 -- 6. QUESTIONÁRIO FINAL

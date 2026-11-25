@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Gera os arquivos de som PROVISÓRIOS do projeto.
+Gera os arquivos de som do projeto, por síntese.
 
 Por que existem: os sons definitivos devem vir de um banco com
 licença adequada (Freesound.org, por exemplo). Enquanto eles não
@@ -124,86 +124,216 @@ def gerar_ambiente(taxa=11025, duracao=8.0):
 
 
 # ---------------------------------------------------------------
-# SONS DOS ANIMAIS
+# RESSONADOR (filtro passa-faixa)
 #
-# Cada arquivo tem o som no começo e SILÊNCIO no resto. Como ele
-# toca em laço contínuo, o resultado é um som intermitente, com
-# pausas naturais — sem precisar de nenhuma linha de código para
-# controlar o intervalo.
+# Um corpo que vibra — a garganta do sapo, a madeira da porta —
+# reforça algumas frequências e apaga as outras. O ressonador
+# imita isso: deixa passar uma faixa em volta de "centro". Quanto
+# maior o "q", mais estreita a faixa e mais "afinado" o som.
+# (Filtro biquadrático passa-faixa, na forma de R. Bristow-
+# Johnson, "Audio EQ Cookbook".)
 # ---------------------------------------------------------------
 
-def gerar_cobra(taxa=22050):
-    """Chiado: ruído filtrado, como ar escapando."""
-    chiado = ruido(1.3, taxa)
-    chiado = passa_alta(chiado, 1400, taxa)
-    chiado = passa_baixa(chiado, 6500, taxa)
-    chiado = envelope(chiado, 0.25, 0.45, taxa)
-    chiado = normalizar(chiado, 0.75)
-    return silencio(0.4, taxa) + chiado + silencio(4.3, taxa)
-
-
-def gerar_sapo(taxa=22050):
-    """Coaxar: tom grave com tremor rápido de intensidade."""
-    def coaxada(duracao):
-        saida = []
-        for i in range(int(duracao * taxa)):
-            t = i / taxa
-            # onda quadrada suave dá o timbre áspero
-            base = math.sin(2 * math.pi * 165 * t)
-            base += 0.5 * math.sin(2 * math.pi * 330 * t)
-            base += 0.25 * math.sin(2 * math.pi * 495 * t)
-            tremor = 0.45 + 0.55 * (0.5 + 0.5 * math.sin(2 * math.pi * 28 * t))
-            saida.append(base * tremor)
-        saida = passa_baixa(saida, 1800, taxa)
-        return envelope(saida, 0.02, 0.08, taxa)
-
-    uma = normalizar(coaxada(0.42), 0.8)
-    return (silencio(0.3, taxa) + uma + silencio(0.25, taxa) +
-            uma + silencio(4.2, taxa))
-
-
-def gerar_rato(taxa=22050):
-    """Guincho: apito agudo que sobe de tom."""
-    def guincho(duracao, inicio, fim):
-        saida, fase = [], 0.0
-        n = int(duracao * taxa)
-        for i in range(n):
-            freq = inicio + (fim - inicio) * (i / n)
-            fase += 2 * math.pi * freq / taxa
-            saida.append(math.sin(fase) + 0.3 * math.sin(fase * 2))
-        return envelope(saida, 0.01, 0.06, taxa)
-
-    a = normalizar(guincho(0.16, 2100, 3400), 0.55)
-    b = normalizar(guincho(0.12, 2600, 3900), 0.5)
-    return (silencio(0.5, taxa) + a + silencio(0.14, taxa) +
-            b + silencio(4.1, taxa))
-
-
-def gerar_patas(taxa=22050, quantidade=14, agudo=True):
-    """Passos miúdos: estalos curtos e secos, em ritmo irregular."""
-    saida = list(silencio(0.4, taxa))
-    for _ in range(quantidade):
-        estalo = ruido(0.018, taxa)
-        estalo = passa_alta(estalo, 2600 if agudo else 1600, taxa)
-        estalo = envelope(estalo, 0.001, 0.016, taxa)
-        estalo = normalizar(estalo, random.uniform(0.35, 0.6))
-        saida += estalo
-        saida += silencio(random.uniform(0.035, 0.11), taxa)
-    saida += silencio(4.0, taxa)
+def ressonador(amostras, centro, q, taxa):
+    w = 2 * math.pi * centro / taxa
+    alfa = math.sin(w) / (2 * q)
+    b0, b1, b2 = alfa, 0.0, -alfa
+    a0, a1, a2 = 1 + alfa, -2 * math.cos(w), 1 - alfa
+    b0, b1, b2, a1, a2 = b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0
+    x1 = x2 = y1 = y2 = 0.0
+    saida = []
+    for x in amostras:
+        y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2
+        x2, x1, y2, y1 = x1, x, y1, y
+        saida.append(y)
     return saida
+
+
+def somar(*listas):
+    n = max(len(l) for l in listas)
+    return [sum(l[i] if i < len(l) else 0.0 for l in listas) for i in range(n)]
+
+
+def estalo(taxa, duracao, grave, agudo, ganho):
+    """Um clique seco: ruído curtíssimo, só na faixa pedida."""
+    e = ruido(duracao, taxa)
+    e = passa_alta(e, grave, taxa)
+    e = passa_baixa(e, agudo, taxa)
+    e = envelope(e, 0.0005, duracao * 0.9, taxa)
+    return normalizar(e, ganho)
+
+
+def colar(saida, trecho, inicio, taxa):
+    """Soma "trecho" em "saida" a partir de "inicio" segundos."""
+    p = int(inicio * taxa)
+    if p + len(trecho) > len(saida):
+        saida.extend([0.0] * (p + len(trecho) - len(saida)))
+    for i, v in enumerate(trecho):
+        saida[p + i] += v
+
+
+# ---------------------------------------------------------------
+# SONS DOS ANIMAIS
+#
+# Cada arquivo é UM acontecimento, curto e sem silêncio sobrando:
+# o código toca uma vez, quando o animal faz aquilo (ver sons.js
+# e o campo "sons" de cada animal em dados.js). Nada toca em laço.
+#
+# A aranha não tem arquivo: aranhas não produzem som audível. O
+# que se ouve quando ela aparece é a porta do aparador.
+# ---------------------------------------------------------------
+
+def gerar_cobra_sibilo(taxa=22050):
+    """O sibilo da cobra é ar forçado pela glote: um chiado largo,
+    concentrado entre 3 e 9 kHz, com ataque rápido e fim
+    arrastado, e um leve pulsar de quem expira com força."""
+    n = int(1.2 * taxa)
+    chiado = ruido(1.2, taxa)
+    chiado = passa_alta(chiado, 2800, taxa)
+    chiado = passa_baixa(chiado, 9000, taxa)
+    pulsar = [0.8 + 0.2 * math.sin(2 * math.pi * 6 * i / taxa) for i in range(n)]
+    chiado = [c * p for c, p in zip(chiado, pulsar)]
+    chiado = envelope(chiado, 0.04, 0.5, taxa)
+    return normalizar(chiado, 0.8)
+
+
+def gerar_cobra_rastejar(taxa=22050):
+    """O corpo da cobra arrastando sobre folhas secas: estalidos
+    miúdos e esparsos, mais densos no meio do movimento."""
+    saida = [0.0] * int(1.4 * taxa)
+    t = 0.0
+    while t < 1.3:
+        densidade = math.sin(math.pi * t / 1.3)            # cresce e some
+        colar(saida, estalo(taxa, random.uniform(0.004, 0.012), 1200, 6000,
+                            random.uniform(0.15, 0.5) * (0.3 + densidade)), t, taxa)
+        t += random.uniform(0.008, 0.05) / (0.3 + densidade)
+    return normalizar(envelope(saida, 0.1, 0.25, taxa), 0.5)
+
+
+def gerar_rato_guincho(taxa=22050):
+    """Guinchos de rato: dois ou três chilreios agudos e curtos, com
+    o tom subindo e descendo (2,8 a 4,5 kHz) e harmônicos fracos."""
+    def chilreio(duracao, f_inicio, f_pico, f_fim):
+        n = int(duracao * taxa)
+        fase, saida = 0.0, []
+        for i in range(n):
+            x = i / n
+            # sobe até o pico no primeiro terço e desce depois
+            f = (f_inicio + (f_pico - f_inicio) * (x / 0.35) if x < 0.35
+                 else f_pico + (f_fim - f_pico) * ((x - 0.35) / 0.65))
+            f *= 1 + 0.015 * math.sin(2 * math.pi * 38 * i / taxa)  # tremor
+            fase += 2 * math.pi * f / taxa
+            saida.append(math.sin(fase) + 0.25 * math.sin(2 * fase)
+                         + 0.08 * math.sin(3 * fase))
+        return envelope(saida, 0.008, duracao * 0.45, taxa)
+
+    saida = [0.0] * int(0.6 * taxa)
+    colar(saida, normalizar(chilreio(0.10, 2900, 4300, 3400), 0.7), 0.02, taxa)
+    colar(saida, normalizar(chilreio(0.075, 3100, 4500, 3600), 0.55), 0.17, taxa)
+    colar(saida, normalizar(chilreio(0.12, 2800, 4100, 3000), 0.65), 0.30, taxa)
+    return normalizar(saida, 0.75)
+
+
+def gerar_rato_patas(taxa=22050):
+    """Rato correndo num piso de madeira: unhas batendo em grupos de
+    quatro (o galope), uns 10 grupos por segundo, com um baque surdo
+    de leve a cada passada."""
+    saida = [0.0] * int(0.9 * taxa)
+    t = 0.02
+    while t < 0.8:
+        for k in range(4):
+            colar(saida, estalo(taxa, 0.004, 2200, 8000, random.uniform(0.3, 0.55)),
+                  t + k * random.uniform(0.012, 0.02), taxa)
+        baque = [math.sin(2 * math.pi * 140 * i / taxa) * math.exp(-i / (0.012 * taxa))
+                 for i in range(int(0.03 * taxa))]
+        colar(saida, [b * 0.25 for b in baque], t, taxa)
+        t += random.uniform(0.085, 0.11)
+    return normalizar(envelope(saida, 0.01, 0.15, taxa), 0.6)
+
+
+def gerar_barata_patas(taxa=22050):
+    """Barata correndo no azulejo: um tique-tique finíssimo e rápido
+    das patas (seis, e leves), quase um chiado, só nos agudos."""
+    saida = [0.0] * int(0.6 * taxa)
+    t = 0.0
+    while t < 0.55:
+        colar(saida, estalo(taxa, 0.002, 4500, 10000, random.uniform(0.2, 0.6)), t, taxa)
+        t += random.uniform(0.012, 0.03)
+    return normalizar(envelope(saida, 0.02, 0.2, taxa), 0.45)
+
+
+def gerar_sapo_coaxar(taxa=22050):
+    """Coaxar: duas notas curtas ("crô-crô"), cada uma um trem de
+    pulsos da garganta (uns 80 por segundo) passando pelas
+    ressonâncias do saco vocal, perto de 600 Hz e de 1,5 kHz."""
+    def nota(duracao, pulsos_por_s):
+        n = int(duracao * taxa)
+        trem = [0.0] * n
+        t = 0.0
+        while t < duracao:
+            p = int(t * taxa)
+            if p < n:
+                trem[p] = 1.0
+            t += (1.0 / pulsos_por_s) * random.uniform(0.93, 1.07)
+        corpo = somar(ressonador(trem, 620, 7, taxa),
+                      [v * 0.6 for v in ressonador(trem, 1500, 6, taxa)],
+                      [v * 0.4 for v in ressonador(trem, 310, 4, taxa)])
+        return envelope(corpo, 0.015, duracao * 0.35, taxa)
+
+    saida = [0.0] * int(1.1 * taxa)
+    colar(saida, normalizar(nota(0.22, 78), 0.8), 0.02, taxa)
+    colar(saida, normalizar(nota(0.28, 84), 0.85), 0.36, taxa)
+    return normalizar(saida, 0.85)
+
+
+def gerar_sapo_pouso(taxa=22050):
+    """O sapo pousando na grama: um baque grave e curto."""
+    n = int(0.12 * taxa)
+    baque = [math.sin(2 * math.pi * (95 - 40 * i / n) * i / taxa) * math.exp(-i / (0.025 * taxa))
+             for i in range(n)]
+    capim = estalo(taxa, 0.03, 1500, 5000, 0.12)
+    return normalizar(somar(baque, capim), 0.6)
+
+
+def gerar_porta_armario(taxa=22050):
+    """A porta do aparador abrindo: o rangido da dobradiça (atrito
+    que prende e solta, cada vez mais rápido e depois mais lento,
+    pela madeira que ressoa) e um toque leve no fim."""
+    duracao = 0.85
+    n = int(duracao * taxa)
+    trem = [0.0] * n
+    t = 0.0
+    while t < duracao - 0.12:
+        x = t / (duracao - 0.12)
+        taxa_atrito = 28 + 45 * math.sin(math.pi * x)       # 28 → 73 → 28 por s
+        p = int(t * taxa)
+        trem[p] = random.uniform(0.6, 1.0)
+        t += 1.0 / taxa_atrito * random.uniform(0.9, 1.1)
+    madeira = somar(ressonador(trem, 850, 9, taxa),
+                    [v * 0.7 for v in ressonador(trem, 1900, 10, taxa)],
+                    [v * 0.35 for v in ressonador(trem, 3300, 12, taxa)])
+    madeira = envelope(madeira, 0.03, 0.1, taxa)
+    toque = estalo(taxa, 0.03, 300, 2500, 0.5)
+    saida = normalizar(madeira, 0.75)
+    colar(saida, toque, duracao - 0.08, taxa)
+    return normalizar(saida, 0.75)
 
 
 # ---------------------------------------------------------------
 
 if __name__ == '__main__':
     os.makedirs(PASTA, exist_ok=True)
-    print('Gerando sons provisórios em assets/sounds/\n')
+    print('Gerando sons em assets/sounds/\n')
 
-    salvar('ambiente.wav', gerar_ambiente(), 11025)
-    salvar('cobra.wav',    gerar_cobra(),    22050)
-    salvar('sapo.wav',     gerar_sapo(),     22050)
-    salvar('rato.wav',     gerar_rato(),     22050)
-    salvar('aranha.wav',   gerar_patas(quantidade=12, agudo=True),  22050)
-    salvar('barata.wav',   gerar_patas(quantidade=18, agudo=False), 22050)
+    salvar('ambiente.wav',        gerar_ambiente(),        11025)
+    salvar('cobra-sibilo.wav',    gerar_cobra_sibilo(),    22050)
+    salvar('cobra-rastejar.wav',  gerar_cobra_rastejar(),  22050)
+    salvar('rato-guincho.wav',    gerar_rato_guincho(),    22050)
+    salvar('rato-patas.wav',      gerar_rato_patas(),      22050)
+    salvar('barata-patas.wav',    gerar_barata_patas(),    22050)
+    salvar('sapo-coaxar.wav',     gerar_sapo_coaxar(),     22050)
+    salvar('sapo-pouso.wav',      gerar_sapo_pouso(),      22050)
+    salvar('porta-armario.wav',   gerar_porta_armario(),   22050)
 
-    print('\nPara substituir por sons reais, troque o .wav mantendo o nome.')
+    print('\nPara usar gravações reais, troque o .wav mantendo o nome '
+          'e registre a origem em assets/CREDITOS.md.')

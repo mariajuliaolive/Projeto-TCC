@@ -74,12 +74,27 @@ passou de 5,03 MB para 0,31 MB.
 
 ## Sons
 
-Todos os arquivos em `assets/sounds/` são **provisórios**, sintetizados
-pelo script `ferramentas/gerar-sons.py`, escrito para este projeto. Não há
-material de terceiros.
+Todos os arquivos em `assets/sounds/` são **sintetizados** pelo script
+`ferramentas/gerar-sons.py`, escrito para este projeto. Não há material de
+terceiros. Cada um imita o que o animal produz de fato:
 
-Ao substituir por sons reais, registrar aqui cada arquivo no mesmo
-formato dos modelos.
+| arquivo | o que imita |
+|---|---|
+| `cobra-sibilo.wav` | o sibilo (ar forçado, 3–9 kHz) |
+| `cobra-rastejar.wav` | o corpo arrastando sobre folhas secas |
+| `rato-guincho.wav` | guinchos curtos e agudos (2,8–4,5 kHz) |
+| `rato-patas.wav` | unhas no piso de madeira, em galope |
+| `barata-patas.wav` | o tique-tique fino das patas no azulejo |
+| `sapo-coaxar.wav` | coaxar em duas notas, com ressonância do saco vocal |
+| `sapo-pouso.wav` | o baque do pouso na grama |
+| `porta-armario.wav` | o rangido da porta do aparador (de onde sai a aranha) |
+| `ambiente.wav` | o rumor de fundo do cômodo |
+
+A aranha não tem som próprio: aranhas não produzem som audível.
+
+São aproximações por síntese. Gravações reais aumentariam o realismo:
+para trocar, substitua o `.wav` mantendo o nome e registre aqui a origem e a
+licença de cada arquivo, no mesmo formato dos modelos.
 
 ---
 

@@ -365,18 +365,6 @@ AFRAME.registerComponent('modo-vrbox', {
     if (!this.apertadoDesde) {
       this.apertadoDesde = performance.now();
       this.fonteDoAperto = fonte;
-
-      /* Apertar sobre um animal que aceita carinho começa o
-         "passar a mão": enquanto o botão estiver apertado, o
-         olhar desliza sobre ele como uma mão (ver carinho, em
-         comportamentos.js). */
-      const cursor = this.mira && this.mira.components.cursor;
-      const alvo = cursor && cursor.intersectedEl;
-      const animal = alvo && alvo.closest && alvo.closest('.acariciavel');
-      if (animal) {
-        this.acariciando = animal;
-        animal.emit('carinho-apertou', { cursor: this.mira }, false);
-      }
     }
   },
 
@@ -387,17 +375,6 @@ AFRAME.registerComponent('modo-vrbox', {
     const segurou = performance.now() - this.apertadoDesde;
     this.apertadoDesde = 0;
     this.fonteDoAperto = null;
-
-    const acariciado = this.acariciando;
-    if (acariciado) {
-      this.acariciando = null;
-      acariciado.emit('carinho-soltou', null, false);
-      /* segurar sobre o animal é passar a mão, e não
-         recentralizar a cena */
-      if (segurou >= this.data.segurar) {
-        return;
-      }
-    }
 
     if (segurou >= this.data.segurar) {
       this.recentralizar();
@@ -456,7 +433,10 @@ AFRAME.registerComponent('modo-vrbox', {
     const raycaster = this.mira.components.raycaster;
     const detalhe = {
       cursorEl: this.mira,
-      intersection: raycaster ? raycaster.getIntersection(alvo) : null
+      intersection: raycaster ? raycaster.getIntersection(alvo) : null,
+      /* seleção por BOTÃO, e não pelo olhar demorado: as métricas
+         distinguem as duas (ver "tocar no animal", experiencia.js) */
+      porBotao: true
     };
     alvo.emit('click', detalhe);
     this.mira.emit('click', { intersectedEl: alvo });

@@ -549,3 +549,92 @@
   margin: 12px 0 0;
   gap: 12px;
 }
+
+/* =========================================================
+   RESULTADOS (final.html)
+   ========================================================= */
+.resultados {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--borda);
+}
+
+.resultados__titulo {
+  font-size: 1.25rem;
+  margin-bottom: 8px;
+}
+
+.resultados__aviso {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--texto-suave);
+  margin-bottom: 18px;
+}
+
+.resultados__perfil {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 18px;
+  font-size: 14.5px;
+}
+
+.resultados__linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 12px 16px;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+}
+
+.resultados__linha strong {
+  color: var(--texto);
+}
+
+.resultados__linha .atual {
+  color: var(--verde);
+  font-weight: 700;
+}
+
+/* a tabela rola de lado no celular, em vez de espremer */
+.resultados__rolagem {
+  overflow-x: auto;
+  margin-bottom: 18px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+}
+
+.resultados__tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.resultados__tabela th,
+.resultados__tabela td {
+  padding: 8px 10px;
+  text-align: right;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--borda);
+}
+
+.resultados__tabela th:first-child,
+.resultados__tabela td:first-child {
+  text-align: left;
+}
+
+.resultados__tabela th {
+  font-weight: 600;
+  color: var(--texto-suave);
+  background: var(--superficie);
+}
+
+.resultados__frases {
+  display: grid;
+  gap: 10px;
+  padding-left: 20px;
+  font-size: 14.5px;
+  line-height: 1.6;
+}

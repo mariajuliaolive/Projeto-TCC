@@ -21,10 +21,17 @@
                  aparecem os dois numa sala)
    icone       → emoji exibido nos cards
    modelo      → caminho do arquivo 3D dentro de assets/models/
-   som         → caminho do som do animal dentro de assets/sounds/.
-                 O arquivo tem o som no começo e silêncio no resto:
-                 tocando em laço, o som sai intermitente sem precisar
-                 de código para controlar a pausa
+   sons        → o que o animal faz soar, e em que momento (ver
+                 sons.js). Cada chave é um acontecimento do
+                 comportamento (comportamentos.js):
+                   chamado  ao parar, às vezes (guincho, coaxar)
+                   corrida  ao arrancar ou correr (patas)
+                   passos   ao começar a andar devagar
+                   pouso    ao pousar de um pulo
+                   alerta   quando a pessoa chega perto (sibilo)
+                 e cada valor diz o arquivo, o volume, quanto dura
+                 e o intervalo mínimo entre dois toques. A aranha
+                 não tem som próprio: aranhas não fazem som audível
    tamanhoReal → tamanho do animal na cena, EM METROS. O código usa
                  este número para redimensionar qualquer modelo 3D,
                  seja qual for a escala do arquivo
@@ -98,7 +105,10 @@ const ANIMAIS = [
     icone: '🐍',
     inicial: 'C',
     modelo: 'assets/models/cobra.glb',
-    som: 'assets/sounds/cobra.wav',
+    sons: {
+      passos: { arquivo: 'assets/sounds/cobra-rastejar.wav', volume: 0.5, duracao: 1.4, intervalo: 3 },
+      alerta: { arquivo: 'assets/sounds/cobra-sibilo.wav', volume: 0.9, duracao: 1.3, intervalo: 6 }
+    },
     animacoes: { parado: 'Animation', movendo: 'Animation', reagindo: null },
     distanciaLonge: 5.5,
     distanciaPerto: 1.3,
@@ -121,7 +131,10 @@ const ANIMAIS = [
     icone: '🐀',
     inicial: 'R',
     modelo: 'assets/models/rato.glb',
-    som: 'assets/sounds/rato.wav',
+    sons: {
+      chamado: { arquivo: 'assets/sounds/rato-guincho.wav', volume: 0.75, duracao: 0.6, intervalo: 3 },
+      corrida: { arquivo: 'assets/sounds/rato-patas.wav', volume: 0.6, duracao: 0.9, intervalo: 1.2 }
+    },
     animacoes: { parado: 'Idle', movendo: 'Walk', reagindo: 'Jump' },
     distanciaLonge: 3.2,
     distanciaPerto: 0.9,
@@ -139,7 +152,10 @@ const ANIMAIS = [
     icone: '🪳',
     inicial: 'B',
     modelo: 'assets/models/barata.glb',
-    som: 'assets/sounds/barata.wav',
+    sons: {
+      corrida: { arquivo: 'assets/sounds/barata-patas.wav', volume: 0.55, duracao: 0.6,
+                 intervalo: 0.8, emissores: 3 }
+    },
     animacoes: { parado: 'Idle', movendo: 'Walk', reagindo: null },
     distanciaLonge: 1.9,
     distanciaPerto: 0.75,
@@ -159,7 +175,7 @@ const ANIMAIS = [
     icone: '🕷️',
     inicial: 'A',
     modelo: 'assets/models/aranha.glb',
-    som: 'assets/sounds/aranha.wav',
+    sons: {},
     animacoes: { parado: 'Idle', movendo: 'Walk', reagindo: 'Jump' },
     distanciaLonge: 2.6,
     distanciaPerto: 0.85,
@@ -177,7 +193,10 @@ const ANIMAIS = [
     icone: '🐸',
     inicial: 'S',
     modelo: 'assets/models/sapo.glb',
-    som: 'assets/sounds/sapo.wav',
+    sons: {
+      chamado: { arquivo: 'assets/sounds/sapo-coaxar.wav', volume: 0.85, duracao: 1.1, intervalo: 2.5 },
+      pouso: { arquivo: 'assets/sounds/sapo-pouso.wav', volume: 0.5, duracao: 0.2, intervalo: 0.3 }
+    },
     animacoes: { parado: 'Idle', movendo: 'Jump', reagindo: 'Jump' },
     distanciaLonge: 2.6,
     distanciaPerto: 0.85,
@@ -201,8 +220,16 @@ const ANIMAIS = [
    quantidade → quantos animais aparecem. A progressão dos níveis
                 acontece em duas dimensões ao mesmo tempo: eles ficam
                 mais perto E em maior número
-   movimento → o animal se move? (Etapa 7)
-   interacao → o usuário pode interagir? (Etapa 9)
+   ritmo     → o quanto os animais se agitam: 1 é o ritmo natural
+               da espécie; abaixo de 1, andam mais devagar, correm
+               menos e param por mais tempo. Os animais se movem
+               EM TODOS OS NÍVEIS; o ritmo é o que gradua esse
+               movimento
+   interacao → o usuário pode tocar o animal? (Nível 5)
+
+   A distância do nível é a MENOR distância a que um animal chega
+   da pessoa por conta própria (ver comportamentos.js). Se ela
+   quiser chegar mais perto, pode — e isso é medido.
    instrucao → texto exibido no painel de instruções
 
    As distâncias cabem dentro do cenário fechado (um quarto de
@@ -212,56 +239,56 @@ const NIVEIS = [
   {
     numero: 1,
     nome: 'Visualização distante',
-    descricao: 'O animal aparece ao longe. Você apenas observa, sem se aproximar.',
-    instrucao: 'O estímulo está distante. Observe no seu tempo. '
+    descricao: 'Um animal aparece ao longe e se move com calma. Você apenas observa.',
+    instrucao: 'Um animal vai aparecer ao longe. Observe no seu tempo. '
              + 'Você pode sair a qualquer momento.',
     proporcao: 1.0,
     quantidade: 1,
-    movimento: false,
+    ritmo: 0.6,
     interacao: false
   },
   {
     numero: 2,
     nome: 'Aproximação moderada',
-    descricao: 'O animal aparece mais próximo, ainda a uma distância confortável.',
-    instrucao: 'O estímulo está mais próximo. Respire com calma e '
+    descricao: 'Os animais chegam mais perto, ainda a uma distância confortável, e se movem com calma.',
+    instrucao: 'Os animais vão chegar um pouco mais perto. Respire com calma e '
              + 'avance apenas quando se sentir pronta.',
     proporcao: 0.55,
     quantidade: 3,
-    movimento: false,
+    ritmo: 0.75,
     interacao: false
   },
   {
     numero: 3,
-    nome: 'Movimento do estímulo',
-    descricao: 'Na mesma distância do nível anterior, o animal passa a realizar movimentos simples.',
-    instrucao: 'O estímulo começa a se mover, na mesma distância. '
+    nome: 'Movimento ativo',
+    descricao: 'Na mesma distância do nível anterior, os animais passam a se mover no ritmo natural: correm, sobem, pulam.',
+    instrucao: 'Os animais passam a se mover mais, na mesma distância. '
              + 'Continue observando no seu ritmo.',
     proporcao: 0.55,
     quantidade: 6,
-    movimento: true,
+    ritmo: 1,
     interacao: false
   },
   {
     numero: 4,
     nome: 'Proximidade elevada',
-    descricao: 'O animal se posiciona perto de você, mantendo o movimento.',
-    instrucao: 'O estímulo está perto. Permaneça o tempo que precisar '
+    descricao: 'Os animais chegam perto de você, mantendo o movimento.',
+    instrucao: 'Os animais vão chegar perto. Permaneça o tempo que precisar '
              + 'antes de seguir.',
     proporcao: 0.2,
     quantidade: 10,
-    movimento: true,
+    ritmo: 1,
     interacao: false
   },
   {
     numero: 5,
     nome: 'Interação direta',
-    descricao: 'O animal fica ao alcance e você pode se aproximar ou interagir com ele.',
-    instrucao: 'Você pode se aproximar e interagir. Avance somente '
-             + 'se estiver confortável.',
+    descricao: 'Os animais chegam ao seu alcance, e você pode se aproximar e tocar um deles.',
+    instrucao: 'Você pode se aproximar e tocar um animal (chegue a menos de '
+             + '1 metro e selecione-o). Avance somente se estiver confortável.',
     proporcao: 0.0,
     quantidade: 15,
-    movimento: true,
+    ritmo: 1,
     interacao: true
   }
 ];

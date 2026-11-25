@@ -11,13 +11,12 @@ const mira = document.querySelector('#mira');
 const cenarioEl = document.querySelector('#cenario');
 const animaisEl = document.querySelector('#animais');
 const somAmbiente = document.querySelector('#somAmbiente');
-const somAnimal = document.querySelector('#somAnimal');
 const rig = document.querySelector('#rig');
 
 /* ---------- a interface, que vive dentro da cena 3D ----------
 
    Não há mais HUD em HTML. Toda a informação — nível, instrução,
-   tempo, animais encontrados, desconforto relatado — é objeto da
+   tempo, desconforto relatado — é objeto da
    cena, desenhado em canvas e usado como textura.
 
    Sobraram em HTML apenas duas coisas, e as duas por bom motivo:
@@ -148,6 +147,8 @@ function iniciarExperiencia() {
 
   let tocouNoAnimal = false;
   let ultimoDesconforto = null;
+  let maiorDesconforto = null;
+  let relatosDeDesconforto = 0;
   let sessaoFechada = false;
 
   /* =========================================================
@@ -160,31 +161,40 @@ function iniciarExperiencia() {
   const cenario = montarCenario(animal.cenario, cenarioEl);
   const limites = cenario.limites;
 
-  /* Cada esconderijo pode dizer quem cabe nele: atrás de um
-     quadro, na parede, só a aranha — o rato, não. */
-  const esconderijos = cenario.esconderijos.filter(function (e) {
+  /* De onde os animais desta espécie podem sair: cada ponto de
+     entrada diz quem cabe nele (atrás de um quadro, só a
+     aranha; de baixo do sofá, só o rato). */
+  const entradas = cenario.esconderijos.filter(function (e) {
     return !e.especies || e.especies.indexOf(animal.id) !== -1;
   });
 
-  /* os pontos do chão onde o rato entra e sai (ver
-     comportamentos.js) */
-  const pontosNoChao = cenario.esconderijos
-    .filter(function (e) { return e.posicao; })
+  /* os pontos do chão onde o rato entra e sai sozinho, depois
+     de já ter aparecido (ver comportamentos.js) */
+  const pontosNoChao = entradas
+    .filter(function (e) { return e.posicao && !e.porta; })
     .map(function (e) { return e.posicao; });
 
   /* obstáculos do cenário, mais os que esta página acrescentar */
   const obstaculos = (cenario.obstaculos || []).slice();
 
   /* =========================================================
-     4. ONDE CADA ANIMAL FICA
+     4. ONDE E QUANDO CADA ANIMAL APARECE
 
-     A progressão dos níveis acontece em duas dimensões: os
-     animais ficam mais PERTO e em maior NÚMERO.
+     A progressão dos níveis acontece em três dimensões: os
+     animais chegam mais PERTO, são em maior NÚMERO e se movem
+     com mais RITMO (dados.js).
 
-     O primeiro fica exatamente na distância do nível, à frente
-     de quem observa — é ele que define a experiência. Os demais
-     se espalham num arco em volta, dentro do campo de visão e
-     sem se sobrepor.
+     A DISTÂNCIA DO NÍVEL é a menor distância a que um animal
+     chega da pessoa por conta própria (comportamentos.js). Ela
+     não fixa onde cada um fica: os animais andam pela cena.
+
+     NINGUÉM É PROCURADO. Parte dos animais já está na cena
+     quando o nível começa; os outros APARECEM em instantes
+     combinados, vindos de um lugar do cenário (do armário, de
+     baixo do sofá, de trás da geladeira, do fundo do quintal,
+     do teto). Os instantes e os lugares são sorteados com
+     semente: todos os participantes veem a mesma sequência no
+     mesmo nível, e a comparação entre eles continua valendo.
      ========================================================= */
   const distancia = distanciaDoNivel(animal, nivel);
   const quantidade = quantidadeDoNivel(animal, nivel);
@@ -208,84 +218,128 @@ function iniciarExperiencia() {
   const sorteia = sorteador(nivel.numero * 7919 + animal.id.length * 131);
   const separacao = Math.max(tamanho * 2.2, 0.35);
 
-  /* Quantos animais começam escondidos.
+  /* Quantos já estão na cena quando o nível começa.
 
-     Do nível 2 em diante, parte deles fica dentro de armários,
-     sob móveis ou atrás de obstáculos, e só aparece quando a
-     pessoa abre a porta ou chega perto. Assim a exposição
-     acontece no ritmo de quem explora, e não de uma vez.
-
-     No nível 1 ninguém se esconde: o primeiro contato deve ser
-     previsível. */
-  function quantosEscondidos() {
-    if (nivel.numero < 2 || esconderijos.length === 0) {
+     cobra    todas: a presença dela é parte do lugar, no chão
+              da mata, e não um susto
+     nível 1  nenhum (salvo a cobra): o único animal APARECE
+     aranha   nenhuma nos níveis 1 e 2; 30% a partir do 3, já
+              nas paredes e no teto
+     sapo     um terço; os outros chegam pulando do fundo
+     rato e barata  metade */
+  function quantosPresentes() {
+    if (animal.id === 'cobra' || entradas.length === 0) {
+      return quantidade;
+    }
+    if (nivel.numero === 1) {
       return 0;
     }
-    const fracao = nivel.numero >= 4 ? 0.45 : 0.35;
-    return Math.min(esconderijos.length, Math.round(quantidade * fracao));
+    const fracao = {
+      aranha: nivel.numero >= 3 ? 0.3 : 0,
+      sapo: 0.34,
+      rato: 0.5,
+      barata: 0.5
+    }[animal.id];
+    return Math.round(quantidade * (fracao === undefined ? 0.5 : fracao));
   }
 
-  function calcularPosicoes() {
-    const escondidos = quantosEscondidos();
-    const aVista = quantidade - escondidos;
-
-    /* o primeiro fica sempre na distância exata do nível, à
-       frente de quem observa: é ele que define a experiência */
-    const posicoes = [{ x: 0, z: -distancia, esconderijo: null }];
-
-    /* ---------- os que ficam à vista ---------- */
-    for (let i = 1; i < aVista; i++) {
+  /* Os que já estão na cena: espalhados num arco à frente,
+     SEMPRE fora do raio do nível, dentro do cenário e sem se
+     sobrepor. */
+  function posicoesDosPresentes(quantos) {
+    const posicoes = [];
+    for (let i = 0; i < quantos; i++) {
       let melhor = null;
-
       for (let tentativa = 0; tentativa < 40; tentativa++) {
-        /* o arco abre conforme o nível: no começo todos à frente,
-           depois espalhados pelos lados, para dar o que explorar */
-        const abertura = 40 + nivel.numero * 16;
+        /* o primeiro fica à frente; o arco abre com o nível */
+        const abertura = i === 0 ? 12 : 40 + nivel.numero * 16;
         const angulo = sorteia(-abertura, abertura) * Math.PI / 180;
-
         const folga = separacao * Math.sqrt(quantidade);
-        const raio = sorteia(distancia * 0.7, distancia * 1.5 + folga);
-
+        const raio = sorteia(distancia * 1.05, distancia * 1.5 + folga);
         const x = Math.sin(angulo) * raio;
         const z = -Math.cos(angulo) * raio;
 
         if (Math.abs(x) > limites.x || z < limites.zMin || z > -0.55) {
           continue;
         }
-
         const colide = posicoes.some(function (p) {
           return Math.hypot(p.x - x, p.z - z) < separacao;
         });
-
-        if (!colide) { melhor = { x, z, esconderijo: null }; break; }
-        if (!melhor) { melhor = { x, z, esconderijo: null }; }
+        if (!colide) { melhor = { x: x, z: z }; break; }
+        if (!melhor) { melhor = { x: x, z: z }; }
       }
-
       if (melhor) { posicoes.push(melhor); }
     }
-
-    /* ---------- os escondidos ---------- */
-    const disponiveis = esconderijos.slice();
-    for (let i = 0; i < escondidos && disponiveis.length; i++) {
-      const escolhido = disponiveis.splice(
-        Math.floor(sorteia(0, disponiveis.length)) % disponiveis.length, 1)[0];
-
-      /* escondido numa parede ou no teto: a posição vem da
-         superfície (ver cenarios.js) */
-      const ponto = escolhido.superficie
-        ? pontoNaSuperficie(cenario.superficies, escolhido.superficie.sup,
-                            escolhido.superficie.u, escolhido.superficie.v)
-        : escolhido.posicao;
-
-      posicoes.push({
-        x: ponto.x,
-        y: ponto.y || 0,
-        z: ponto.z,
-        esconderijo: escolhido
-      });
-    }
-
     return posicoes;
+  }
+
+  /* Os que aparecem: em que instante (segundos de cena depois
+     de o nível começar). O primeiro aos 4 s; os demais
+     espalhados pelos 40 s seguintes, com um pequeno desvio
+     sorteado para não virem em compasso. */
+  const PRIMEIRA_APARICAO = 4;
+
+  function instantesDeAparicao(quantos) {
+    const passo = quantos > 1 ? Math.min(8, 40 / quantos) : 0;
+    const instantes = [];
+    for (let k = 0; k < quantos; k++) {
+      instantes.push(PRIMEIRA_APARICAO + k * passo + (k ? sorteia(0, passo * 0.5) : 0));
+    }
+    return instantes;
+  }
+
+  /* A ordem em que os pontos de entrada são usados, sorteada.
+     A aranha sai PRIMEIRO do aparador: é a aparição do nível 1,
+     a porta que se abre sozinha. */
+  /* embaralhamento de Fisher-Yates com o sorteio de semente:
+     "sort" com comparação aleatória daria ordens diferentes em
+     navegadores diferentes */
+  const ordemDasEntradas = entradas.slice();
+  for (let i = ordemDasEntradas.length - 1; i > 0; i--) {
+    const j = Math.floor(sorteia(0, i + 1)) % (i + 1);
+    const troca = ordemDasEntradas[i];
+    ordemDasEntradas[i] = ordemDasEntradas[j];
+    ordemDasEntradas[j] = troca;
+  }
+  if (animal.id === 'aranha') {
+    ordemDasEntradas.sort(function (a, b) {
+      return (b.porta ? 1 : 0) - (a.porta ? 1 : 0);
+    });
+  }
+  let proximaEntrada = 0;
+
+  /* Escolhida NA HORA de aparecer: a primeira, na ordem, que
+     esteja fora do raio do nível em volta de onde a pessoa está
+     AGORA. Se nenhuma estiver, a mais distante. */
+  const posCameraAgora = new AFRAME.THREE.Vector3();
+
+  function distanciaAteAPessoa(x, z) {
+    camera.object3D.getWorldPosition(posCameraAgora);
+    return Math.hypot(x - posCameraAgora.x, z - posCameraAgora.z);
+  }
+
+  function pontoDaEntrada(entrada) {
+    if (entrada.superficie) {
+      return pontoNaSuperficie(cenario.superficies, entrada.superficie.sup,
+                               entrada.superficie.u, entrada.superficie.v);
+    }
+    return { x: entrada.posicao.x, y: 0, z: entrada.posicao.z };
+  }
+
+  function escolherEntrada() {
+    let maisDistante = null;
+    let maior = -1;
+    for (let i = 0; i < ordemDasEntradas.length; i++) {
+      const entrada = ordemDasEntradas[(proximaEntrada + i) % ordemDasEntradas.length];
+      const ponto = pontoDaEntrada(entrada);
+      const d = distanciaAteAPessoa(ponto.x, ponto.z);
+      if (d >= distancia) {
+        proximaEntrada = (proximaEntrada + i + 1) % ordemDasEntradas.length;
+        return entrada;
+      }
+      if (d > maior) { maior = d; maisDistante = entrada; }
+    }
+    return maisDistante;
   }
 
   /* =========================================================
@@ -396,104 +450,23 @@ function iniciarExperiencia() {
   }
 
   /* =========================================================
-     6. MOVIMENTO DO CORPO INTEIRO
+     6. RESPIRAÇÃO DE QUEM NÃO TEM ANIMAÇÃO
 
-     As animações de dentro do arquivo mexem as patas, a cabeça,
-     o corpo — mas o animal continua no mesmo lugar, como quem
-     anda numa esteira. Um giro lento do corpo todo completa a
-     impressão de que ele está vivo e se deslocando.
-
-     Isso também é o plano B do rato, que não traz animação
-     nenhuma: sem o giro e o balanço, ele seria uma estátua.
-
-     Cada cópia recebe uma defasagem própria, senão os quinze
-     animais girariam em sincronia, como um corpo de baile.
-
-     Tudo é lento de propósito. Movimento brusco em Realidade
-     Virtual causa desconforto e, num sistema de exposição
-     gradual, tira de quem usa o controle do próprio ritmo.
+     Todos os animais andam (comportamentos.js). Os que tocam a
+     animação do arquivo mexem as patas enquanto andam; os que
+     ficaram sem ela (ver LIMITE_ANIMADOS) ganham ao menos um
+     balanço lento de respiração, para não deslizarem como
+     estátuas. Cada um com uma defasagem própria.
      ========================================================= */
-  function aplicarMovimentoDoCorpo(giro, indice, comportamento, guiadoPelaVida) {
-    const temAnimacoes = Boolean(animal.animacoes);
-    const defasagem = indice * 260;
-
-    /* O balánço de respiração é o movimento mínimo: nenhuma
-       cópia fica completamente imóvel na cena. Quem toca a
-       animação do arquivo já respira por conta própria — somar
-       os dois deixaria o bicho pulando. */
-    const respiraSozinho = temAnimacoes
-                           && comportamento !== 'quieto'
-                           && comAnimacao.has(indice);
-
-    if (!respiraSozinho) {
-      giro.setAttribute('animation__respirar', {
-        property: 'position',
-        from: '0 0 0',
-        to: '0 ' + (tamanho * 0.04) + ' 0',
-        dir: 'alternate',
-        loop: true,
-        dur: comportamento === 'quieto' ? 3400 : 2400,
-        delay: defasagem,
-        easing: 'easeInOutSine'
-      });
-    }
-
-    /* o quieto só respira. É ele que dá o contraste: sem
-       nenhum parado, o grupo inteiro vira um só borrão de
-       movimento e nada chama atenção. */
-    /* quem anda pela "vida" (comportamentos.js) já vira o corpo
-       para onde vai: girar no lugar por cima disso o faria
-       andar de lado */
-    if (comportamento === 'quieto' || guiadoPelaVida) {
-      return;
-    }
-
-    const amplitude = temAnimacoes ? 30 : 42;
-    const duracao = temAnimacoes ? 7000 : 5200;
-
-    giro.setAttribute('animation__girar', {
-      property: 'rotation',
-      from: '0 ' + (-amplitude) + ' 0',
-      to: '0 ' + amplitude + ' 0',
-      dir: 'alternate',
-      loop: true,
-      dur: duracao,
-      delay: defasagem,
-      easing: 'easeInOutSine'
-    });
-  }
-
-  /* ---------------------------------------------------------
-     O PASSEIO
-
-     Girar no lugar já dá vida ao bicho, mas só quem sai do
-     lugar parece que está indo a algum lugar. O andarilho vai
-     e volta devagar entre dois pontos próximos.
-
-     O trecho é curto de propósito: o animal não pode
-     atravessar parede nem chegar mais perto do que o nível
-     combinou. Por isso o destino é sempre aparado pelos
-     limites do cenário e nunca passa de z = -0,6 (que é
-     logo à frente de quem entra).
-     --------------------------------------------------------- */
-  function aplicarPasseio(raiz, base, indice) {
-    const alcance = Math.max(tamanho * 1.6, 0.45);
-    const angulo = sorteia(0, Math.PI * 2);
-
-    let destinoX = base.x + Math.sin(angulo) * alcance;
-    let destinoZ = base.z + Math.cos(angulo) * alcance;
-
-    destinoX = Math.max(-limites.x + 0.2, Math.min(limites.x - 0.2, destinoX));
-    destinoZ = Math.max(limites.zMin + 0.2, Math.min(-0.6, destinoZ));
-
-    raiz.setAttribute('animation__passear', {
+  function aplicarRespiracao(giro, indice) {
+    giro.setAttribute('animation__respirar', {
       property: 'position',
-      from: `${base.x} 0 ${base.z}`,
-      to: `${destinoX} 0 ${destinoZ}`,
+      from: '0 0 0',
+      to: '0 ' + (tamanho * 0.04) + ' 0',
       dir: 'alternate',
       loop: true,
-      dur: 9000 + indice * 450,
-      delay: indice * 300,
+      dur: 2400,
+      delay: indice * 260,
       easing: 'easeInOutSine'
     });
   }
@@ -509,88 +482,79 @@ function iniciarExperiencia() {
      ========================================================= */
   const copias = [];
 
-  /* contadores da cena, para o registro no console e para o HUD */
-  let animadas = 0;            // quantas tocam a animação do arquivo
-  let escondidosNoTotal = 0;   // quantas começam escondidas
-  let encontrados = 0;         // quantas já foram descobertas
+  /* Quantas cópias tocam a animação do arquivo. Cada modelo
+     animado recalcula a posição de cada osso a cada quadro; as
+     demais andam do mesmo jeito, mas na pose parada. */
+  const LIMITE_ANIMADOS = 16;
 
-  /* Quem está explorando precisa saber que ainda falta procurar
-     — senão desiste achando que já viu tudo. A linha só aparece
-     quando existe alguém escondido. */
-  function mostrarEncontrados() {
-    if (escondidosNoTotal === 0) {
-      return;
+  /* Até onde a mão alcança, no Nível 5: tocar exige estar a
+     menos disto do animal (no plano do chão, como as métricas).
+     Sem esta regra, no celular e no VR Box, só OLHAR para um
+     animal por 1,5 s contaria como tocá-lo. */
+  const ALCANCE_DO_TOQUE = 1.0;
+
+  let toques = 0;
+
+  /* Quem selecionou pelo olhar demorado: o cursor tira o estado
+     "cursor-fusing" no exato instante em que dispara o clique. */
+  let fimDoOlharDemorado = -Infinity;
+  mira.addEventListener('stateremoved', function (evento) {
+    if (evento.detail === 'cursor-fusing') {
+      fimDoOlharDemorado = performance.now();
     }
-    atualizarConsole();
+  });
+
+  /* ---------- os sons (sons.js) ---------- */
+  const vozes = criarVozes(animaisEl, animal.sons || {});
+  const vozesDoCenario = criarVozes(cenarioEl, entradas.some(function (e) { return e.porta; })
+    ? { porta: { arquivo: 'assets/sounds/porta-armario.wav', volume: 0.7, duracao: 0.9, emissores: 1 } }
+    : {});
+
+  /* As cópias guiadas por comportamentos.js recebem a descrição
+     do lugar, o jeito da espécie e as regras do nível. */
+  const clipesDaVida = animal.animacoes ? {
+    parado: animal.animacoes.parado,
+    /* o sapo não "anda": entre um pulo e outro fica parado, e o
+       pulo é tocado uma vez a cada salto */
+    movendo: animal.id === 'sapo' ? animal.animacoes.parado : animal.animacoes.movendo,
+    correr: animal.id === 'rato' ? 'Run' : null,
+    pulo: animal.id === 'sapo' ? 'Jump' : null
+  } : {};
+
+  function ligarVida(copia, indice, opcoes) {
+    copia.raiz.__vida = Object.assign({
+      especie: animal.id,
+      tamanho: tamanho,
+      superficies: cenario.superficies,
+      obstaculos: obstaculos,
+      limites: limites,
+      pontos: pontosNoChao,
+      modelo: copia.modelo,
+      giro: copia.giro,
+      clipes: clipesDaVida,
+      ritmo: nivel.ritmo || 1,
+      raioPessoa: distancia,
+      sorteia: sorteador(nivel.numero * 4111 + indice * 977 + 13)
+    }, opcoes);
+    copia.raiz.setAttribute('vida-animal', '');
   }
 
-  /* Quantas cópias tocam a animação do arquivo.
-
-     Cada modelo animado mantém um "tocador" próprio, que
-     recalcula a posição de cada osso a cada quadro. Quinze deles
-     pesam, e o ganho visual do décimo em diante é mínimo: num
-     grupo, ninguém acompanha quinze bichos ao mesmo tempo.
-
-     As cópias além deste limite continuam se mexendo — elas têm
-     o giro lento do corpo, que é barato — mas ficam na pose
-     parada do arquivo.  */
-  const LIMITE_ANIMADOS = 10;
-
-  /* Quem recebe as animações do arquivo, em ordem de prioridade:
-     o principal, depois os escondidos (que vão sair andando
-     quando forem encontrados), depois os que estão à vista.
-     Preenchido logo antes de criar os animais. */
-  let comAnimacao = new Set();
-
-  /* ---------------------------------------------------------
-     O QUE CADA CÓPIA FAZ
-
-     Um grupo em que todos se mexem igual não parece um grupo,
-     parece um enfeite. Cada cópia recebe um comportamento
-     próprio, sorteado com semente — logo, sempre o mesmo:
-
-     quieto     fica parado, respirando. Sem a animação do
-                arquivo, que é a parte cara: um bicho imóvel
-                não precisa de esqueleto animado
-     inquieto   toca a animação e gira o corpo, olhando em volta
-     andarilho  o mesmo, e ainda se desloca devagar pelo chão
-
-     Nos níveis 1 e 2 a maioria fica quieta; a partir do 3, a
-     maioria se mexe. Mas nunca são todos de um jeito só: sempre
-     há algum movimento na cena, e sempre algum animal parado.
-     --------------------------------------------------------- */
-  function comportamentoDaCopia(indice, escondida) {
-    if (indice === 0) {
-      /* O principal nunca fica parado — é o que a pessoa veio
-         ver — mas também não passeia: ele está na distância
-         exata que define o nível, e sair do lugar desmancharia
-         a progressão que estamos medindo. */
-      return 'inquieto';
-    }
-
-    const sorte = sorteia(0, 1);
-
-    if (!nivel.movimento) {
-      return sorte < 0.65 ? 'quieto' : 'inquieto';
-    }
-
-    /* quem estava escondido sai andando ao ser encontrado */
-    if (escondida) { return 'andarilho'; }
-
-    if (sorte < 0.2) { return 'quieto'; }
-    if (sorte < 0.4) { return 'inquieto'; }
-    return 'andarilho';
-  }
-
-  function criarAnimal(posicao, indice) {
-    const esconderijo = posicao.esconderijo;
-    const comportamento = comportamentoDaCopia(indice, Boolean(esconderijo));
-
+  /* Uma cópia. "plano" diz como ela começa:
+       { presente: true, x, z, naParede }       já na cena
+       { presente: false, quando }              aparece depois */
+  function criarAnimal(plano, indice) {
     const raiz = document.createElement('a-entity');
     raiz.classList.add('animal', 'clicavel');
-    raiz.setAttribute('position', `${posicao.x} ${posicao.y || 0} ${posicao.z}`);
+    raiz.setAttribute('position', `${plano.x || 0} 0 ${plano.z || -distancia}`);
 
-    /* cada um olha para uma direção um pouco diferente */
+    /* Invisível até estar no lugar: os que vão aparecer, até a hora
+       deles; os que já estão na cena, até o modelo carregar e o
+       comportamento os pôr onde começam (a parede, o teto). Sem
+       isso, por uma fração de segundo, a caixa provisória ficava
+       no ponto inicial do chão — e as métricas contavam como
+       estímulo um animal que não estava ali. */
+    raiz.object3D.visible = false;
+
     const giro = document.createElement('a-entity');
     giro.classList.add('animalGiro');
 
@@ -616,56 +580,30 @@ function iniciarExperiencia() {
     raiz.appendChild(giro);
     animaisEl.appendChild(raiz);
 
-    /* O quieto não recebe o tocador de animação: um bicho que
-       só respira não precisa de esqueleto recalculado a cada
-       quadro. É assim que dá para ter quinze baratas na cozinha
-       sem derrubar a taxa de quadros. */
-    const usaAnimacao = Boolean(animal.animacoes)
-                        && comportamento !== 'quieto'
-                        && comAnimacao.has(indice);
-
+    const usaAnimacao = Boolean(animal.animacoes) && indice < LIMITE_ANIMADOS;
     if (usaAnimacao) {
-      animadas = animadas + 1;
-      modelo.setAttribute('animador', {
-        clipe: comportamento === 'andarilho'
-          ? animal.animacoes.movendo
-          : animal.animacoes.parado
-      });
+      modelo.setAttribute('animador', { clipe: animal.animacoes.parado });
     }
 
-    /* Quem é guiado pelo comportamento de espécie
-       (comportamentos.js), e não pelo passeio de ida e volta:
-
-       - o principal, nos níveis com movimento, sobre um arco na
-         mesma distância (a cobra do nível 5 não: ela fica na
-         pedra, para ser tocada);
-       - os andarilhos à vista, se tiverem animação de andar;
-       - os escondidos numa parede ou no teto, desde o começo,
-         para ficarem com a barriga virada para a superfície —
-         parados até serem encontrados. */
-    const naPedra = indice === 0 && pedraDaCobra;
-    const guiadoPelaVida = nivel.movimento && usaAnimacao && !naPedra
-      && (indice === 0 || comportamento === 'andarilho');
-    const naSuperficie = Boolean(esconderijo && esconderijo.superficie);
+    const copia = { raiz: raiz, giro: giro, reacao: reacao, modelo: modelo, apoio: apoio,
+                    plano: plano, pronta: false, aparecerAoFicarPronta: false };
 
     function darVida() {
-      aplicarMovimentoDoCorpo(giro, indice, comportamento,
-        guiadoPelaVida || naSuperficie);
-
-      if (naSuperficie) {
-        ligarVida({ raiz, giro, modelo }, indice, {
-          inicio: esconderijo.superficie,
-          ativo: false
-        });
-      } else if (guiadoPelaVida && !esconderijo) {
-        /* parte das aranhas e baratas já começa na parede ou no
-           teto (nunca o principal, que define a distância) */
-        const sobeParede = indice > 0
-          && (animal.id === 'aranha' || animal.id === 'barata')
-          && sorteia(0, 1) < (animal.id === 'aranha' ? 0.5 : 0.35);
-        ligarVida({ raiz, giro, modelo }, indice, indice === 0
-          ? { arco: { raio: distancia, angulo: (16 + nivel.numero * 4) * Math.PI / 180 } }
-          : { comecarNaParede: sobeParede });
+      if (!usaAnimacao) {
+        aplicarRespiracao(giro, indice);
+      }
+      if (plano.presente) {
+        /* parte das aranhas e baratas já está na parede ou no teto */
+        const sobeParede = (animal.id === 'aranha' || animal.id === 'barata')
+          && sorteia(0, 1) < (animal.id === 'aranha' ? 0.6 : 0.35);
+        ligarVida(copia, indice, { comecarNaParede: sobeParede });
+        raiz.object3D.visible = true;
+      } else {
+        ligarVida(copia, indice, plano.vida);
+      }
+      copia.pronta = true;
+      if (copia.aparecerAoFicarPronta) {
+        aparecer(copia, indice);
       }
     }
 
@@ -687,83 +625,38 @@ function iniciarExperiencia() {
 
     modelo.setAttribute('gltf-model', 'url(' + animal.modelo + ')');
 
-    /* ---------- escondido até ser encontrado ----------
+    /* ---------- o som do que o animal faz ---------- */
+    raiz.addEventListener('vida-som', function (evento) {
+      vozes.tocar(evento.detail.tipo, raiz.object3D);
+    });
 
-       Dois jeitos de aparecer, conforme o esconderijo:
-
-       com porta    ele só sai quando alguém ABRE a porta do
-                    armário. Chegar perto não basta — por isso
-                    a distância vai a zero, desligando a
-                    verificação por aproximação.
-       sem porta    atrás da lixeira, sob o tronco, no canto do
-                    muro: aparece quando alguém chega perto.
-       ---------------------------------------------------- */
-    if (esconderijo) {
-      raiz.setAttribute('revela-perto', {
-        distancia: esconderijo.porta ? 0 : 1.6,
-        saida: { x: esconderijo.saida.x, y: 0, z: esconderijo.saida.z }
-      });
-
-      if (esconderijo.porta) {
-        esconderijo.porta.addEventListener('porta-aberta', function () {
-          raiz.emit('revelar', null, false);
-          marcar('porta-aberta', { indice: indice });
-        });
+    /* ---------- tocar no animal (Nível 5) ---------- */
+    raiz.addEventListener('click', function (evento) {
+      if (!nivel.interacao || !raiz.object3D.visible) {
+        return;
       }
 
-      escondidosNoTotal = escondidosNoTotal + 1;
+      const detalhe = evento.detail || {};
+      const como = detalhe.porBotao
+        ? 'botao'
+        : (performance.now() - fimDoOlharDemorado < 50 ? 'olhar' : 'clique');
 
-      raiz.addEventListener('animal-descoberto', function () {
-        encontrados = encontrados + 1;
-        mostrarEncontrados();
+      raiz.object3D.getWorldPosition(posDoToque);
+      const alcance = distanciaAteAPessoa(posDoToque.x, posDoToque.z);
 
-        marcar('animal-encontrado', {
-          indice: indice,
-          comPorta: Boolean(esconderijo.porta),
-          deQuantos: escondidosNoTotal
+      if (alcance > ALCANCE_DO_TOQUE) {
+        marcar('toque-fora-do-alcance', {
+          indice: indice, distancia: +alcance.toFixed(2), como: como
         });
-
-        if (!nivel.movimento) {
-          return;
-        }
-
-        if (naSuperficie) {
-          /* já estava na parede, só esperando: sai andando */
-          const vida = raiz.components['vida-animal'];
-          if (vida) { vida.liberar(); }
-        } else if (guiadoPelaVida || usaAnimacao) {
-          /* espera a saída do esconderijo terminar antes de
-             começar a andar, senão as duas disputam a posição */
-          setTimeout(function () {
-            raiz.removeAttribute('animation__sair');
-            ligarVida({ raiz, giro, modelo }, indice, {});
-          }, 1400);
-        } else if (comportamento === 'andarilho') {
-          setTimeout(function () {
-            aplicarPasseio(raiz, esconderijo.saida, indice);
-          }, 1400);
-        }
-      });
-    }
-
-    /* ---------- reação ao toque ---------- */
-    raiz.addEventListener('click', function () {
-      if (!nivel.interacao) {
-        console.log('Este nível não permite interação.');
+        avisarRapido('Para tocar, chegue a menos de 1 metro do animal.');
         return;
       }
 
       /* Tocar no animal é a interação mais direta que o sistema
-         permite, e só existe no Nível 5. É o indicador mais forte
-         que a aplicação tem sobre superação. */
+         permite, e só existe no Nível 5. */
       tocouNoAnimal = true;
-      marcar('tocou-no-animal', { indice: indice });
-
-      /* quem aceita carinho reage pelo carinho (comportamentos.js),
-         que é mais calmo que o sobressalto */
-      if (raiz.components.carinho) {
-        return;
-      }
+      toques = toques + 1;
+      marcar('tocou-no-animal', { indice: indice, distancia: +alcance.toFixed(2), como: como });
 
       const animador = modelo.components.animador;
       const temReacaoPropria = animal.animacoes && animal.animacoes.reagindo;
@@ -784,118 +677,158 @@ function iniciarExperiencia() {
       });
     });
 
-    return { raiz, giro, reacao, modelo, apoio };
+    return copia;
   }
+
+  const posDoToque = new AFRAME.THREE.Vector3();
 
   /* ---------------------------------------------------------
-     A COBRA DO NÍVEL 5, NUMA PEDRA
+     APARECER
 
-     No nível de interação, a cobra principal fica sobre uma
-     pedra baixa e larga, na altura das mãos de quem se abaixa um
-     pouco. É ali que dá para passar a mão nela (ver carinho, em
-     comportamentos.js).
+     Na hora marcada, escolhe de onde o animal sai e o põe lá,
+     ainda invisível; então ele aparece. Cada aparição vira um
+     evento na sessão, com o lugar e a distância até a pessoa
+     naquele instante — e o medidor começa a contar quanto tempo
+     ela leva para olhar para ele.
      --------------------------------------------------------- */
-  const pedraDaCobra = animal.id === 'cobra' && nivel.interacao;
-  const ALTURA_DA_PEDRA = 0.45;
+  function prepararEntrada(copia) {
+    const entrada = escolherEntrada();
+    if (!entrada) {
+      return null;
+    }
+    const ponto = pontoDaEntrada(entrada);
+    copia.raiz.object3D.position.set(ponto.x, ponto.y || 0, ponto.z);
 
-  if (pedraDaCobra) {
-    const pedra = document.createElement('a-entity');
-    pedra.setAttribute('position', `0 0 ${-distancia}`);
-    const bloco = document.createElement('a-box');
-    bloco.setAttribute('width', 1.8);
-    bloco.setAttribute('height', ALTURA_DA_PEDRA);
-    bloco.setAttribute('depth', 1.0);
-    bloco.setAttribute('position', `0 ${ALTURA_DA_PEDRA / 2} 0`);
-    bloco.setAttribute('material', 'color: #85857C; roughness: 1; flatShading: true');
-    pedra.appendChild(bloco);
-    const tampo = document.createElement('a-box');
-    tampo.setAttribute('width', 1.7);
-    tampo.setAttribute('height', 0.04);
-    tampo.setAttribute('depth', 0.92);
-    tampo.setAttribute('position', `0 ${ALTURA_DA_PEDRA} 0`);
-    tampo.setAttribute('material', 'color: #96968C; roughness: 1');
-    pedra.appendChild(tampo);
-    cenarioEl.appendChild(pedra);
-    obstaculos.push({ x: -0.5, z: -distancia, raio: 0.6 }, { x: 0.5, z: -distancia, raio: 0.6 });
+    let vida;
+    let descricao;
+    if (entrada.superficie && entrada.superficie.sup === 'teto' && animal.id === 'aranha') {
+      /* do teto, descendo pelo fio */
+      vida = { inicio: entrada.superficie, entrada: { tipo: 'fio' } };
+      descricao = 'teto';
+    } else if (entrada.superficie) {
+      /* de trás de um quadro, da cortina, da geladeira: sai
+         andando pela parede */
+      const s = entrada.superficie;
+      const rumo = sorteia(-Math.PI, Math.PI);
+      vida = {
+        inicio: s,
+        entrada: { tipo: 'andando', alvo: { u: s.u + Math.cos(rumo) * 0.7, v: s.v + Math.sin(rumo) * 0.4 } }
+      };
+      descricao = 'parede';
+    } else if (animal.id === 'sapo') {
+      /* do fundo do quintal ou do tanque, pulando: na direção de
+         quem observa (até a distância do nível) ou atravessando
+         a cena de um lado para o outro */
+      camera.object3D.getWorldPosition(posCameraAgora);
+      const dx = ponto.x - posCameraAgora.x;
+      const dz = ponto.z - posCameraAgora.z;
+      const norma = Math.hypot(dx, dz) || 1;
+      const atravessa = sorteia(0, 1) < 0.4;
+      const destino = atravessa
+        ? { x: Math.max(-limites.x, Math.min(limites.x, -ponto.x * 0.8)),
+            z: Math.min(-distancia - 0.3, ponto.z * 0.6) }
+        : { x: posCameraAgora.x + dx / norma * (distancia + 0.3),
+            z: posCameraAgora.z + dz / norma * (distancia + 0.3) };
+      vida = { entrada: { tipo: 'pulando', destino: destino } };
+      descricao = atravessa ? 'fundo-atravessando' : 'fundo-vindo';
+    } else {
+      /* de dentro do armário, de baixo do sofá, de trás do
+         fogão: sai andando até um passo à frente */
+      vida = { entrada: { tipo: 'andando', alvo: { u: entrada.saida.x, v: -entrada.saida.z } } };
+      descricao = entrada.porta ? 'armario' : 'movel';
+    }
+    return { entrada: entrada, vida: vida, descricao: descricao, ponto: ponto };
   }
 
-  /* As cópias guiadas por comportamentos.js recebem a descrição
-     do lugar e o jeito da espécie. */
-  const clipesDaVida = animal.animacoes ? {
-    parado: animal.animacoes.parado,
-    /* o sapo não "anda": entre um pulo e outro fica parado, e o
-       pulo é tocado uma vez a cada salto */
-    movendo: animal.id === 'sapo' ? animal.animacoes.parado : animal.animacoes.movendo,
-    correr: animal.id === 'rato' ? 'Run' : null,
-    pulo: animal.id === 'sapo' ? 'Jump' : null
-  } : {};
-
-  function ligarVida(copia, indice, opcoes) {
-    copia.raiz.__vida = Object.assign({
-      especie: animal.id,
-      tamanho: tamanho,
-      superficies: cenario.superficies,
-      obstaculos: obstaculos,
-      limites: limites,
-      pontos: pontosNoChao,
-      modelo: copia.modelo,
-      giro: copia.giro,
-      clipes: clipesDaVida,
-      sorteia: sorteador(nivel.numero * 4111 + indice * 977 + 13)
-    }, opcoes);
-    copia.raiz.setAttribute('vida-animal', '');
+  function aparecer(copia, indice) {
+    if (!copia.pronta) {
+      copia.aparecerAoFicarPronta = true;
+      return;
+    }
+    const vida = copia.raiz.components['vida-animal'];
+    if (vida) {
+      vida.aparecer();
+    }
+    const medidor = oMedidor();
+    if (medidor) {
+      medidor.registrarAparicao(copia.raiz);
+    }
+    const ponto = copia.preparo ? copia.preparo.ponto : copia.raiz.object3D.position;
+    marcar('animal-apareceu', {
+      indice: indice,
+      de: copia.preparo ? copia.preparo.descricao : 'cena',
+      distancia: +distanciaAteAPessoa(ponto.x, ponto.z).toFixed(2)
+    });
+    /* o sapo coaxa ao chegar: é assim que se percebe um sapo */
+    if (animal.id === 'sapo') {
+      vozes.tocar('chamado', copia.raiz.object3D);
+    }
   }
 
-  const posicoesIniciais = calcularPosicoes();
+  /* Na hora marcada: prepara a entrada e, se ela tem porta, abre
+     a porta primeiro (com o rangido) e só então o animal sai. */
+  function horaDeAparecer(copia, indice) {
+    /* A entrada só é escolhida agora, com a pessoa onde está.
+       Como a vida do animal nasce com a posição inicial, ela é
+       recriada aqui com a entrada certa. */
+    const preparo = prepararEntrada(copia);
+    copia.preparo = preparo;
+    if (preparo && copia.raiz.components['vida-animal']) {
+      copia.raiz.removeAttribute('vida-animal');
+      ligarVida(copia, indice, Object.assign({ oculto: true }, preparo.vida));
+    } else if (preparo) {
+      copia.plano.vida = Object.assign({ oculto: true }, preparo.vida);
+    }
 
-  if (pedraDaCobra) {
-    posicoesIniciais[0].y = ALTURA_DA_PEDRA + 0.02;
+    const porta = preparo && preparo.entrada.porta;
+    if (porta && animal.id === 'aranha') {
+      const componente = porta.components['porta-armario'];
+      if (componente && !componente.aberta) {
+        componente.abrir();
+        vozesDoCenario.tocar('porta', porta.object3D);
+        marcar('porta-abriu-sozinha', { indice: indice });
+      }
+      setTimeout(function () { aparecer(copia, indice); }, 700);
+      return;
+    }
+    aparecer(copia, indice);
   }
 
-  const ordemDeAnimacao = [0]
-    .concat(posicoesIniciais.map(function (p, i) { return p.esconderijo ? i : -1; })
-      .filter(function (i) { return i > 0; }))
-    .concat(posicoesIniciais.map(function (p, i) { return p.esconderijo ? -1 : i; })
-      .filter(function (i) { return i > 0; }));
-  comAnimacao = new Set(ordemDeAnimacao.slice(0, LIMITE_ANIMADOS));
+  /* ---------- montar ---------- */
+  const presentes = quantosPresentes();
+  const posicoesPresentes = posicoesDosPresentes(presentes);
+  const instantes = instantesDeAparicao(quantidade - posicoesPresentes.length);
 
-  posicoesIniciais.forEach(function (posicao, indice) {
-    copias.push(criarAnimal(posicao, indice));
+  posicoesPresentes.forEach(function (p) {
+    copias.push(criarAnimal({ presente: true, x: p.x, z: p.z }, copias.length));
+  });
+  instantes.forEach(function (quando) {
+    copias.push(criarAnimal({ presente: false, quando: quando, vida: { oculto: true } },
+      copias.length));
   });
 
-  /* passar a mão na cobra da pedra */
-  if (pedraDaCobra && copias[0]) {
-    const cobra = copias[0].raiz;
-    cobra.classList.add('acariciavel');
-    cobra.__carinho = {
-      aoComecar: function (como) {
-        tocouNoAnimal = true;
-        marcar('carinho-inicio', { como: como });
-      },
-      aoTerminar: function (segundos) {
-        marcar('carinho-fim', { segundos: Math.round(segundos * 10) / 10 });
+  /* A agenda das aparições anda com o tempo de CENA (ver
+     "agenda", em comportamentos.js): com o celular no bolso, ou
+     a aba em segundo plano, ninguém aparece sem ser visto. Ela
+     só começa quando as medidas começam (ligarMedidor). */
+  rig.setAttribute('agenda', '');
+  function agendarAparicoes() {
+    const agenda = rig.components.agenda;
+    copias.forEach(function (copia, indice) {
+      if (!copia.plano.presente) {
+        agenda.agendar(copia.plano.quando, function () {
+          horaDeAparecer(copia, indice);
+        });
       }
-    };
-    cobra.setAttribute('carinho', '');
+    });
+    agenda.ligar();
   }
-
-  mostrarEncontrados();
 
   console.log(
     `${copias.length} ${copias.length === 1 ? 'animal' : 'animais'} ` +
     `(${animal.nome}) no cenário "${animal.cenario}", nível ${nivel.numero}. ` +
-    `Com animação do arquivo: ${animadas}. Escondidos: ${escondidosNoTotal}.`
+    `Já na cena: ${posicoesPresentes.length}. Vão aparecer: ${instantes.length}.`
   );
-
-  /* ---------- som do animal ----------
-     Um som só, na posição do animal principal. O navegador
-     calcula o volume pela distância, então a progressão dos
-     níveis também se ouve. */
-  somAnimal.setAttribute('position', '0 ' + (tamanho * 0.5) + ' ' + (-distancia));
-
-  if (animal.som) {
-    somAnimal.setAttribute('sound', 'src', 'url(' + animal.som + ')');
-  }
 
   /* =========================================================
      8. INCLINAR A CÂMERA PARA BAIXO
@@ -1096,9 +1029,9 @@ function iniciarExperiencia() {
       + 'pelo ambiente. '
     : 'Use as teclas W, A, S e D para andar pelo ambiente. ';
 
-  const comoProcurar = escondidosNoTotal > 0
-    ? 'Nem todos os animais estão à vista: alguns aparecem quando você '
-      + 'chega perto, e outros só quando você abre a porta do armário. '
+  /* no Nível 5, como tocar; nos outros, nada a acrescentar */
+  const comoProcurar = nivel.interacao
+    ? 'Para tocar um animal, chegue a menos de 1 metro dele e selecione-o. '
     : '';
 
   let textoAjuda;
@@ -1235,6 +1168,8 @@ function iniciarExperiencia() {
        nível é um dado, e a média dos dois esconderia. */
     marcar('desconforto-relatado', { valor: valor });
     ultimoDesconforto = valor;
+    maiorDesconforto = maiorDesconforto === null ? valor : Math.max(maiorDesconforto, valor);
+    relatosDeDesconforto = relatosDeDesconforto + 1;
 
     console.log(
       `Autorrelato — nível ${nivel.numero}, ${animal.nome}, ` +
@@ -1403,7 +1338,17 @@ function iniciarExperiencia() {
     btn3dSom.setAttribute('painel-texto', 'texto',
       somLigado ? 'Som ligado' : 'Ativar som');
 
-    [somAmbiente, somAnimal].forEach(function (entidade) {
+    /* os sons dos animais são acontecimentos (sons.js): só
+       tocam se o som estiver ligado. O medidor anota quanto do
+       tempo o som ficou ligado. */
+    vozes.ligar(somLigado);
+    vozesDoCenario.ligar(somLigado);
+    const medidor = oMedidor();
+    if (medidor) {
+      medidor.definirSom(somLigado);
+    }
+
+    [somAmbiente].forEach(function (entidade) {
       const componente = entidade.components.sound;
 
       /* O componente pode existir sem estar pronto: o arquivo de
@@ -1423,7 +1368,7 @@ function iniciarExperiencia() {
   }
 
   /* Cada som avisa quando terminou de carregar. */
-  [somAmbiente, somAnimal].forEach(function (entidade) {
+  [somAmbiente].forEach(function (entidade) {
     entidade.addEventListener('sound-loaded', function () {
       aplicarSom();
     });
@@ -1436,6 +1381,7 @@ function iniciarExperiencia() {
     }
     guardarPreferencia(somLigado);
     aplicarSom();
+    marcar('som', { ligado: somLigado });
     console.log('Som:', somLigado ? 'ligado' : 'desligado');
   });
 
@@ -1565,36 +1511,37 @@ function iniciarExperiencia() {
       instrucao: nivel.instrucao,
       tempo: tempoTexto,
       desconforto: desconfortoTexto,
-      encontrados: escondidosNoTotal > 0
-        ? encontrados + ' de ' + escondidosNoTotal
-        : ''
+      encontrados: ''
     });
   }
 
   atualizarConsole();
 
-  /* A procura é anunciada. Os escondidos já existiam desde o
-     nível 2, mas nada dizia que eles estavam lá — e quem não
-     sabe que há o que procurar não procura. */
-  const NOMES_ESCONDIDOS = {
-    aranha: ['aranha escondida', 'aranhas escondidas'],
-    barata: ['barata escondida', 'baratas escondidas'],
-    rato: ['rato escondido', 'ratos escondidos'],
-    sapo: ['sapo escondido', 'sapos escondidos'],
-    cobra: ['cobra escondida', 'cobras escondidas']
-  };
-
   function textoDoAviso() {
-    let texto = nivel.instrucao;
-    if (escondidosNoTotal > 0) {
-      const nomes = NOMES_ESCONDIDOS[animal.id] || ['escondido', 'escondidos'];
-      const nome = escondidosNoTotal === 1 ? nomes[0] : nomes[1];
-      texto += ` Procure: há ${escondidosNoTotal} ${nome} pelo ambiente.`;
+    return nivel.instrucao;
+  }
+
+  /* Um aviso curto, no mesmo painel do aviso de abertura (por
+     exemplo: "chegue mais perto para tocar"). Some sozinho. */
+  function avisarRapido(texto) {
+    const aviso = avisoAbertura.components['aviso-abertura'];
+    if (!aviso) {
+      return;
     }
-    if (pedraDaCobra) {
-      texto += ' Se quiser, aproxime-se da pedra e passe a mão na cobra.';
+    if (aviso.alturaInicial !== undefined) {
+      avisoAbertura.object3D.position.y = aviso.alturaInicial;
     }
-    return texto;
+    aviso.decorrido = 0;
+    aviso.saindoDesde = 0;
+    aviso.encerrado = false;
+    aviso.sumiu = false;
+    avisoAbertura.setAttribute('visible', true);
+    avisoAbertura.setAttribute('painel-texto', { titulo: '', texto: texto, destacado: true });
+    const malha = avisoAbertura.getObject3D('mesh');
+    if (malha && malha.material) {
+      malha.material.opacity = 1;
+    }
+    avisoAbertura.setAttribute('aviso-abertura', 'duracao', 2500);
   }
 
   /* o aviso central repete o nível e a instrução, e some só */
@@ -1887,73 +1834,117 @@ function iniciarExperiencia() {
   /* =========================================================
      15. MEDIR E FECHAR
 
-     O medidor compara a câmera com o estímulo PRINCIPAL — a
-     primeira cópia, a que está na distância que define o nível.
-     As outras se espalham e se movem; medir distância até "o
-     grupo" não teria significado.
+     O medidor (metricas.js) recebe a câmera e TODOS os animais.
+     A cada amostra ele usa só os que estão visíveis naquele
+     instante: quem ainda não apareceu, ou entrou embaixo do
+     sofá, não conta como estímulo presente.
      ========================================================= */
   /* O componente só existe depois de o A-Frame montar a cena, e
      este arquivo roda antes disso. Guardar a referência agora
-     guardaria "undefined" para sempre — foi o que aconteceu na
-     primeira tentativa, e o medidor nunca ligou. Por isso a
-     busca acontece na hora de usar. */
+     guardaria "undefined" para sempre. Por isso a busca acontece
+     na hora de usar. */
   function oMedidor() {
     return rig && rig.components && rig.components.medidor;
   }
 
+  let medindo = false;
+
   function ligarMedidor() {
     const medidor = oMedidor();
 
-    if (medidor && copias.length) {
-      medidor.comecar(camera, copias[0].raiz);
+    if (medidor && copias.length && !medindo) {
+      medindo = true;
+      medidor.comecar(camera, copias.map(function (c) { return c.raiz; }));
+      medidor.definirSom(somLigado);
       marcar('nivel-iniciado', {
         distancia: +distancia.toFixed(2),
         quantidade: copias.length,
-        escondidos: escondidosNoTotal
+        ja_na_cena: posicoesPresentes.length,
+        vao_aparecer: instantes.length
       });
+      /* as aparições contam a partir de agora: no VR Box, os
+         segundos gastos pondo o celular na caixa não entram */
+      agendarAparicoes();
     }
+  }
+
+  /* cada animal que a pessoa olhou depois de ele aparecer */
+  rig.addEventListener('animal-visto', function (evento) {
+    const indice = copias.findIndex(function (c) { return c.raiz === evento.detail.raiz; });
+    marcar('animal-visto', { indice: indice, latencia: +evento.detail.latencia.toFixed(2) });
+  });
+
+  /* ---------------------------------------------------------
+     O RESUMO DO NÍVEL
+
+     O que o medidor calculou, mais o que só esta página sabe:
+     se houve toque, os relatos de desconforto, a distância do
+     nível e como o nível terminou.
+
+     encerramento:
+       proximo      a pessoa avançou (ou concluiu o nível 5)
+       sair         a pessoa apertou "Sair"
+       interrompida a página foi para o segundo plano e não
+                    voltou (o celular apagou, trocou de app)
+       fechou       a página foi fechada sem botão nenhum
+     --------------------------------------------------------- */
+  function resumoDoNivel(encerramento) {
+    const resumo = oMedidor().resumo();
+    resumo.tocou = tocouNoAnimal;
+    resumo.toques = toques;
+    resumo.desconforto = ultimoDesconforto;
+    resumo.desconforto_maximo = maiorDesconforto;
+    resumo.relatos_desconforto = relatosDeDesconforto;
+    resumo.distancia_nivel = +distancia.toFixed(2);
+    resumo.encerramento = encerramento;
+    return resumo;
   }
 
   /* ---------------------------------------------------------
      FECHAR A SESSÃO
 
-     Grava o resumo das medidas. Acontece uma vez só, aconteça
-     o que acontecer antes — trocar de nível, sair, fechar a
-     aba ou trocar de aplicativo no celular.
+     Uma vez só, aconteça o que acontecer antes: trocar de
+     nível, sair, fechar a aba.
 
-     O "visibilitychange" é o gatilho principal, e não o
-     "beforeunload": no celular, fechar a aba muitas vezes não
-     dispara beforeunload nenhum. Como a gravação é local e
-     síncrona, ela termina antes de a página sumir — que é a
-     vantagem de não depender de rede neste momento.
+     Ir para o segundo plano NÃO fecha: o medidor pausa e grava
+     um resumo PARCIAL (encerramento "interrompida"). Se a
+     pessoa voltar, a medição continua e o resumo final
+     substitui o parcial. Se não voltar, o parcial é o que fica.
+     Antes, apagar a tela por um instante encerrava o nível como
+     desistência e parava a medição para sempre.
      --------------------------------------------------------- */
-  function fecharSessao(motivo) {
+  function fecharSessao(encerramento) {
     const medidor = oMedidor();
 
-    if (sessaoFechada || !medidor) {
+    if (sessaoFechada || !medidor || !medindo) {
       return;
     }
     sessaoFechada = true;
     medidor.parar();
 
-    const resumo = medidor.resumo();
-    resumo.encontrados = encontrados;
-    resumo.tocou = tocouNoAnimal;
-    resumo.desconforto = ultimoDesconforto;
+    const resumo = resumoDoNivel(encerramento);
+    Armazenamento.registrarMetricas(sessao, resumo, encerramento === 'proximo');
 
-    Armazenamento.fecharSessao(sessao, resumo, motivo === 'proximo');
-
-    console.log('Sessão encerrada (' + motivo + '):', resumo);
+    console.log('Sessão encerrada (' + encerramento + '):', resumo);
   }
 
   document.addEventListener('visibilitychange', function () {
+    const medidor = oMedidor();
+    if (sessaoFechada || !medidor || !medindo) {
+      return;
+    }
     if (document.visibilityState === 'hidden') {
-      fecharSessao('saiu');
+      medidor.pausar();
+      marcar('pausa', {});
+      Armazenamento.registrarMetricas(sessao, resumoDoNivel('interrompida'), false);
+    } else {
+      medidor.retomar();
+      marcar('retomada', {});
     }
   });
 
   window.addEventListener('pagehide', function () {
-    fecharSessao('saiu');
+    fecharSessao('fechou');
   });
 
   /* Tenta enviar assim que a cena está de pé. Falha em

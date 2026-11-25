@@ -286,7 +286,10 @@ async function testar(animal, nivel) {
       baseNoChao: Math.abs(caixa.min.y) < 0.02,
       distancia: -principal.getAttribute('position').z,
       naTela: x >= 0 && x <= janela.innerWidth && y >= 0 && y <= janela.innerHeight,
-      somCarregou: Boolean(doc.querySelector('#somAnimal').components.sound?.pool?.children?.length)
+      /* os sons dos animais são emissores criados por sons.js; a
+         aranha não tem nenhum (aranhas não fazem som audível) */
+      somCarregou: [...doc.querySelectorAll('#animais [sound], #cenario [sound]')]
+        .every(function (e) { return e.components.sound && e.components.sound.loaded; })
     };
   })();
 

@@ -17,7 +17,7 @@
      CAMADA DE HTML
 
      Sobrou quase nada aqui, e de propósito. Toda a informação da
-     experiência — nível, instrução, tempo, animais encontrados,
+     experiência — nível, instrução, tempo e
      desconforto relatado — vive dentro da cena 3D, como objeto.
 
      Dois motivos. Dentro do óculos esta camada simplesmente não
@@ -77,25 +77,17 @@
        que o nível pede, cada um com a mesma estrutura de camadas
        de antes:
 
-       .animal        onde ele está no mundo
-       .animalGiro    o movimento contínuo (girar devagar, respirar)
+       .animal        onde ele está no mundo (movido por
+                      comportamentos.js, o "vida-animal")
+       .animalGiro    a respiração de quem não tem animação
        .animalReacao  o sobressalto ao ser tocado (Nível 5)
        .animalModelo  recebe o arquivo 3D, já redimensionado
        .animalApoio   caixa provisória, do tamanho real do animal
 
-       O som fica fora do grupo, num elemento só: quinze fontes de
-       áudio iguais viraria ruído, além de pesar.
+       Os sons dos animais são criados por sons.js, aqui dentro:
+       poucos emissores que vão até o animal que fez o som.
        =========================================================== -->
   <a-entity id="animais"></a-entity>
-
-  <a-entity id="somAnimal"
-            sound="loop: true;
-                   autoplay: false;
-                   positional: true;
-                   refDistance: 1;
-                   rolloffFactor: 1;
-                   maxDistance: 25;
-                   volume: 0.9"></a-entity>
 
   <!-- ===========================================================
        USUÁRIO: rig + câmera + mira
@@ -318,6 +310,7 @@
 <script src="controles.js"></script>
 <script src="metricas.js"></script>
 <script src="comportamentos.js"></script>
+<script src="sons.js"></script>
 <script src="joystick.js"></script>
 <script src="vrbox.js"></script>
 <script src="experiencia.js"></script>
