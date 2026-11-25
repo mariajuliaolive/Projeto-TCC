@@ -44,35 +44,48 @@ Depois abra http://localhost:8000 no navegador.
 ## Estrutura atual
 
 ```
+PAGINAS
 index.html         pagina inicial
-selecao.html       escolha do estimulo e do nivel
+cadastro.html      consentimento, cadastro e questionario de rastreio (4 passos)
+selecao.html       escolha do estimulo, do nivel e do modo (tela ou VR Box)
+vrbox.html         preparar o VR Box: controle, calibracao, ajuste das lentes
 experiencia.html   cena 3D em A-Frame
+final.html         questionario final de percepcao
 
-base.css           estilos compartilhados por todas as paginas
-base.js            menu do celular e animacao de entrada (compartilhado)
-dados.js           os 5 animais e os 5 niveis (fonte unica de verdade)
+FONTES UNICAS DE VERDADE
+dados.js           os 5 animais e os 5 niveis
+pesquisa.js        textos do consentimento, campos e perguntas dos questionarios
+configuracao.js    endereco e chave PUBLICA do Supabase
 
-inicio.css         estilos da pagina inicial
-selecao.css        estilos da selecao
-selecao.js         monta as opcoes e gera o link da experiencia
-experiencia.css    estilos da cena
-experiencia.js     le a escolha na URL e prepara a cena
+COMPARTILHADOS
+base.css / base.js menu do celular e estilos comuns
+armazenamento.js   grava no navegador e envia ao Supabase (fila)
+joystick.js        le e calibra qualquer controle Bluetooth
 
+DE CADA PAGINA     cadastro.*, selecao.*, final.*, vrbox.css, vrbox-entrada.js,
+                   inicio.css, experiencia.css, experiencia.js
+
+COMPONENTES DA CENA 3D
+cenarios.js        os quatro ambientes, superficies, obstaculos e esconderijos
+comportamentos.js  como cada especie se move (vida-animal) e o carinho na cobra
 animador.js        toca as animacoes que vem dentro do .glb
-painel.js          paineis de texto desenhados num canvas (usados no VR)
-cenarios.js        monta os quatro ambientes e lista os esconderijos
 descoberta.js      portas de armario e animais que aparecem ao serem achados
-controles.js       controle de andar no celular (joystick de toque)
+controles.js       andar no celular (joystick de toque)
+painel.js          paineis de texto desenhados num canvas (usados no VR)
+console.js         o painel de comandos dentro do oculos
+metricas.js        mede distancia, recuos, agitacao, olhar e deslocamento
+vrbox.js           modo VR Box: tela dividida, mira, controle e marcha no lugar
 
-assets/
-  models/          modelos 3D dos animais (.glb)
-  textures/        imagens e texturas
-  sounds/          audios
+OUTRAS PASTAS
+assets/            modelos 3D (.glb) e sons (.wav); creditos em CREDITOS.md
+supabase/          esquema.sql (tabelas), visoes.sql (planilhas de analise),
+                   consultas.sql (consultas prontas e limpeza de testes)
+ferramentas/       paginas e scripts de diagnostico (nao fazem parte do sistema)
+data/revisao/      busca e triagem da revisao de literatura
+data/analytics/    plano da analise dos dados (ainda nao implementado)
+docs/              relatorio dos testes tecnicos
+latex/             o texto do TCC
 ```
-
-Arquivos `base.*` sao compartilhados. Os demais levam o nome da pagina a
-que pertencem. `cenarios.js`, `animador.js`, `painel.js`, `descoberta.js`
-e `controles.js` sao componentes e construtores usados pela cena 3D.
 
 ## Cenarios
 
@@ -98,7 +111,9 @@ efeito; pintar uma vez e repetir custa um desenho em vez de noventa.
 ## Fluxo de navegacao
 
 ```
-index.html  ->  selecao.html  ->  experiencia.html?animal=<id>&nivel=<n>
+index.html -> cadastro.html -> selecao.html -> experiencia.html?animal=<id>&nivel=<n> -> final.html
+                                     |
+                                     +-> vrbox.html -> experiencia.html?...&vrbox=1 (dentro de um quadro)
 ```
 
 A escolha viaja pela URL, entao cada cenario pode ser aberto direto para
@@ -154,9 +169,12 @@ Do nivel 2 em diante, parte dos animais comeca **invisivel**, dentro de
 um armario ou atras de um movel, e so aparece quando a pessoa o encontra.
 Sao 35% das copias nos niveis 2 e 3, e 45% nos niveis 4 e 5.
 
-Cada cenario declara seus esconderijos com a funcao `esconderijo(x, z,
-porta)`, em `cenarios.js`. Sao 21 no total: 5 na sala, 9 na cozinha
-(5 deles dentro dos armarios, com porta), 5 na floresta e 5 no quintal.
+Cada cenario declara seus esconderijos em `cenarios.js`, com
+`esconderijo(x, z, porta)` (no chao) ou `esconderijoNaSuperficie(...)`
+(em parede ou teto, so para algumas especies). Sao 32 no total: 11 na
+sala (6 em paredes e no teto, so para a aranha), 11 na cozinha (5 dentro
+dos armarios, com porta, e 2 na parede, so para a barata), 5 na floresta
+e 5 no quintal.
 
 Dois modos de aparecer, no componente `revela-perto` (`descoberta.js`):
 
@@ -222,8 +240,16 @@ sentido.
 | `inquieto`  | toca a animacao `parado` e gira o corpo, olhando em volta | medio |
 | `andarilho` | toca a animacao `movendo`, gira e ainda caminha devagar entre dois pontos proximos | maior |
 
-Sorteio: nos niveis 1 e 2, 65% ficam quietos; do nivel 3 em diante, 25%
-quietos, 40% inquietos e 35% andarilhos.
+Sorteio: nos niveis 1 e 2, 65% ficam quietos e o resto inquietos (nada
+anda). Do nivel 3 em diante, 20% quietos, 20% inquietos e 60% andarilhos;
+quem estava escondido sempre sai andando.
+
+Do nivel 3 em diante, quem anda e guiado pelo componente `vida-animal`
+(`comportamentos.js`), com um jeito proprio de cada especie: a barata
+corre e sobe pelas paredes e armarios, a aranha anda por paredes e teto e
+desce por um fio, o rato para, muda de rumo e se esconde, o sapo ajeita o
+corpo e pula, a cobra rasteja serpenteando. No nivel 5 a cobra fica numa
+pedra e da para passar a mao nela (componente `carinho`).
 
 Tres regras fixas:
 
@@ -231,14 +257,14 @@ Tres regras fixas:
    recebe pelo menos a respiracao. Sempre ha movimento na cena.
 2. **Sempre ha alguma copia parada.** Sem contraste, o grupo inteiro vira
    um borrao de movimento e nada chama atencao.
-3. **O animal principal (o primeiro) nunca passeia.** Ele esta na
-   distancia exata que define o nivel, e sair do lugar desmancharia a
-   progressao que estamos medindo. Mas tambem nunca fica parado: toca a
-   animacao e olha em volta.
+3. **O animal principal (o primeiro) nunca muda de distancia.** Ela e a
+   distancia que define o nivel, e mudar desmancharia a progressao que
+   estamos medindo. Do nivel 3 em diante ele anda, mas sobre um arco em
+   volta da pessoa, sempre na mesma distancia.
 
-No maximo 8 copias tocam a animacao do arquivo ao mesmo tempo
+No maximo 10 copias tocam a animacao do arquivo ao mesmo tempo
 (`LIMITE_ANIMADOS`, em `experiencia.js`). Cada modelo animado recalcula a
-posicao de cada osso a cada quadro; a nona copia em diante custa caro e
+posicao de cada osso a cada quadro; a decima primeira copia em diante custa caro e
 ninguem acompanha 24 bichos ao mesmo tempo. As demais continuam
 respirando e girando, que e barato.
 
@@ -262,8 +288,12 @@ e a memoria de video ocupada por ela caiu de cerca de 20 MB para 5 MB.
 python3 ferramentas/reduzir-texturas.py assets/models/cobra.glb 512
 ```
 
-Os arquivos `cobra1.glb` e `rato1.glb` sao os modelos anteriores, guardados
-como reserva. Nao sao carregados por nenhuma pagina.
+O arquivo `cobra.glb` traz duas cobras; o codigo mostra so a primeira
+(`umaArmacao`, em `dados.js`).
+
+Os modelos anteriores (`cobra1.glb` e `rato1.glb`) foram retirados da
+pasta porque nenhuma pagina os usava. Continuam no historico do Git, no
+commit `6cd182b`, se um dia forem necessarios.
 
 ## Ferramentas de diagnostico
 
@@ -311,14 +341,8 @@ Dois sons, com papeis diferentes:
 - **animal** (`assets/sounds/<id>.wav`) — posicional, preso a camada da
   distancia. O navegador calcula o volume pela posicao, entao a
   progressao dos niveis aparece tambem no som, sem conta nenhuma no
-  codigo:
-
-  | nivel | cobra    | ganho | barata   | ganho |
-  |-------|----------|-------|----------|-------|
-  | 1     | 7,00 m   | 0,14  | 3,00 m   | 0,33  |
-  | 2     | 4,39 m   | 0,23  | 2,19 m   | 0,46  |
-  | 4     | 2,36 m   | 0,42  | 1,56 m   | 0,64  |
-  | 5     | 1,20 m   | 0,83  | 1,20 m   | 0,83  |
+  codigo: quanto mais perto o animal (ver a tabela de distancias acima),
+  mais alto o som.
 
 Cada arquivo tem o som no comeco e silencio no resto. Tocando em laco, o
 resultado e um som intermitente com pausas naturais, sem codigo para
@@ -358,10 +382,25 @@ rosto causa desconforto e tampa a cena.
 A selecao dentro do oculos usa o raio dos controles de mao
 (`laser-controls`, do proprio A-Frame) ou, sem controle, o olhar demorado.
 
-**Limitacao conhecida:** nao ha teleporte. Dentro do oculos o
-deslocamento e apenas fisico, andando no espaco real. Isso nao impede o
-uso: sao os niveis que aproximam o animal, nao o usuario que precisa se
-deslocar.
+Para andar dentro do oculos: o joystick do controle de mao (nos niveis
+que permitem andar) ou o deslocamento fisico no espaco real. Nao ha
+teleporte.
+
+## VR Box (celular dentro de um oculos de papelao ou plastico)
+
+A pagina `vrbox.html` prepara tudo antes de entrar: testa o controle
+Bluetooth, calibra o joystick (empurrar para frente e para a direita),
+liga ou desliga a marcha no lugar e ajusta a distancia entre as lentes.
+A experiencia abre dentro de um quadro nessa pagina, para a tela cheia nao
+cair a cada troca de nivel.
+
+Dentro da caixa: a tela e dividida em duas (`vrbox.js`), seleciona-se com
+o olhar demorado ou com qualquer botao do controle, e anda-se com o
+joystick ou marchando no lugar (o celular percebe os passos).
+
+Limites: no iPhone, controles Bluetooth comuns so mudam o volume e o
+navegador nao os enxerga; o celular sabe para onde a pessoa olha, mas nao
+onde ela esta, entao nao ha caminhar de verdade pelo comodo.
 
 ## Controles da cena
 
@@ -369,7 +408,8 @@ deslocar.
 |-------------|----------------|-----------|-----------------------|
 | Computador  | arrastar mouse | W A S D   | clique                |
 | Celular     | girar aparelho | controle circular no canto da tela | manter a mira no alvo |
-| Oculos VR   | mover a cabeca | andar no espaco fisico | raio do controle, ou olhar demorado |
+| Oculos VR   | mover a cabeca | joystick do controle, ou andar no espaco fisico | raio do controle, ou olhar demorado |
+| VR Box      | mover a cabeca | joystick do controle Bluetooth, ou marchar no lugar | olhar demorado, ou qualquer botao |
 
 A camera fica a 1,6 m do chao (altura media dos olhos) e a velocidade de
 caminhada e de cerca de 1,4 m/s, proxima da caminhada humana. Valores mais
@@ -393,3 +433,31 @@ direcao, como nos jogos de celular. Dois cuidados:
   atravessar parede.
 
 O controle so aparece em aparelhos com tela sensivel ao toque.
+
+## Pesquisa e dados
+
+O participante passa pelo cadastro (`cadastro.html`) antes de qualquer
+contato com o ambiente virtual: consentimento, dados basicos e o
+**questionario de rastreio** (medo de 0 a 5 por animal e dez frases de
+impacto, de 0 a 4, sobre o animal de maior nota). Os textos estao todos
+em `pesquisa.js`, e sao os mesmos dos Apendices A e B do TCC.
+
+Tudo e gravado primeiro no navegador e depois enviado ao Supabase
+(`armazenamento.js`). Se a rede cair, nada se perde: o envio e tentado de
+novo depois.
+
+No Supabase:
+
+1. `supabase/esquema.sql` cria as sete tabelas e as regras de acesso
+   (o site so pode INSERIR, nunca ler). Rode de novo sempre que o arquivo
+   mudar; ele nao apaga nada.
+2. `supabase/visoes.sql` cria, no esquema `analise`, as planilhas legiveis
+   (participantes sem e-mail, sessoes, por animal, rastreio, questionario
+   final e conferencia).
+3. `supabase/consultas.sql` traz consultas prontas e, no fim, os comandos
+   para apagar os dados de teste antes da coleta.
+
+A chave do Supabase que fica no codigo e a **publica**
+(`sb_publishable_...`). A chave secreta nunca entra em arquivo nenhum do
+projeto.
+

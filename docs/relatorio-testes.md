@@ -1,5 +1,12 @@
 # Relatório de testes técnicos
 
+> **Retrato de 17/09/2026.** Estes resultados são de antes do VR Box, do
+> comportamento por espécie, do cadastro com questionário de rastreio e da
+> ligação com o Supabase. Para números atuais, rode de novo
+> `ferramentas/teste-sistema.html` (ver "Como reproduzir", no fim) e
+> substitua as tabelas. Os modelos de reserva citados em "Peso dos
+> recursos" (cobra1, rato1) foram retirados do projeto em 25/11/2026.
+
 Resultados da verificação automatizada do protótipo, produzida pela
 ferramenta `ferramentas/teste-sistema.html`.
 
