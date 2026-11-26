@@ -43,8 +43,12 @@ Depois abra http://localhost:8000 no navegador.
 
 ## Estrutura atual
 
+As paginas ficam na raiz, para os enderecos do site nao mudarem
+(`.../cadastro.html`, `.../selecao.html`...). Estilos e scripts ficam em
+pastas.
+
 ```
-PAGINAS
+PAGINAS (raiz)
 index.html         pagina inicial
 cadastro.html      consentimento, cadastro e questionario de rastreio (4 passos)
 selecao.html       escolha do estimulo, do nivel e do modo (tela ou VR Box)
@@ -52,42 +56,48 @@ vrbox.html         preparar o VR Box: controle, calibracao, ajuste das lentes
 experiencia.html   cena 3D em A-Frame
 final.html         questionario final de percepcao e tela de resultados
 
-FONTES UNICAS DE VERDADE
-dados.js           os 5 animais e os 5 niveis
-pesquisa.js        textos do consentimento, campos e perguntas dos questionarios
-configuracao.js    endereco e chave PUBLICA do Supabase
+css/               um arquivo por pagina, mais base.css (comum a todas)
 
-COMPARTILHADOS
-base.css / base.js menu do celular e estilos comuns
-armazenamento.js   grava no navegador e envia ao Supabase (fila)
-joystick.js        le e calibra qualquer controle Bluetooth
+js/comum/          usados por mais de uma pagina
+  dados.js           os 5 animais e os 5 niveis (fonte unica de verdade)
+  pesquisa.js        textos do consentimento, campos e perguntas dos questionarios
+  configuracao.js    endereco e chave PUBLICA do Supabase
+  armazenamento.js   grava no navegador e envia ao Supabase (fila)
+  joystick.js        le e calibra qualquer controle Bluetooth
+  base.js            menu do celular e animacao de entrada
 
-DE CADA PAGINA     cadastro.*, selecao.*, final.*, vrbox.css, vrbox-entrada.js,
-                   inicio.css, inicio.js (os niveis da pagina inicial, lidos
-                   de dados.js), experiencia.css, experiencia.js
+js/paginas/        o script de cada pagina
+  inicio.js          os niveis da pagina inicial, lidos de dados.js
+  cadastro.js        os 4 passos do cadastro
+  selecao.js         escolha do estimulo e do nivel
+  vrbox-entrada.js   preparo do VR Box
+  final.js           questionario final
+  resultados.js      regras da tela de resultados (perfil x comportamento)
 
-COMPONENTES DA CENA 3D
-cenarios.js        os quatro ambientes, superficies, obstaculos e esconderijos
-comportamentos.js  como cada especie se move (vida-animal) e a agenda de aparicoes
-animador.js        toca as animacoes que vem dentro do .glb
-descoberta.js      portas de armario (abrem por clique ou sozinhas)
-controles.js       andar no celular (joystick de toque)
-painel.js          paineis de texto desenhados num canvas (usados no VR)
-console.js         o painel de comandos dentro do oculos
-metricas.js        calcula as metricas de cada nivel (ver "Metricas", abaixo)
-sons.js            os sons dos animais, tocados como acontecimentos
-resultados.js      regras da tela de resultados (perfil x comportamento)
-vrbox.js           modo VR Box: tela dividida, mira, controle e marcha no lugar
+js/cena/           a cena 3D (carregados por experiencia.html)
+  experiencia.js     monta a cena, agenda as aparicoes e conduz a sessao
+  cenarios.js        os quatro ambientes, superficies, obstaculos e entradas
+  comportamentos.js  como cada especie se move (vida-animal) e a agenda
+  metricas.js        calcula as metricas de cada nivel
+  sons.js            os sons dos animais, tocados como acontecimentos
+  animador.js        toca as animacoes que vem dentro do .glb
+  descoberta.js      portas de armario
+  controles.js       andar no celular (joystick de toque)
+  painel.js          paineis de texto desenhados num canvas (usados no VR)
+  console.js         o painel de comandos dentro do oculos
+  vrbox.js           modo VR Box: tela dividida, mira, controle e marcha
 
 OUTRAS PASTAS
 assets/            modelos 3D (.glb) e sons (.wav); creditos em CREDITOS.md
 supabase/          esquema.sql (tabelas), visoes.sql (planilhas de analise),
                    consultas.sql (consultas prontas e limpeza de testes)
-ferramentas/       paginas e scripts de diagnostico (nao fazem parte do sistema)
+ferramentas/       diagnostico e utilitarios (nao fazem parte do site):
+                   teste-sistema.html, teste-banco.html, teste-sensor.html,
+                   gerar-sons.py, reduzir-texturas.py, tcc-para-word.py
 data/revisao/      busca e triagem da revisao de literatura
 data/analytics/    plano da analise dos dados (ainda nao implementado)
 docs/              relatorio dos testes tecnicos
-latex/             o texto do TCC
+latex/             o texto do TCC (main.tex e sections/)
 ```
 
 ## Cenarios

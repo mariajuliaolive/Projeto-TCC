@@ -56,6 +56,15 @@ específico.
 \end{tabular}
 \end{table}
 
+Os arquivos são organizados por papel: as páginas ficam na raiz do
+projeto, de modo que os endereços do site não dependam da organização
+interna; os estilos ficam em \texttt{css}; e os scripts em
+\texttt{js}, divididos em \texttt{comum} (usados por várias páginas,
+como \texttt{dados.js} e \texttt{armazenamento.js}), \texttt{paginas}
+(o de cada página) e \texttt{cena} (os da Tabela~\ref{tab:arquivos},
+que compõem a cena tridimensional, além de \texttt{dados.js} e
+\texttt{joystick.js}, que ficam em \texttt{comum}).
+
 O arquivo \texttt{dados.js} ocupa posição particular: ele é a fonte única
 de verdade do sistema. Os cinco animais, os cinco níveis, as distâncias,
 as quantidades e as escalas estão todos declarados ali, e nenhum outro
