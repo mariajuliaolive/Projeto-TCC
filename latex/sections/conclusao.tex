@@ -12,43 +12,65 @@
 % o que toca eficácia terapêutica pertence à TERCEIRA camada, nunca
 % às duas primeiras.
 %
-% O que já se pode afirmar na camada de FATOS, independentemente da
-% coleta, porque está medido:
-%   - o artefato foi construído e funciona nas 25 combinações de
-%     animal e nível, sem falha na verificação automatizada;
-%   - executa em computador, celular e óculos a partir do mesmo
-%     endereço, sem instalação;
-%   - sustenta 24 exemplares animados mantendo a taxa de quadros,
-%     em renderização por software.
+Este trabalho desenvolveu um protótipo de Realidade Virtual executável
+em navegador que apresenta cinco animais associados a fobias --- cobra,
+rato, barata, aranha e sapo ---, cada um no ambiente em que seria
+encontrado, em cinco níveis nos quais variam a distância, a quantidade
+de exemplares, o ritmo do movimento e a possibilidade de interação. Os
+animais surgem de elementos do próprio cenário e se movem segundo o
+comportamento da espécie, sem nunca se aproximarem do participante mais
+do que o nível estabelece.
 
-[ESCREVER]
+Em termos de fatos, já sustentados independentemente da coleta: o
+artefato funciona nas vinte e cinco combinações de animal e nível, sem
+falha na verificação automatizada; executa a partir do mesmo endereço
+no computador, no celular, no celular encaixado em óculos de baixo custo
+e em óculos de Realidade Virtual, sem instalação; e calcula as métricas
+de comportamento a partir de grandezas da própria cena, com os cálculos
+verificados por deslocamentos e giros de valor conhecido.
+
+[ESCREVER DEPOIS DA COLETA: em termos de interpretação, o que os dados
+permitem afirmar sobre a questão de pesquisa; em termos de hipótese, o
+que fica como conjectura. Tudo o que toca eficácia terapêutica pertence
+à camada de hipótese.]
 
 \subsection{Contribuições}
 
-% Separar as duas: a de engenharia e a de pesquisa.
-%
-% De engenharia, já sustentadas:
-%   - protótipo de exposição gradual executável em navegador, com a
-%     interface construída dentro da cena tridimensional;
-%   - ferramenta de verificação automatizada das 25 combinações;
-%   - conjunto de decisões de projeto documentadas e justificadas
-%     (escala de apresentação, comportamento por exemplar, separação
-%     dos apontadores).
-%
-% De pesquisa: depende da coleta.
-[ESCREVER]
+As contribuições de engenharia, já sustentadas, são:
+
+\begin{itemize}
+  \item um protótipo de exposição gradual executável em navegador, com
+  a interface construída dentro da cena tridimensional e um modo para
+  celular encaixado em óculos de baixo custo;
+  \item um modelo de aparição dos estímulos a partir de elementos do
+  cenário, com sequência idêntica para todos os participantes no mesmo
+  nível, e de comportamento por espécie que respeita a distância do
+  nível;
+  \item um conjunto de métricas de comportamento --- aproximação,
+  afastamento, recuos, atenção, latência de detecção e agitação --- que
+  separa o movimento do participante do movimento dos animais, com
+  definição e cálculo documentados;
+  \item a ligação, por código de participante, entre o perfil declarado,
+  o questionário de rastreio, as métricas de cada nível e a tela de
+  resultados.
+\end{itemize}
+
+[ESCREVER DEPOIS DA COLETA: as contribuições de pesquisa.]
 
 \subsection{Trabalhos futuros}
 
-% Candidatos já levantados ao longo do desenvolvimento:
-%   - rastreamento de mãos por visão computacional, usando a câmera
-%     do aparelho, para permitir aproximação com a própria mão;
-%   - medida fisiológica (frequência cardíaca) com sensor de perfil
-%     padrão, como cinta torácica;
-%   - estudo com participantes com fobia diagnosticada, mediante
-%     aprovação em Comitê de Ética em Pesquisa;
-%   - acompanhamento ao longo de várias sessões, em lugar de sessão
-%     única;
-%   - apresentação em escala real, verificando se a perda de
-%     visibilidade compromete ou não o estímulo.
-[ESCREVER]
+\begin{itemize}
+  \item rastrear as mãos pela câmera do aparelho, por visão
+  computacional, para que tocar o animal seja um gesto da própria mão e
+  não uma seleção;
+  \item acrescentar medida fisiológica, como a frequência cardíaca, com
+  sensor de perfil padrão --- considerando a dissociação entre medo
+  relatado e resposta fisiológica observada por Krumnikl et al. (2026);
+  \item conduzir o estudo com participantes com fobia diagnosticada,
+  mediante aprovação em Comitê de Ética em Pesquisa;
+  \item acompanhar os participantes ao longo de várias sessões, em lugar
+  de sessão única;
+  \item validar o questionário de rastreio empregado;
+  \item substituir os sons sintetizados por gravações reais e verificar
+  a apresentação dos animais pequenos em escala real.
+\end{itemize}
