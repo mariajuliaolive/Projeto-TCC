@@ -55,7 +55,6 @@ AFRAME.registerComponent('console-cena', {
 
     /* rodapé, atualizado durante a sessão */
     tempo: { type: 'string', default: '00:00' },
-    encontrados: { type: 'string', default: '' },
     desconforto: { type: 'string', default: '' },
 
     /* tamanho do plano, em metros */
@@ -267,7 +266,7 @@ AFRAME.registerComponent('console-cena', {
        Fica ancorado embaixo, e não depois do texto: assim ele
        não dança quando a instrução tem uma linha a mais.
 
-       São até três medidas, distribuídas no vão. As que não se
+       São até duas medidas (tempo e desconforto), distribuídas no vão. As que não se
        aplicam ao nível simplesmente não aparecem — campo vazio
        em painel pequeno só ocupa espaço. */
     const tamRodape = L * 0.034;
@@ -282,12 +281,6 @@ AFRAME.registerComponent('console-cena', {
     ctx.stroke();
 
     const medidas = [{ rotulo: 'TEMPO', valor: d.tempo, cor: this.COR.texto }];
-
-    if (d.encontrados) {
-      medidas.push({
-        rotulo: 'ENCONTRADOS', valor: d.encontrados, cor: this.COR.verde
-      });
-    }
 
     if (d.desconforto) {
       medidas.push({

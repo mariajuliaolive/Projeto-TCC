@@ -24,13 +24,17 @@ LATEX = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'latex')
 SAIDA = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else 'TCC.docx')
 AQUI = tempfile.mkdtemp()   # arquivos intermediários
 
-AUTOR = 'Maria Júlia Oliveira'
-TITULO = ('Exposição Gradual a Estímulos Fóbicos em Realidade Virtual: '
-          'desenvolvimento e validação de um protótipo web')
-ORIENTADOR = 'Prof. MSc. Henning Summer'
-LOCAL, ANO = 'RECIFE', '2026'
-CORPO = ['introducao', 'objetivos', 'referencial', 'metodologia', 'desenvolvimento',
-         'resultados', 'conclusao', 'referencias', 'apendices']
+# Título, autor e a lista de seções vêm do próprio main.tex, para que o
+# Word nunca fique com um título ou uma seção diferente do PDF.
+MESTRE = open(os.path.join(LATEX, 'main.tex'), encoding='utf-8').read()
+def macro(nome):
+    return re.search(r'\\newcommand\{\\%s\}\{(.*)\}' % nome, MESTRE).group(1)
+AUTOR = macro('tccautor')
+TITULO = macro('tcctitulo')
+ORIENTADOR = macro('tccorientador').replace('\\ ', ' ').replace('~', ' ')
+LOCAL, ANO = macro('tcclocal').upper(), macro('tccano')
+TEXTUAIS = MESTRE[MESTRE.index('ELEMENTOS TEXTUAIS'):]
+CORPO = re.findall(r'(?m)^\\input\{sections/([^}]+)\}', TEXTUAIS)
 
 def pandoc(args, entrada=None):
     r = subprocess.run(['pandoc'] + args, input=entrada, capture_output=True, text=True, cwd=LATEX)

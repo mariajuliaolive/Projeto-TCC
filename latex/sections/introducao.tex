@@ -1,107 +1,110 @@
 %========================= INTRODUÇÃO =========================
 \section{Introdução}
 
-% As citações vêm dos resumos dos trabalhos recuperados na revisão
-% (Seção 4). Conferir na leitura completa de cada artigo.
+% Revisada em 26/11/2026 para alinhar o texto ao sistema implementado.
+% As afirmações sobre os artigos vêm dos resumos; conferir na leitura
+% completa de cada um.
+
+A Realidade Virtual (RV) nasceu como problema de Computação. Em 1968,
+Sutherland descreveu um visor montado na cabeça que apresentava imagens
+tridimensionais atualizadas conforme o movimento de quem o usava
+(SUTHERLAND, 1968), e desde então a área avançou junto com a capacidade
+de processamento gráfico: o que antes exigia equipamento de laboratório
+passou a ser executado em computadores pessoais, em óculos de consumo e,
+mais recentemente, em celulares e no próprio navegador web
+(TORI; HOUNSELL, 2018; W3C, [s.d.]). Hoje a RV é empregada em
+treinamento, educação, entretenimento, visualização e saúde, sempre que
+interessa colocar uma pessoa diante de uma situação que seria cara,
+arriscada ou impraticável reproduzir no mundo físico.
+
+O que distingue a RV de uma imagem na tela é a sensação de \emph{estar}
+no ambiente. Slater e Wilbur (1997) separam dois conceitos: a
+\emph{imersão}, descrição objetiva do que o sistema oferece (campo de
+visão, acompanhamento do movimento da cabeça, som espacial), e a
+\emph{presença}, estado psicológico de quem se sente dentro do ambiente
+virtual. É a presença que torna a RV de interesse para a saúde mental:
+um estímulo apresentado em ambiente virtual pode provocar aumento
+mensurável da ansiedade em pessoas que temem aquele estímulo, e esse
+aumento acompanha o grau de imersão relatado (BRICE et al., 2021).
 
 As fobias específicas são o transtorno de ansiedade mais comum
-(BINDER et al., 2022), e as fobias a animais estão entre elas --- a de
-aranhas, por exemplo, é particularmente disseminada, com intensidade que
-varia amplamente de uma pessoa para outra (BRAMBILLA et al., 2025).
-Cobras, ratos, baratas, aranhas e sapos são animais que, no contexto
-urbano, raramente oferecem risco objetivo, mas cuja simples
-possibilidade de encontro basta para alterar a rotina de quem os teme.
+(BINDER et al., 2022), com prevalência ao longo da vida estimada entre
+3\% e 15\%, sendo as relacionadas a animais e a altura as mais
+frequentes (EATON; BIENVENU; MILOYAN, 2018). Caracterizam-se por medo
+ou ansiedade acentuados diante de um objeto ou situação específicos,
+desproporcionais ao perigo real e acompanhados de esquiva
+(AMERICAN PSYCHIATRIC ASSOCIATION, 2022). Cobras, ratos, baratas,
+aranhas e sapos são animais que, no contexto urbano, raramente oferecem
+risco objetivo, mas cuja simples possibilidade de encontro pode alterar
+a rotina de quem os teme: deixar de entrar num cômodo, de visitar um
+lugar, de exercer uma atividade ao ar livre (ALVES; ESTEVES, 2024).
 
-A limitação que daí decorre é menos visível que a reação em si. Ela se
-manifesta em evitação: deixar de entrar num cômodo, de visitar um lugar,
-de exercer uma atividade. O comportamento de esquiva é o que
-caracteriza as fobias específicas e o que compromete o funcionamento
-cotidiano (BINDER et al., 2022); no medo de cães, por exemplo, ele
-limita as atividades ao ar livre (ALVES; ESTEVES, 2024).
+A terapia de exposição é uma intervenção estabelecida para as fobias
+específicas (MOHAMAD et al., 2025; CRASKE et al., 2014). Ela consiste
+no contato progressivo e controlado com o estímulo temido, e a
+exposição ao estímulo real é considerada a mais efetiva, embora
+frequentemente impraticável (SUNKARA et al., 2023). As dificuldades são
+concretas: o animal precisa estar disponível, seu comportamento não pode
+ser controlado, e o próprio contato é aquilo que a pessoa evita. O
+procedimento depende justamente daquilo que a condição impede.
 
-\subsection*{O impasse}
+Ambientes virtuais oferecem uma via para contornar parte dessas
+dificuldades. Neles, o estímulo pode ser graduado --- afastado ou
+aproximado, apresentado em menor ou maior número, parado ou em
+movimento --- enquanto o participante sabe que nada ali é real e pode
+interromper a experiência a qualquer instante. A literatura reúne
+evidências de que a exposição em Realidade Virtual reduz sintomas de
+fobias específicas, com resultados comparáveis aos da exposição
+tradicional (POWERS; EMMELKAMP, 2008; CARL et al., 2019;
+FERREIRA et al., 2025). Essas evidências referem-se a estudos clínicos
+conduzidos por outros autores, com acompanhamento profissional; elas
+não se transferem automaticamente para qualquer sistema de RV, e não
+são o que este trabalho se propõe a demonstrar.
 
-O procedimento reconhecido para a superação desse tipo de medo envolve o
-contato progressivo e controlado com o estímulo temido: a exposição é uma
-intervenção estabelecida para as fobias específicas (MOHAMED et al.,
-2025), e a exposição ao estímulo real é considerada a mais efetiva,
-embora frequentemente impraticável (SUNKARA et al., 2023). E é
-justamente aí que se instala um impasse: \emph{o contato é precisamente
-aquilo que a pessoa evita}. O procedimento depende daquilo que a
-condição impede.
+Ao mesmo tempo, a maior parte desses estudos emprega equipamentos de
+alto custo, disponíveis em geral apenas em pesquisa e em contextos
+clínicos restritos (LACEY; FRAMPTON; BEAGLEHOLE, 2023), e concentra-se
+em um único animal: na revisão conduzida para este trabalho
+(Apêndice~C), vinte e dois dos vinte e quatro trabalhos elegíveis
+mencionam aranhas no título ou no resumo, e nenhum menciona baratas,
+ratos ou sapos. A especificação WebXR, que permite executar conteúdo
+imersivo diretamente no navegador (W3C, [s.d.]), abre a possibilidade
+de que a mesma aplicação funcione no computador, no celular e em óculos
+de Realidade Virtual, acessada por um endereço e sem instalação.
 
-Ambientes virtuais oferecem uma via para contornar esse impasse. Neles, o
-estímulo pode ser graduado com precisão --- aproximado, multiplicado,
-posto em movimento --- enquanto o participante mantém a certeza de que
-nada ali é real e de que pode interromper a qualquer instante. O controle
-permanece com quem é exposto, o que é condição do procedimento e não um
-detalhe de conforto. Revisões recentes indicam que a exposição em
-Realidade Virtual reduz sintomas de diversas fobias, com eficácia
-comparável à dos métodos tradicionais (FERREIRA et al., 2025).
+É nesse espaço que se situa este trabalho. Foi desenvolvido um
+protótipo de Realidade Virtual, executável no navegador, que simula
+cenários com cinco animais associados a fobias específicas --- cobra,
+rato, barata, aranha e sapo ---, cada um em um ambiente compatível com
+aquele em que costuma ser visto: a cobra numa floresta, a barata numa
+cozinha, a aranha e o rato numa sala, o sapo num quintal. A exposição é
+organizada em cinco níveis progressivos --- Visualização Distante,
+Aproximação Moderada, Movimento do Estímulo, Proximidade Elevada e
+Proximidade e Interação ---, nos quais variam a distância a que os
+animais chegam, a quantidade de exemplares, o ritmo do movimento e a
+possibilidade de interação. Os animais estão presentes no ambiente ou
+surgem a partir de elementos do próprio cenário e se deslocam segundo o
+comportamento de cada espécie; não há mecânica de procura. A aplicação
+registra, durante o uso, dados da interação, que são associados ao
+perfil declarado pelo participante antes da experiência.
 
-\subsection*{A lacuna}
+Cabe esclarecer, desde já, o caráter do trabalho. O sistema é um
+\textbf{protótipo acadêmico} de tecnologia em Realidade Virtual,
+desenvolvido como ferramenta de apoio a processos de exposição gradual.
+Ele não constitui tratamento psicológico ou médico, não realiza
+diagnóstico e não substitui acompanhamento profissional. A avaliação
+prevista restringe-se à usabilidade, à imersão, à interação e à
+percepção dos participantes. Trata-se, portanto, de um trabalho de
+Ciência da Computação: sua contribuição está no projeto e na
+implementação dos ambientes tridimensionais, da progressão dos níveis,
+do comportamento dos estímulos, da execução multiplataforma no
+navegador e da coleta estruturada de dados.
 
-A literatura que investiga exposição a estímulos fóbicos em Realidade
-Virtual concentra-se, em larga medida, em equipamentos de alto custo,
-disponíveis em geral apenas em pesquisa e em contextos clínicos
-restritos (LACEY; FRAMPTON; BEAGLEHOLE, 2023). O custo dos equipamentos
-e o acesso restrito são apontados como limites da própria técnica
-(BUDIMAN et al., 2026; FERREIRA et al., 2025). São condições que
-asseguram controle experimental, mas que restringem o alcance: dependem
-de um local específico, de um aparelho específico e, muitas vezes, de
-uma pessoa presente para operá-lo.
-
-A literatura também se concentra em um único animal. Na revisão
-conduzida para este trabalho (Seção~4), vinte e dois dos vinte e quatro
-trabalhos elegíveis mencionam aranhas no título ou no resumo, e nenhum
-menciona baratas, ratos ou sapos.
-
-A consolidação do WebXR --- especificação que permite executar conteúdo
-tridimensional imersivo diretamente no navegador --- altera esse quadro,
-ao viabilizar que a mesma aplicação funcione em computador, celular e
-óculos sem instalação. Discute-se menos, contudo, o que essa mudança
-acarreta: como as pessoas percebem e interagem com estímulos fóbicos
-quando o ambiente virtual é alcançado por um endereço, e não por um
-laboratório.
-
-\subsection*{Questão de pesquisa e objetivo}
-
-Deste trabalho, portanto, a questão:
-
-\begin{quote}
-Como as pessoas percebem e interagem com estímulos associados a fobias de
-animais em ambientes virtuais organizados em níveis progressivos de
-aproximação?
-\end{quote}
-
-Para investigá-la, foi desenvolvido um protótipo que simula cinco animais
-associados a fobias, cada um no ambiente em que seria encontrado, com a
-exposição organizada em cinco níveis nos quais variam a distância, a
-quantidade de exemplares, o ritmo do movimento e a possibilidade de
-interação. Os animais surgem de elementos do próprio cenário e se movem
-como o animal real. A
-aplicação registra, durante o uso, medidas de comportamento que são
-confrontadas com o grau de medo que o participante declara previamente.
-
-\subsection*{Delimitação de escopo}
-
-Cabe esclarecer, desde a introdução, que o sistema desenvolvido é um
-\textbf{protótipo acadêmico}. Ele não constitui tratamento psicológico ou
-médico, não realiza diagnóstico e não se propõe substituto de
-acompanhamento profissional. A avaliação conduzida restringe-se a
-usabilidade, imersão, interação e percepção do estímulo.
-
-Essa delimitação não é ressalva protocolar: ela determina o método. É por
-ela que não se aplica instrumento clínico validado, que não há critério
-de inclusão por diagnóstico e que o grau de medo é tratado como
-autorrelato de percepção, e não como medida clínica.
-
-\subsection*{Organização do texto}
-
-A Seção~2 apresenta os objetivos. A Seção~3 reúne o referencial teórico
-construído a partir da revisão da literatura. A Seção~4 descreve a
-metodologia, incluindo o protocolo de busca, o perfil dos participantes e
-as variáveis coletadas. A Seção~5 descreve o artefato desenvolvido e as
-decisões de projeto que o determinaram. A Seção~6 apresenta e discute os
-resultados. A Seção~7 conclui, separando o que os dados sustentam do que
-permanece como conjectura.
+O texto está organizado da seguinte forma. A Seção~2 apresenta os
+objetivos; as Seções~3, 4 e 5, o problema de pesquisa, a hipótese e a
+justificativa. A Seção~6 reúne a fundamentação teórica, da Realidade
+Virtual às tecnologias web empregadas. A Seção~7 descreve o material e
+os métodos: as tecnologias, a arquitetura, os cenários, os níveis, o
+comportamento dos animais, os sons, a coleta de dados e a avaliação do
+protótipo. As Seções~8 e 9 trazem o cronograma e os resultados
+esperados.

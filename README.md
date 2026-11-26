@@ -102,7 +102,11 @@ latex/             o texto do TCC (main.tex e sections/)
 
 ## Cenarios
 
-Cada estimulo aparece no ambiente onde seria encontrado de verdade:
+Os cinco niveis (nomes em `dados.js`): 1 Visualizacao Distante,
+2 Aproximacao Moderada, 3 Movimento do Estimulo, 4 Proximidade Elevada e
+5 Proximidade e Interacao.
+
+Cada estimulo aparece no ambiente em que costuma ser visto:
 
 | animal | cenario  | o que tem |
 |--------|----------|-----------|
@@ -420,7 +424,7 @@ altos causam desconforto em Realidade Virtual.
 No computador existe teclado, e o A-Frame ja traz o `wasd-controls`. No
 celular nao ha teclado nenhum: girar o aparelho olha em volta, mas nao
 move ninguem do lugar — e sem andar nao da para explorar o ambiente nem
-encontrar os animais escondidos.
+se aproximar dos animais.
 
 O componente `andar-toque` (`controles.js`) desenha um controle circular
 no canto de baixo. Arrastar o dedo a partir do centro anda naquela
@@ -440,7 +444,8 @@ O participante passa pelo cadastro (`cadastro.html`) antes de qualquer
 contato com o ambiente virtual: consentimento, dados basicos e o
 **questionario de rastreio** (medo de 0 a 5 por animal e dez frases de
 impacto, de 0 a 4, sobre o animal de maior nota). Os textos estao todos
-em `pesquisa.js`, e sao os mesmos dos Apendices A e B do TCC.
+em `pesquisa.js`, e sao os mesmos do TCC: o rastreio no Anexo A e o
+questionario final no Apendice B.
 
 Tudo e gravado primeiro no navegador e depois enviado ao Supabase
 (`armazenamento.js`). Se a rede cair, nada se perde: o envio e tentado de

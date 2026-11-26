@@ -3,60 +3,73 @@
 \begin{center}{\bfseries RESUMO}\end{center}
 \vspace{0.3cm}
 
-% ESCREVER POR ÚLTIMO, depois dos resultados. O que está aqui já
-% segue a fórmula de cinco movimentos: contexto, impasse, o que foi
-% feito, como foi avaliado, o que se achou. Os dois últimos só podem
-% ser fechados após a coleta.
+% Revisado em 26/11/2026. Quando a coleta for feita, acrescentar uma
+% frase com o número de participantes e uma com o que os dados
+% indicaram.
 
-\noindent Fobias específicas a animais impõem limitações cotidianas a
-parcela expressiva da população, e a superação desse tipo de medo depende
-do contato progressivo com o estímulo temido --- que é justamente aquilo
-que a pessoa evita. Ambientes virtuais oferecem uma via para contornar
-esse impasse, permitindo graduar o estímulo enquanto o controle permanece
-com quem é exposto. Este trabalho apresenta o desenvolvimento e a
-validação de um protótipo de Realidade Virtual executável em navegador,
-sem instalação, que simula cinco animais associados a fobias --- cobra,
-rato, barata, aranha e sapo --- cada um no ambiente em que seria
-encontrado, com a exposição organizada em cinco níveis progressivos nos
-quais variam a distância, a quantidade de exemplares, o ritmo do movimento
-e a possibilidade de interação direta. A aplicação registra automaticamente
-medidas de comportamento durante o uso, entre elas a menor distância
-alcançada, a proporção do tempo com o estímulo no campo de visão e o
-nível máximo atingido, confrontadas com o grau de medo declarado
-previamente pelo participante. [COMPLETAR: a validação foi conduzida
-com N participantes dos cursos de X e Y.] [COMPLETAR: o que os dados
-indicaram.] Ressalta-se que o sistema constitui protótipo acadêmico, não
-se destinando a tratamento ou diagnóstico.
+\noindent As fobias específicas relacionadas a animais estão entre os
+transtornos de ansiedade mais comuns, e a terapia de exposição, que
+consiste no contato progressivo e controlado com o estímulo temido,
+enfrenta dificuldades práticas: o animal nem sempre está disponível, o
+seu comportamento não pode ser controlado e o contato é aquilo que a
+pessoa evita. Este trabalho apresenta o desenvolvimento de um protótipo
+acadêmico de Realidade Virtual, executável no navegador e sem
+instalação, como ferramenta de apoio a processos de exposição gradual.
+O sistema simula cenários com cinco animais associados a fobias ---
+cobra, rato, barata, aranha e sapo ---, em floresta, sala, cozinha e
+quintal, organizados em cinco níveis: Visualização Distante, Aproximação
+Moderada, Movimento do Estímulo, Proximidade Elevada e Proximidade e
+Interação, nos quais variam a distância, a quantidade de exemplares, o
+ritmo do movimento e a possibilidade de interação. Os animais estão
+presentes no ambiente ou surgem de elementos do cenário e se deslocam
+segundo o comportamento de cada espécie. A implementação emprega HTML5,
+CSS3, JavaScript, A-Frame, Three.js e WebXR, funciona em computador,
+celular, celular encaixado em óculos de baixo custo e óculos de
+Realidade Virtual, e registra, em banco PostgreSQL por meio do Supabase,
+sessões, eventos e métricas de comportamento --- como a distância
+mantida, as aproximações e os afastamentos e o tempo olhando os animais
+---, associados ao perfil declarado pelo participante. A avaliação com
+participantes, voltada à usabilidade, à imersão, à presença e à
+percepção da experiência, constitui a etapa seguinte do trabalho.
+O sistema não realiza diagnóstico nem substitui acompanhamento
+profissional.
 
 \vspace{0.4cm}
 \noindent\textbf{Palavras-chave:} Realidade Virtual; Fobias específicas;
-Exposição gradual; WebXR; Usabilidade.
+Exposição gradual; WebXR; A-Frame.
 
 \vspace{1.0cm}
 \begin{center}{\bfseries ABSTRACT}\end{center}
 \vspace{0.3cm}
 
-% Traduzir depois que o português estiver fechado.
-\noindent Specific animal phobias impose everyday limitations on a
-significant portion of the population, and overcoming such fears depends
-on progressive contact with the feared stimulus --- precisely what the
-person avoids. Virtual environments offer a way around this impasse,
-allowing the stimulus to be graded while control remains with the person
-being exposed. This work presents the development and validation of a
-browser-based Virtual Reality prototype, requiring no installation, that
-simulates five phobia-associated animals --- snake, rat, cockroach,
-spider and frog --- each in the environment where it would be
-encountered, with exposure organized into five progressive levels varying
-distance, number of specimens, pace of movement and the possibility of direct
-interaction. The application automatically records behavioural measures
-during use, including the closest distance reached, the proportion of
-time with the stimulus in the field of view and the highest level
-attained, which are compared against the degree of fear previously
-declared by the participant. [TO COMPLETE.] The system is an academic
-prototype and is not intended for treatment or diagnosis.
+\noindent Specific phobias of animals are among the most common anxiety
+disorders, and exposure therapy, which consists of progressive and
+controlled contact with the feared stimulus, faces practical
+difficulties: the animal is not always available, its behaviour cannot
+be controlled, and contact is precisely what the person avoids. This
+work presents the development of an academic Virtual Reality prototype,
+running in the web browser without installation, as a support tool for
+gradual exposure processes. The system simulates scenarios with five
+phobia-associated animals --- snake, rat, cockroach, spider and frog ---
+in a forest, a living room, a kitchen and a backyard, organized into five
+levels: Distant Viewing, Moderate Approach, Stimulus Movement, High
+Proximity, and Proximity and Interaction, which vary distance, number of
+specimens, pace of movement and the possibility of interaction. The
+animals are present in the environment or emerge from elements of the
+scene and move according to the behaviour of each species. The
+implementation uses HTML5, CSS3, JavaScript, A-Frame, Three.js and
+WebXR, runs on computers, smartphones, smartphones in low-cost headsets
+and Virtual Reality headsets, and records sessions, events and
+behavioural metrics --- such as the distance kept, approaches and
+withdrawals, and time spent looking at the animals --- in a PostgreSQL
+database through Supabase, linked to the profile declared by the
+participant. The evaluation with participants, focused on usability,
+immersion, presence and perception of the experience, is the next stage
+of the work. The system does not perform diagnosis and does not replace
+professional care.
 
 \vspace{0.4cm}
 \noindent\textbf{Keywords:} Virtual Reality; Specific phobias; Gradual
-exposure; WebXR; Usability.
+exposure; WebXR; A-Frame.
 \endgroup
 \newpage

@@ -2,8 +2,7 @@
 % TRABALHO DE CONCLUSÃO DE CURSO
 % Faculdade Nova Roma — Ciência da Computação
 %
-% Documento mestre. As seções estão em sections/ e as figuras/tabelas
-% são geradas pelo pipeline em ../data/analytics.
+% Documento mestre. As seções estão em sections/.
 % Compilar:  pdflatex main.tex   (duas vezes, para o sumário/refs)
 %=========================================================
 \documentclass[a4paper,12pt]{extarticle}
@@ -42,12 +41,9 @@
 
 %--------------------------------------------------------
 % Dados do trabalho
-
-%--------------------------------------------------------
-% Dados do trabalho
 %--------------------------------------------------------
 \newcommand{\tccautor}{Maria Júlia Oliveira}
-\newcommand{\tcctitulo}{Exposição Gradual a Estímulos Fóbicos em Realidade Virtual: desenvolvimento e validação de um protótipo web}
+\newcommand{\tcctitulo}{Uso da Realidade Virtual como Ferramenta de Apoio no Tratamento de Fobias: Simulação de Cenários com Cobras, Ratos, Baratas, Aranhas e Sapos}
 \newcommand{\tccorientador}{Prof.\ MSc.\ Henning Summer}
 \newcommand{\tcclocal}{Recife}
 \newcommand{\tccano}{2026}
@@ -95,16 +91,20 @@
 
 %=================== ELEMENTOS TEXTUAIS ===================
 \pagenumbering{arabic}
+% A lista abaixo é lida também por ferramentas/tcc-para-word.py.
 \input{sections/introducao}
 \input{sections/objetivos}
-\input{sections/referencial}
-\input{sections/metodologia}
-\input{sections/desenvolvimento}
-\input{sections/resultados}
-\input{sections/conclusao}
+\input{sections/problema}
+\input{sections/hipotese}
+\input{sections/justificativa}
+\input{sections/fundamentacao}
+\input{sections/material-metodos}
+\input{sections/cronograma}
+\input{sections/resultados-esperados}
 
 %=================== ELEMENTOS PÓS-TEXTUAIS ===================
 \input{sections/referencias}
 \input{sections/apendices}
+\input{sections/anexos}
 
 \end{document}

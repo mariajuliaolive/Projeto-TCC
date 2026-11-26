@@ -1,0 +1,444 @@
+%===================== FUNDAMENTAÇÃO TEÓRICA =====================
+\section{Fundamentação teórica}
+\label{sec:fundamentacao}
+
+% COMO ESTA SEÇÃO FOI ESCRITA
+% - Os trabalhos de 2021 a 2026 vêm da revisão da literatura (protocolo
+%   no Apêndice C); as afirmações sobre eles foram escritas a partir dos
+%   RESUMOS. Depois de ler o texto completo de cada artigo, conferir se a
+%   afirmação continua correta e preencher as células [ler] da Tabela.
+% - Os trabalhos clássicos (Sutherland, Slater e Wilbur, Rothbaum,
+%   Carlin, Garcia-Palacios, Powers e Emmelkamp, Craske, Botella, Eaton,
+%   Carl, DSM-5-TR) e as documentações técnicas (W3C, A-Frame, Three.js,
+%   Khronos) foram acrescentados nesta revisão e tiveram autores, ano,
+%   veículo, volume e páginas conferidos em busca na web em 26/11/2026.
+
+Esta seção reúne os conceitos e os trabalhos que fundamentam o
+protótipo. Parte da Realidade Virtual e das fobias específicas, passa
+pela terapia de exposição e pela sua realização em ambiente virtual e
+termina nas tecnologias web empregadas na implementação. Os trabalhos
+publicados entre 2021 e 2026 foram selecionados por busca sistematizada
+nas bases PubMed e OpenAlex, cujo protocolo --- expressões de busca,
+critérios de inclusão e exclusão e etapas de seleção --- está descrito
+no Apêndice~C.
+
+\subsection{Realidade Virtual}
+
+A Realidade Virtual pode ser compreendida como uma interface que
+permite ao usuário interagir, em tempo real, com um ambiente
+tridimensional gerado por computador, por meio de canais sensoriais como
+a visão e a audição (TORI; HOUNSELL, 2018).
+% [CONFERIR] a página do capítulo de Tori e Hounsell (2018) em que a
+% definição aparece, e ajustar a redação se for citação direta.
+A sua origem costuma ser associada ao visor montado na cabeça descrito
+por Sutherland (1968), que apresentava ao usuário imagens em perspectiva
+atualizadas conforme o movimento da cabeça. O princípio permanece o
+mesmo nos sistemas atuais: a cena é redesenhada a cada quadro a partir
+da posição e da orientação de quem a observa.
+
+Três propriedades distinguem um ambiente de Realidade Virtual de uma
+imagem tridimensional comum. A primeira é a \emph{tridimensionalidade}
+da cena, composta por objetos com posição, forma, material e
+iluminação, observados por uma câmera virtual. A segunda é a
+\emph{interação}: o usuário olha em volta, desloca-se e seleciona
+objetos, e o ambiente responde. A terceira é a \emph{imersão}. Slater e
+Wilbur (1997) definem a imersão como descrição objetiva e mensurável do
+que o sistema oferece --- quão amplo é o campo de visão, quanto do
+movimento é acompanhado, se o som é espacial --- e a distinguem da
+\emph{presença}, estado psicológico de quem se sente dentro do ambiente
+virtual. A distinção é útil para este trabalho: a imersão é decidida na
+implementação; a presença só pode ser perguntada a quem usa o sistema.
+
+As aplicações na saúde exploram justamente a presença. Se a pessoa se
+sente diante do estímulo, o ambiente virtual pode ser usado para
+apresentar, de forma controlada e repetível, situações que seriam
+difíceis de reproduzir no mundo físico (FERREIRA et al., 2025). A
+revisão de Botella et al. (2017) registra que a sensação de presença
+influencia os resultados da exposição em Realidade Virtual, embora
+indique a necessidade de mais pesquisa sobre essa relação. Nos
+trabalhos recentes, presença e imersão aparecem como variáveis
+avaliadas: Brice et al. (2021) encontraram correlação estatisticamente
+significativa entre a imersão relatada e o aumento da ansiedade;
+Alves e Esteves (2024) relataram maior ansiedade com cenas
+tridimensionais do que com vídeos em 360 graus; Budiman et al. (2026)
+mediram presença, usabilidade e conforto físico, e 46\% dos seus
+participantes relataram cansaço visual; Bunnell et al. (2026) incluíram
+presença e enjoo de movimento entre os desfechos avaliados. É por isso
+que o questionário de avaliação do protótipo pergunta sobre a sensação
+de estar presente, o realismo do animal, a facilidade de uso e o
+desconforto físico (Apêndice~B).
+
+\subsection{Transtornos de ansiedade e fobias específicas}
+
+A ansiedade é uma resposta de antecipação a uma ameaça percebida e, em
+si, não é patológica. Os transtornos de ansiedade caracterizam-se por
+medo e ansiedade excessivos, persistentes e acompanhados de
+perturbações do comportamento (AMERICAN PSYCHIATRIC ASSOCIATION, 2022).
+Entre eles, a fobia específica caracteriza-se por medo ou ansiedade
+acentuados diante de um objeto ou situação específicos, que provocam
+reação quase imediata, são evitados ativamente ou suportados com
+intenso sofrimento, e são desproporcionais ao perigo real; o manual
+diagnóstico distingue, entre os subtipos, o relacionado a animais
+(AMERICAN PSYCHIATRIC ASSOCIATION, 2022).
+% A definição acima é apresentada como fundamentação. O protótipo não
+% aplica os critérios diagnósticos e não faz diagnóstico.
+
+As fobias específicas são o transtorno de ansiedade mais comum
+(BINDER et al., 2022). Estimativas de prevalência ao longo da vida
+situam-se entre 3\% e 15\%, sendo as fobias a animais e a alturas as mais
+frequentes; o início costuma ocorrer na infância, e o quadro pode
+persistir por anos (EATON; BIENVENU; MILOYAN, 2018).
+
+As reações diante do estímulo são cognitivas, fisiológicas e
+comportamentais. O comportamento de esquiva é o que caracteriza as
+fobias específicas e o que compromete o funcionamento cotidiano
+(BINDER et al., 2022): no medo de cães, por exemplo, ele limita as
+atividades ao ar livre (ALVES; ESTEVES, 2024). Em ambiente virtual,
+Binder et al. (2022) observaram que participantes com fobia a aranhas
+olharam mais para o animal, orientaram o corpo em direção a ele,
+hesitaram mais quando estavam perto e tiveram dificuldade para tocá-lo.
+
+O medo de animais não é uniforme entre as pessoas. Ele tem um componente
+biológico, de resposta inata a ameaças, e um componente moldado pela
+experiência individual e social, e a intensidade de uma fobia específica
+varia amplamente de um indivíduo para outro (BRAMBILLA et al., 2025).
+Essa variação é uma das razões pelas quais o protótipo registra, antes
+da experiência, o grau de medo que cada participante declara para cada
+animal: o mesmo comportamento diante do estímulo significa coisas
+diferentes para quem declara medo alto e para quem declara pouco medo.
+
+\subsection{Terapia de exposição}
+
+A terapia de exposição consiste no contato repetido e controlado com o
+estímulo temido, sem a esquiva que normalmente o acompanha, e é uma
+intervenção estabelecida para as fobias específicas (CRASKE et al.,
+2014; MOHAMAD et al., 2025). Craske et al. (2014) descrevem o seu
+mecanismo pelo modelo de aprendizagem inibitória: em lugar de
+\emph{apagar} a associação entre o estímulo e a ameaça, a exposição
+produz uma nova aprendizagem, de que o estímulo não é seguido da
+consequência temida, que passa a competir com a anterior. Os autores
+propõem estratégias para fortalecer essa aprendizagem, entre elas a
+variação dos estímulos e dos contextos de exposição.
+
+Na \emph{exposição gradual}, as situações temidas são ordenadas da menos
+à mais intensa, e a pessoa avança de uma para a seguinte. A exposição
+pode ser \emph{imaginária}, quando a situação é evocada mentalmente,
+ou \emph{ao vivo} (\emph{in vivo}), quando o contato é com o estímulo
+real. A exposição ao vivo é considerada a mais efetiva para as fobias,
+mas é frequentemente impraticável (SUNKARA et al., 2023): o animal
+precisa estar disponível, o seu comportamento não é controlável e a
+intensidade não se repete de uma sessão para outra.
+
+O controle do estímulo é, por isso, uma questão central. Os trabalhos
+revisados graduam a exposição de formas parecidas. Krumnikl et al.
+(2026) aumentaram progressivamente a proximidade, o número e a exigência
+de interação com aranhas virtuais; Mohamad et al. (2025) organizaram
+três cenários progressivos; Budiman et al. (2026), três níveis de
+dificuldade que alteram o comportamento da aranha e o próprio ambiente;
+e Alves e Esteves (2024) empregaram o Teste de Aproximação
+Comportamental, no qual o participante é exposto à fonte do medo de
+forma crescente, em três níveis. As dimensões escolhidas para os níveis
+deste protótipo --- distância, quantidade, movimento e interação --- são
+as mesmas que esses trabalhos variam.
+
+Duas delas têm sustentação específica. Fumero et al. (2021) observaram,
+por ressonância magnética funcional, que a proximidade e o número de
+estímulos fóbicos (aranhas, baratas e lagartos) produzem padrões
+distintos de atividade cerebral em pessoas com fobia a pequenos
+animais: a proximidade associou-se a regiões de resposta motora, e o
+número, a regiões de processamento sensorial. Estímulos próximos e em
+maior número geraram resposta fóbica mais intensa, e os autores sugerem
+que proximidade e número sejam considerados fatores-chave em terapias de
+exposição. É essa a razão pela qual, no protótipo, os animais podem
+chegar mais perto e aparecem em maior número a cada nível.
+
+O controle do ritmo pela própria pessoa também é parte do procedimento.
+No protótipo é o participante quem decide quando avançar e quando sair,
+e as animações de ataque dos modelos foram deliberadamente excluídas
+(Seção~\ref{sec:niveis}): um estímulo que surpreende com agressão
+retira de quem é exposto o controle sobre a própria exposição.
+% [CONFERIR na leitura completa] se algum dos artigos discute
+% explicitamente o efeito do susto ou da imprevisibilidade; se sim,
+% citar aqui.
+
+\subsection{Realidade Virtual no tratamento de fobias}
+\label{sec:rv-fobias}
+
+A exposição em Realidade Virtual (em inglês, \emph{virtual reality
+exposure therapy}, VRET) substitui o estímulo real por um estímulo
+virtual. Um dos primeiros estudos controlados foi o de Rothbaum et al.
+(1995), que compararam a exposição gradual em Realidade Virtual a um
+grupo em lista de espera, em estudantes com medo de altura, e
+observaram melhora apenas no grupo exposto. Desde então, a literatura
+acumulou estudos suficientes para metanálises. Powers e Emmelkamp
+(2008), reunindo treze estudos, encontraram efeito grande da VRET em
+relação a condições de controle e efeito pequeno a seu favor em
+relação à exposição ao vivo. Carl et al. (2019), reunindo trinta
+ensaios randomizados com 1.057 participantes, não encontraram diferença
+significativa entre a VRET e a exposição ao vivo. Revisões mais recentes
+mantêm essa leitura: Botella et al. (2017) consideram a RV um
+tratamento efetivo para fobias, e Ferreira et al. (2025) concluem que as
+tecnologias de realidade estendida reduzem sintomas de diversas fobias,
+entre elas a aracnofobia, apontando como desafios o custo dos
+equipamentos e a proficiência tecnológica exigida dos terapeutas.
+
+Entre os trabalhos selecionados na revisão, três linhas de
+investigação se destacam.
+
+\paragraph{Medidas fisiológicas.} Krumnikl et al. (2026) expuseram
+vinte e oito participantes a aranhas virtuais e observaram aumento
+significativo da ansiedade relatada, com pontuações mais altas na escala
+de medo de aranhas predizendo respostas mais fortes; os indicadores
+autonômicos e o cortisol, contudo, mostraram alterações limitadas ou não
+significativas --- uma dissociação entre o medo relatado e a resposta
+fisiológica. Brice et al. (2021) mediram eletroencefalograma,
+condutância da pele e desconforto relatado em trinta e cinco
+participantes e observaram aumento das três medidas entre a linha de
+base e os cenários com aranhas. Budiman et al. (2026) e Alves e Esteves
+(2024) acoplaram a frequência cardíaca ao próprio jogo
+(\emph{biofeedback}).
+
+\paragraph{Medidas de comportamento.} Binder et al. (2022) desenvolveram
+tarefas automatizadas de busca, escolha forçada e aproximação para medir
+a esquiva, com os resultados já mencionados. Lemmens, Aarts e Dibbets
+(2024) mediram a esquiva em uma sala de fuga virtual de exploração
+livre, pelo tempo de manipulação de objetos, e verificaram relação
+positiva entre o medo de aranhas e a esquiva relatada e comportamental.
+Mohamad et al. (2025) registraram o tempo de conclusão e o movimento da
+cabeça e observaram, ao longo das sessões, redução de ambos. Brambilla
+et al. (2025) classificaram a intensidade da aracnofobia por agrupamento
+dos dados de comportamento coletados durante um jogo.
+
+\paragraph{Viabilidade e aceitação.} Andersson et al. (2024) aplicaram,
+com equipamento de consumo, uma sessão única adaptada de um tratamento
+presencial, com doze participantes: todos os que responderam aceitaram
+o tratamento, os onze que o realizaram completaram todos os níveis, e
+não foram relatados efeitos adversos. Bunnell et al. (2026) conduziram um
+ensaio de viabilidade com cinquenta e quatro adultos com medo de cães,
+cobras ou aranhas, com exposição a distância em ambiente virtual
+compartilhado entre terapeuta e paciente.
+
+\paragraph{O que a literatura mostra e o que este trabalho avalia.} É
+preciso separar duas coisas. A literatura citada demonstra, em estudos
+clínicos conduzidos com acompanhamento profissional, que a exposição em
+Realidade Virtual pode reduzir sintomas de fobias específicas. Este
+trabalho \emph{não} reproduz esses estudos nem se propõe a demonstrar
+eficácia terapêutica. O que ele toma da literatura são decisões de
+projeto: medir o comportamento, e não apenas o relato, porque olhar,
+orientação, aproximação, hesitação e movimento da cabeça mostraram-se
+sensíveis ao medo (BINDER et al., 2022; MOHAMAD et al., 2025); registrar
+o medo declarado antes da experiência, porque vários trabalhos
+encontraram relação entre ele e a resposta observada (BRICE et al.,
+2021; LEMMENS; AARTS; DIBBETS, 2024; KRUMNIKL et al., 2026); e não
+depender de medida fisiológica, porque a dissociação relatada por
+Krumnikl et al. (2026) indica que ela não substitui o relato nem o
+comportamento. O que o protótipo avalia é a usabilidade, a imersão, a
+presença e a percepção dos participantes (Seção~\ref{sec:avaliacao}).
+
+\subsection{Realidade Virtual como etapa intermediária no tratamento}
+
+Nos estudos revisados, a Realidade Virtual não aparece como substituta
+do acompanhamento profissional, mas como recurso inserido em um
+tratamento. Andersson et al. (2024) adaptaram ao ambiente virtual uma
+sessão de tratamento presencial, conduzida com assistência de
+terapeuta; Bunnell et al. (2026) realizaram a exposição em ambiente
+virtual compartilhado entre terapeuta e paciente; e mesmo o aplicativo
+de uso autônomo avaliado por Lacey, Frampton e Beaglehole (2023)
+combinava a exposição em RV a componentes da terapia
+cognitivo-comportamental, como psicoeducação e técnicas de relaxamento.
+
+Entre a exposição imaginária, que depende da capacidade de evocar a
+situação, e a exposição ao vivo, que depende da disponibilidade do
+estímulo real, o ambiente virtual oferece uma possibilidade
+intermediária: o estímulo é visto e ouvido, em um ambiente que pode ser
+controlado e repetido. É nessa posição --- como recurso complementar,
+que pode anteceder ou acompanhar outras formas de exposição, sempre sob
+condução profissional --- que a Realidade Virtual é considerada neste
+trabalho. O protótipo desenvolvido não realiza tratamento: ele oferece
+os cenários e os níveis que um processo dessa natureza poderia empregar,
+e é avaliado apenas como artefato tecnológico.
+
+\subsection{Aplicação da Realidade Virtual em fobias de animais}
+
+As fobias a animais estão entre as primeiras abordadas com Realidade
+Virtual. Carlin, Hoffman e Weghorst (1997) relataram o caso de uma
+paciente com medo intenso de aranhas tratada em doze sessões de
+exposição em ambiente virtual com aumento tátil, e Garcia-Palacios et
+al. (2002) conduziram o primeiro estudo controlado de exposição em
+Realidade Virtual imersiva para a fobia a aranhas, com vinte e três
+participantes, comparando-a a lista de espera. Em revisão de vinte e
+nove estudos sobre fobias a animais, Martins e Vairinhos (2023)
+verificaram que elementos lúdicos são mais frequentes do que elementos
+narrativos na construção da imersão.
+
+A literatura, contudo, concentra-se nas aranhas. Dos dez trabalhos
+selecionados na revisão (Tabela~\ref{tab:relacionados}), oito usam
+aranhas como estímulo; um usa cães (ALVES; ESTEVES, 2024); e apenas um
+combina mais de um animal --- cães, cobras e aranhas (BUNNELL et al.,
+2026). Fora da seleção, Khaleghi et al. (2024) abordaram o medo de
+gatos, e Fumero et al. (2021) apresentaram aranhas, baratas e lagartos.
+Na triagem da revisão, entre os vinte e quatro trabalhos elegíveis,
+vinte e dois mencionam aranhas no título ou no resumo, três mencionam
+cães, um menciona gatos e um menciona cobras; nenhum menciona baratas,
+ratos ou sapos.
+
+Para os cinco animais deste trabalho, a situação é, portanto, desigual:
+a aranha é o estímulo mais estudado; a cobra aparece em um dos
+trabalhos selecionados; a barata, em estudo de neuroimagem que não
+emprega ambiente imersivo (FUMERO et al., 2021); o rato e o sapo não
+aparecem nos trabalhos recuperados. A escolha dos cinco não decorre,
+assim, de estudos prévios de exposição em RV para cada um, mas de serem
+animais comuns no cotidiano urbano e frequentemente associados a medo e
+repulsa. A ausência de três deles na literatura é parte da contribuição
+do trabalho, e também um limite: não há, para eles, parâmetros
+anteriores de apresentação com os quais comparar os adotados.
+
+Em qualquer dos casos, os trabalhos revisados compartilham dois
+princípios que o protótipo adota: o ambiente controlado, no qual o
+estímulo se comporta de maneira previsível e reproduzível, e a
+exposição progressiva, em etapas de intensidade crescente.
+
+\begin{table}[htbp]
+\centering
+\caption{Comparativo dos trabalhos relacionados selecionados na revisão.}
+\label{tab:relacionados}
+\footnotesize
+% ATENÇÃO: as linhas foram preenchidas a partir do RESUMO de cada
+% artigo. Depois de ler o texto completo, conferir cada célula e
+% completar as que estão marcadas com [ler].
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{2.4cm}p{0.6cm}>{\raggedright\arraybackslash}p{4.6cm}}
+\toprule
+\textbf{Trabalho} & \textbf{Estímulo} & \textbf{Equipamento} & \textbf{n} & \textbf{O que mediu} \\
+\midrule
+Krumnikl et al. (2026) & aranhas & [ler] & 28 &
+ansiedade relatada, frequência cardíaca, atividade eletrodérmica,
+respiração, cortisol \\
+Andersson et al. (2024) & aranhas & óculos de consumo & 12 &
+questionários de medo, teste de aproximação, aceitação, entrevista \\
+Mohamad et al. (2025) & aranhas & [ler] & 55 &
+tempo de conclusão, movimento da cabeça, frequência cardíaca \\
+Budiman et al. (2026) & aranhas & [ler] & 15 &
+frequência cardíaca, usabilidade (SUS), presença, conforto físico \\
+Alves e Esteves (2024) & cães & [ler] & 10 &
+imersão, ansiedade relatada, frequência cardíaca \\
+Binder et al. (2022) & aranhas & [ler] & 31 &
+esquiva: direção do olhar, orientação do corpo, hesitação ao se
+aproximar \\
+Lemmens, Aarts e Dibbets (2024) & aranhas & [ler] & [ler] &
+esquiva relatada e comportamental, tempo de manipulação de objetos \\
+Brice et al. (2021) & aranhas & óculos com retorno tátil por ultrassom & 35 &
+eletroencefalograma, condutância da pele, desconforto relatado, imersão \\
+Brambilla et al. (2025) & aranhas & [ler] & [ler] &
+comportamento durante o jogo, questionário de medo de aranhas \\
+Bunnell et al. (2026) & cães, cobras, aranhas & aplicação de RV multiusuário, a distância & 54 &
+usabilidade, presença, enjoo de movimento, satisfação, gravidade dos
+sintomas \\
+\addlinespace
+\textbf{Este trabalho} & cobra, rato, barata, aranha, sapo & navegador: computador, celular, VR Box e óculos & --- &
+aproximação e afastamento, atenção ao estímulo, latência de detecção,
+agitação, desconforto relatado, usabilidade e imersão \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Quanto às medidas, metade dos trabalhos recorre a sinais fisiológicos,
+e uma parte menor mede o comportamento durante a exposição
+(BINDER et al., 2022; LEMMENS; AARTS; DIBBETS, 2024; MOHAMAD et al.,
+2025; BRAMBILLA et al., 2025). Quanto ao equipamento, nenhum dos
+resumos menciona execução no navegador. Este trabalho se situa na
+interseção dessas lacunas: apresenta cinco animais, três dos quais
+ausentes dos trabalhos recuperados; mede o comportamento durante a
+exposição, sem sensor acoplado ao participante, confrontando-o com o
+medo declarado; e é executado no navegador, inclusive em celulares
+encaixados em óculos de baixo custo.
+
+\subsection{WebXR e Realidade Virtual na Web}
+
+O custo e a disponibilidade do equipamento aparecem repetidamente como
+limite da exposição em Realidade Virtual (FERREIRA et al., 2025;
+BUDIMAN et al., 2026), e a maior parte dos estudos investigou
+equipamentos de alto custo, em geral disponíveis apenas em pesquisa e
+em contextos clínicos restritos (LACEY; FRAMPTON; BEAGLEHOLE, 2023). O
+celular surge como alternativa: Lacey, Frampton e Beaglehole (2023)
+avaliaram um aplicativo de celular, para cinco fobias, em ensaio
+controlado, com redução da gravidade dos sintomas maior que a do grupo
+em lista de espera; Khaleghi et al. (2024) desenvolveram uma exposição
+gamificada em celular para o medo de gatos. Ao analisar oitenta e
+quatro aplicativos de Realidade Virtual disponíveis nas lojas de
+celular, contudo, Sunkara et al. (2023) verificaram que nenhum fora
+desenvolvido para o tratamento de fobias e que nenhum permitia
+monitorar dados ou dava ao profissional controle sobre as variáveis da
+experiência.
+
+A especificação \emph{WebXR Device API}, mantida pelo World Wide Web
+Consortium, define a interface pela qual uma página web acessa
+dispositivos de Realidade Virtual e de Realidade Aumentada: detectar se
+há um dispositivo compatível, iniciar uma sessão imersiva, obter a cada
+quadro a posição e a orientação da cabeça e dos controles e desenhar
+uma imagem para cada olho (W3C, [s.d.]). O WebXR substituiu a interface
+anterior, conhecida como WebVR, hoje descontinuada; é o WebXR a
+tecnologia empregada neste trabalho. Por exigência da especificação, as sessões imersivas só podem
+ser iniciadas em páginas servidas em contexto seguro (HTTPS) e a partir
+de uma ação do usuário.
+
+Para o propósito deste trabalho, executar a Realidade Virtual no
+navegador traz quatro vantagens. A aplicação é acessada por um endereço,
+sem instalação nem loja de aplicativos. A mesma base de código funciona
+no computador, no celular e nos óculos compatíveis, adaptando-se ao que
+cada dispositivo oferece. Uma correção publicada no servidor chega a
+todos os aparelhos na próxima vez em que a página é aberta. E a página
+pode, além de desenhar a cena, gravar os dados da interação e enviá-los
+a um banco, o que os aplicativos analisados por Sunkara et al. (2023)
+não faziam.
+
+O WebXR não resolve tudo. Os óculos de encaixe de baixo custo, nos
+quais o celular é colocado diante de duas lentes, nem sempre são
+reconhecidos pelos navegadores de celular como dispositivos de
+Realidade Virtual. Por isso o protótipo oferece, além do modo WebXR, um
+modo próprio para esses óculos, que desenha a cena duas vezes por
+quadro sem depender do suporte do navegador (Seção~\ref{sec:arquitetura}).
+
+\subsection{A-Frame e Three.js}
+
+A renderização tridimensional em páginas web apoia-se no WebGL,
+interface de programação que dá ao JavaScript acesso à placa de vídeo
+(KHRONOS GROUP, [s.d.]). O WebGL é de baixo nível: desenhar um cubo
+exige descrever vértices, programar sombreadores e gerenciar memória da
+placa. Por isso as aplicações recorrem a bibliotecas que oferecem
+abstrações de mais alto nível.
+
+O Three.js é uma biblioteca JavaScript de código aberto que organiza a
+renderização em conceitos familiares à computação gráfica: uma
+\emph{cena} contém objetos (\emph{meshes}) formados por uma geometria e
+um material, iluminados por luzes e observados por uma \emph{câmera}; um
+\emph{renderizador} desenha a cena a cada quadro. A biblioteca oferece
+ainda carregadores de modelos, como o do formato glTF, um reprodutor de
+animações (\emph{AnimationMixer}), áudio posicional e operações
+matemáticas de vetores, matrizes e quatérnios (THREE.JS, [s.d.]).
+
+O A-Frame é um arcabouço construído sobre o Three.js que permite
+descrever a cena tridimensional em HTML (A-FRAME, [s.d.]). Cada objeto
+da cena é um elemento \texttt{<a-entity>}, e as suas características são
+atributos HTML. A organização interna segue o padrão
+entidade--componente--sistema: a entidade é um recipiente vazio, e o
+comportamento lhe é dado por \emph{componentes} reutilizáveis --- um
+para a geometria, outro para o material, outro para o som --- que
+podem ser combinados livremente. Novos componentes são escritos em
+JavaScript e têm acesso direto aos objetos do Three.js. O A-Frame também
+implementa a integração com o WebXR: o botão de entrada em Realidade
+Virtual, a câmera estereoscópica e a leitura dos controles.
+
+No protótipo, as duas camadas são usadas de forma complementar. O
+A-Frame descreve os cenários e os animais como entidades e conduz a
+sessão WebXR. Os comportamentos específicos do trabalho foram
+implementados como componentes próprios: \texttt{vida-animal}, que
+desloca cada exemplar segundo a sua espécie; \texttt{agenda}, que
+programa as aparições; \texttt{medidor}, que calcula as métricas;
+\texttt{animador}, que reproduz as animações dos modelos;
+\texttt{modo-vrbox}, que desenha a cena para os óculos de encaixe; e
+outros para o painel de interface, o controle de caminhada por toque e
+as portas dos móveis. Esses componentes recorrem ao Three.js quando
+precisam de recursos que o A-Frame não expõe diretamente: o reprodutor
+de animações, a caixa envolvente usada para ajustar a escala dos
+modelos, os quatérnios usados para medir o giro da cabeça e a câmera
+estereoscópica do modo VR Box.

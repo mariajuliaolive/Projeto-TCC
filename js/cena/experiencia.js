@@ -1510,8 +1510,7 @@ function iniciarExperiencia() {
       nivelNome: nivel.nome,
       instrucao: nivel.instrucao,
       tempo: tempoTexto,
-      desconforto: desconfortoTexto,
-      encontrados: ''
+      desconforto: desconfortoTexto
     });
   }
 

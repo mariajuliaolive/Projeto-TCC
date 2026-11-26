@@ -1,0 +1,1101 @@
+%======================= MATERIAL E MÉTODOS =======================
+\section{Material e métodos}
+\label{sec:metodos}
+
+% Escrita a partir do código (revisão de 26/11/2026). Os números desta
+% seção são reais e foram medidos ou lidos do código. O que depende da
+% sessão com participantes está marcado com [COMPLETAR].
+
+Este trabalho caracteriza-se como pesquisa aplicada, de natureza
+exploratória e abordagem predominantemente quantitativa e descritiva. O
+percurso metodológico foi organizado em quatro etapas encadeadas:
+revisão da literatura (Apêndice~C), desenvolvimento do protótipo,
+verificação técnica e avaliação com participantes. As três primeiras
+foram concluídas; a quarta corresponde à etapa de testes, ainda a
+realizar (Seção~\ref{sec:cronograma}).
+
+A revisão foi conduzida antes do desenvolvimento das métricas por razão
+de método: são os trabalhos anteriores que indicam \emph{o que} medir.
+O protótipo foi construído de forma incremental, em etapas verificáveis,
+e o código-fonte está versionado em repositório com histórico
+preservado, no qual cada alteração registra o que foi mudado e por quê.
+
+\subsection{Tecnologias utilizadas}
+\label{sec:tecnologias}
+
+O protótipo é uma aplicação web estática, executada no navegador, sem
+instalação. A Tabela~\ref{tab:tecnologias} relaciona as tecnologias
+efetivamente empregadas e o papel de cada uma.
+
+\begin{table}[htbp]
+\centering
+\caption{Tecnologias empregadas no protótipo.}
+\label{tab:tecnologias}
+\small
+\begin{tabular}{p{3.4cm}p{9.4cm}}
+\toprule
+\textbf{Tecnologia} & \textbf{Uso no protótipo} \\
+\midrule
+HTML5 & estrutura das seis páginas e descrição declarativa da cena
+tridimensional (elementos do A-Frame) \\
+CSS3 & aparência das páginas de cadastro, seleção, preparo do VR Box e
+finalização, com leiaute adaptado a computador e celular \\
+JavaScript & toda a lógica: fluxo entre páginas, questionários,
+comportamento dos animais, cálculo das métricas, persistência e
+comunicação com o banco; sem arcabouço de interface e sem etapa de
+compilação \\
+A-Frame 1.7.0 & montagem da cena, entidades e componentes próprios,
+integração com WebXR \\
+Three.js & renderização, reprodução das animações dos modelos,
+quatérnios, caixa envolvente e câmera estereoscópica (incluído no
+A-Frame) \\
+WebXR & sessão imersiva em óculos de Realidade Virtual compatíveis \\
+WebGL & aceleração gráfica pela placa de vídeo, por meio do Three.js \\
+glTF binário (.glb) & formato dos cinco modelos tridimensionais
+animados \\
+Web Audio & reprodução dos sons, com posicionamento no espaço \\
+APIs do navegador & orientação do aparelho, acelerômetro (marcha no
+lugar), controles de jogo (\emph{Gamepad}) e armazenamento local
+(\emph{localStorage}) \\
+Supabase e PostgreSQL & banco de dados relacional que recebe os
+registros, acessado pela interface REST do Supabase \\
+Hospedagem estática com HTTPS & publicação das páginas; o contexto
+seguro é exigido pelo WebXR \\
+Python & ferramentas auxiliares, fora da aplicação: síntese dos sons,
+redução de texturas, busca e triagem da revisão e conversão deste
+texto para Word \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A opção por HTML, CSS e JavaScript sem arcabouços de interface foi
+deliberada, por três razões: reduz a dependência de terceiros, elimina
+etapa de compilação (a aplicação é publicada copiando arquivos) e
+mantém o código legível como artefato acadêmico. Da mesma forma, a
+comunicação com o banco não usa biblioteca: o Supabase expõe as tabelas
+por uma interface REST, e o navegador as alcança com requisições HTTP
+comuns. Os modelos tridimensionais não foram modelados neste trabalho:
+são modelos prontos, obtidos de repositório público, cuja origem é
+registrada no arquivo de créditos do projeto.
+% [COMPLETAR] autor e licença de cada modelo em assets/CREDITOS.md
+% (a barata já está registrada: "American cockroach", Sketchfab).
+
+\subsection{Arquitetura do sistema}
+\label{sec:arquitetura}
+
+\subsubsection{Fluxo de uso}
+
+O sistema é composto por seis páginas, percorridas na ordem da
+Tabela~\ref{tab:fluxo}. A passagem de uma para a outra é feita por
+endereço, e o que uma página precisa da anterior (o participante, o
+animal, o nível, o modo de uso) é guardado no próprio navegador.
+
+\begin{table}[htbp]
+\centering
+\caption{Páginas do sistema, na ordem do fluxo de uso.}
+\label{tab:fluxo}
+\small
+\begin{tabular}{p{2.8cm}p{10.0cm}}
+\toprule
+\textbf{Página} & \textbf{Função} \\
+\midrule
+Página inicial & apresenta o sistema, os cinco cenários, os cinco níveis,
+o comportamento dos animais, os aparelhos compatíveis e o tratamento
+dos dados; os níveis exibidos são lidos da mesma fonte que a cena usa \\
+Cadastro & quatro passos: termo de consentimento; dados do participante
+(e-mail, sexo, data de nascimento, curso, experiência prévia com
+Realidade Virtual e experiência ruim com algum dos animais); grau de
+medo de 0 a 5 para cada animal; e dez afirmações sobre o animal de
+maior nota (Anexo~A) \\
+Seleção & escolha do animal, do nível inicial e do modo de uso: na tela
+(computador, celular ou óculos com WebXR) ou no VR Box \\
+Preparo do VR Box & teste do controle Bluetooth, calibração do
+\emph{joystick} e ajuste opcional da separação das imagens às lentes \\
+Experiência & a cena tridimensional: o cenário, os animais, o painel de
+interface, a escala de desconforto e os controles de avançar de nível e
+sair \\
+Finalização & questionário final (Apêndice~B) e, em seguida, tela de
+resultados \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Na experiência, o participante pode avançar para o nível seguinte ou
+sair a qualquer momento; ao sair, ou ao concluir o Nível~5, segue para a
+finalização. O sistema não muda de nível sozinho nem ajusta a
+intensidade conforme a reação do participante: oferece diferentes
+níveis de exposição, e a progressão entre eles é decidida por quem usa.
+
+\subsubsection{Organização dos arquivos}
+
+Os arquivos são organizados por papel. As páginas ficam na raiz do
+projeto, de modo que os endereços do site não dependam da organização
+interna; os estilos ficam na pasta \texttt{css}; os scripts, na pasta
+\texttt{js}, divididos em três grupos (Tabela~\ref{tab:arquivos}); os
+modelos e sons, em \texttt{assets}; os roteiros do banco, em
+\texttt{supabase}; e as ferramentas auxiliares, em \texttt{ferramentas}.
+
+\begin{table}[htbp]
+\centering
+\caption{Organização dos scripts, com o número de linhas de cada grupo.}
+\label{tab:arquivos}
+\small
+\begin{tabular}{p{2.6cm}p{8.4cm}r}
+\toprule
+\textbf{Pasta} & \textbf{Conteúdo} & \textbf{Linhas} \\
+\midrule
+\texttt{js/comum} & usado por várias páginas: os dados dos animais e
+níveis (\texttt{dados.js}), os textos dos questionários
+(\texttt{pesquisa.js}), a persistência (\texttt{armazenamento.js}), a
+configuração do banco, a leitura do controle e funções gerais & 1.747 \\
+\texttt{js/paginas} & o comportamento de cada página fora da cena:
+página inicial, cadastro, seleção, preparo do VR Box, finalização e
+regras da tela de resultados & 1.992 \\
+\texttt{js/cena} & a cena tridimensional: montagem e condução da sessão
+(\texttt{experiencia.js}), cenários, comportamento dos animais,
+métricas, sons, painel de interface, modo VR Box, controle por toque,
+animações e portas dos móveis & 6.562 \\
+\midrule
+\multicolumn{2}{l}{Total} & 10.301 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+O arquivo \texttt{dados.js} ocupa posição particular: é a fonte única
+dos parâmetros do estímulo. Os cinco animais, os cinco níveis, as
+distâncias, as quantidades, as escalas e os sons estão declarados ali,
+e nenhum outro arquivo repete esses valores. Alterar a progressão dos
+níveis é alterar uma linha --- o que importa num protótipo de pesquisa,
+em que os parâmetros podem precisar de ajuste entre sessões. Pelo mesmo
+princípio, os textos dos dois questionários estão em
+\texttt{pesquisa.js}, e não espalhados pelas páginas.
+
+\subsubsection{Persistência dos dados}
+
+A gravação segue a estratégia de \emph{primeiro local, depois o
+servidor}: todo registro é gravado no armazenamento do navegador antes
+de qualquer tentativa de envio, e só então é enviado ao banco. Se a rede
+falhar durante uma sessão, a experiência não trava e o dado não se
+perde: permanece numa fila local e é reenviado na próxima oportunidade,
+e pode ainda ser exportado do próprio navegador. O banco é descrito na
+Seção~\ref{sec:banco}.
+
+\subsubsection{Interface dentro da cena}
+
+A interface da experiência é construída como objeto da cena
+tridimensional, e não como camada de HTML sobreposta. A razão é técnica:
+ao entrar em modo de Realidade Virtual, o navegador exibe apenas o
+conteúdo tridimensional, e qualquer elemento em HTML desaparece. O
+painel mostra o nível, a instrução, o tempo e o último desconforto
+relatado, com os botões de avançar, sair, ligar o som e relatar
+desconforto em escala de 0 a 10. Ele acompanha o corpo do participante,
+e não a sua cabeça: desloca-se com ele quando caminha, mas não gira junto
+com o olhar, porque interface fixada ao campo de visão é causa
+reconhecida de desconforto em Realidade Virtual.
+
+O posicionamento precisou ser calculado. A câmera do A-Frame mede os
+seus 80 graus de abertura na vertical, e a abertura horizontal resulta
+da proporção da tela (Tabela~\ref{tab:fov}).
+
+\begin{table}[htbp]
+\centering
+\caption{Campo de visão horizontal conforme o formato da tela.}
+\label{tab:fov}
+\begin{tabular}{lrr}
+\toprule
+\textbf{Tela} & \textbf{Proporção} & \textbf{Abertura horizontal} \\
+\midrule
+Computador (1280 $\times$ 800) & 1,60 & 106$^\circ$ \\
+Celular em pé (390 $\times$ 844) & 0,46 & 42$^\circ$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Com 42 graus de abertura, um painel posicionado a 32 graus à esquerda,
+adequado no computador, fica inteiramente fora da tela de um celular.
+A aplicação adota, por isso, dois arranjos: no computador e nos óculos o
+painel fica à esquerda, com os botões abaixo dele; no celular tudo se
+centraliza e encolhe.
+
+A seleção de alvos exigiu dois apontadores. Em celulares, a seleção se
+dá pelo olhar: a mira fica no centro da tela e aciona o alvo sobre o
+qual permanece por 1,2 segundo. Com o painel centralizado, a mira
+repousava sobre ele e acionava sozinha o botão do centro. A correção foi
+separar os apontadores: a mira enxerga apenas os animais e as portas, e
+um segundo apontador, que parte do dedo ou do cursor, enxerga apenas a
+interface. Dentro dos óculos, onde não há dedo nem cursor, a mira volta
+a enxergar ambos. Um segundo defeito foi corrigido na mesma ocasião: o
+A-Frame não ignora objetos invisíveis ao calcular o alcance do raio de
+seleção, de modo que um painel oculto interceptava cliques destinados
+aos botões atrás dele; a lista de alvos passou a ser atualizada a cada
+abertura ou fechamento de painel.
+
+\subsubsection{Modos de uso e deslocamento}
+
+A Tabela~\ref{tab:controles} resume como o participante olha, caminha e
+seleciona em cada dispositivo.
+
+\begin{table}[htbp]
+\centering
+\caption{Formas de interação conforme o dispositivo.}
+\label{tab:controles}
+\small
+\begin{tabular}{p{2.2cm}p{2.6cm}p{3.5cm}p{3.6cm}}
+\toprule
+\textbf{Dispositivo} & \textbf{Olhar} & \textbf{Caminhar} & \textbf{Selecionar} \\
+\midrule
+Computador & arrastar o cursor & teclas W A S D & clique \\
+Celular & girar o aparelho & controle circular na tela & toque \\
+Óculos (WebXR) & mover a cabeça & deslocamento físico ou \emph{joystick} do controle & raio do controle ou olhar \\
+VR Box & mover a cabeça & \emph{joystick} ou marcha no lugar & mira e botão, ou olhar \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+No celular, girar o aparelho permite olhar em volta, mas não mover-se.
+Foi implementado, para esse caso, um controle circular de toque, cujo
+deslocamento é relativo à direção do olhar e limitado pelas paredes do
+cenário, com folga de 45~cm.
+
+No modo VR Box, o celular é colocado diante das duas lentes de um óculos
+de encaixe. A cena é desenhada duas vezes por quadro, uma para cada
+olho, com a câmera estereoscópica do Three.js e 6,4~cm de separação,
+sem depender de suporte do navegador ao WebXR. A seleção é feita pelo
+círculo de mira, com o botão de um controle Bluetooth ou, na ausência
+dele, pelo olhar mantido sobre o objeto. Como os controles genéricos
+desses óculos variam muito na forma como informam o \emph{joystick} ao
+navegador, há uma etapa de calibração em que a pessoa empurra o
+controle para a frente e para a direita, de modo que controles girados
+ou invertidos passem a andar na direção correta. Sem controle, a
+\emph{marcha no lugar} pode ser usada: o acelerômetro do celular percebe
+o ritmo dos passos, e dois passos seguidos iniciam o deslocamento na
+direção do olhar. O celular conhece a orientação da cabeça, mas não a
+posição do corpo, de modo que caminhar de fato pela sala não pode ser
+acompanhado nesse modo.
+
+Em todos os modos imersivos, a velocidade máxima é de cerca de 1~m/s,
+com aceleração e frenagem graduais de aproximadamente um terço de
+segundo: partidas e paradas instantâneas, que os olhos percebem e o
+ouvido interno não, estão entre as causas de desconforto em Realidade
+Virtual. Fora dos óculos, a velocidade é de 1,4~m/s, próxima da
+caminhada humana. As sessões são registradas com o dispositivo
+utilizado, o que permite separá-las na análise.
+
+\subsection{Cenários virtuais}
+\label{sec:cenarios}
+
+Cada animal é apresentado em um ambiente compatível com aquele em que
+costuma ser visto (Tabela~\ref{tab:estimulos}). Os quatro ambientes foram
+modelados no próprio código, com as primitivas geométricas do A-Frame
+(caixas, cilindros, planos, esferas), e não importados prontos. A
+escolha decorre do peso: os ambientes não acrescentam nenhum arquivo ao
+projeto, o que mantém o carregamento rápido numa sessão em que cada
+participante abre a página do zero.
+
+\begin{table}[htbp]
+\centering
+\caption{Estímulos, fobias associadas e ambientes de apresentação.}
+\label{tab:estimulos}
+\begin{tabular}{llll}
+\toprule
+\textbf{Estímulo} & \textbf{Fobia} & \textbf{Ambiente} & \textbf{Tamanho real} \\
+\midrule
+Cobra  & Ofidiofobia     & Floresta & 1,40 m \\
+Rato   & Musofobia       & Sala     & 0,25 m \\
+Barata & Katsaridafobia  & Cozinha  & 0,05 m \\
+Aranha & Aracnofobia     & Sala     & 0,08 m \\
+Sapo   & Ranidafobia     & Quintal  & 0,10 m \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Floresta (cobra).} Chão de mata com árvores, arbustos,
+troncos caídos, pedras, tufos de grama e cogumelos, sob céu aberto. É o
+único cenário sem pontos de entrada: as cobras estão no chão desde o
+início do nível.
+
+\paragraph{Sala (rato e aranha).} Sala de estar com sofá, mesa de
+centro, estante de televisão, tapete, luminária de chão, quadros,
+cortinas, estante de livros, porta, relógio, mesa lateral, luminária de
+teto e um aparador cuja porta se abre sozinha quando dele sai uma
+aranha. O mesmo ambiente serve aos dois animais, com pontos de entrada
+diferentes para cada um.
+
+\paragraph{Cozinha (barata).} Bancada com cinco portas de armário e pia,
+armários superiores, geladeira, fogão com coifa, micro-ondas, lixeira e
+outros objetos de uso doméstico.
+
+\paragraph{Quintal (sapo).} Gramado cercado por muro, com canteiro,
+tanque, varal e árvores; os sapos chegam do fundo do quintal e de
+dentro do tanque.
+
+A iluminação combina, nos ambientes internos, uma luz ambiente, uma luz
+direcional e uma luz pontual (a de uma luminária ou do teto); nos
+externos, uma luz ambiente e uma direcional, que faz o papel do sol. O
+céu é a cor de fundo da cena, e não uma esfera, e o padrão do piso é
+pintado uma única vez numa textura e repetido, em lugar de ser montado
+com dezenas de peças.
+
+Cada cenário descreve ainda as suas \emph{superfícies} --- piso, paredes,
+teto e, na cozinha, a frente dos armários e a bancada --- como
+retângulos ligados pelas bordas, por onde os animais podem andar
+(Seção~\ref{sec:comportamento}), e os seus \emph{obstáculos}, os móveis
+que ocupam o piso e que os animais contornam.
+
+\subsubsection{Modelos tridimensionais e escala}
+
+Os animais são modelos tridimensionais animados no formato glTF binário
+(Tabela~\ref{tab:modelos}). As animações de ataque e de morte que eles
+trazem não são utilizadas (Seção~\ref{sec:niveis}).
+
+\begin{table}[htbp]
+\centering
+\caption{Modelos empregados e animações utilizadas.}
+\label{tab:modelos}
+\begin{tabular}{lrrll}
+\toprule
+\textbf{Arquivo} & \textbf{Tamanho} & \textbf{Triângulos} & \textbf{Usadas} & \textbf{Descartadas} \\
+\midrule
+cobra.glb  & 3,82 MB & 4.380 & Animation   & --- \\
+aranha.glb & 0,43 MB & 2.712 & Idle, Walk, Jump & Attack, Death \\
+sapo.glb   & 0,56 MB & 4.920 & Idle, Jump  & Attack, Death \\
+rato.glb   & 0,53 MB & 4.004 & Idle, Walk, Jump & Run, Attack, Death \\
+barata.glb & 0,52 MB & 576   & idle, walking & Attack, death, flying \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A reprodução das animações exigiu um componente próprio
+(\texttt{animador}): o A-Frame carrega o modelo e as suas animações, mas
+não as reproduz. O componente faz a ponte com o reprodutor do Three.js e
+localiza o clipe por correspondência parcial de nome --- um modelo pode
+nomear a sua animação de repouso como \texttt{SnakeArmature|Snake\_Idle},
+e procurar por \texttt{Idle} já a encontra.
+
+Modelos de repositórios públicos chegam em unidades arbitrárias e com a
+origem em ponto imprevisível. O sistema mede a caixa envolvente do
+modelo depois do carregamento, calcula o fator que o leva ao tamanho
+declarado e o desloca verticalmente para que a base encoste no piso.
+Como a maior dimensão do modelo nem sempre é aquela a que o tamanho se
+refere --- um modelo de cobra em pose empinada tem a altura como maior
+dimensão ---, cada animal declara a qual dimensão o seu tamanho se
+refere.
+
+Tamanho real e estímulo perceptível, contudo, são grandezas distintas.
+Uma barata de cinco centímetros, observada a três metros, ocupa menos de
+cinco pixels na tela de um celular. A primeira versão do protótipo
+apresentava os animais em tamanho real, e os estímulos pequenos eram
+imperceptíveis. A solução foi declarar, para cada animal, o tamanho real
+e uma escala de apresentação (Tabela~\ref{tab:escalas}); quanto menor o
+animal, maior o fator. A cobra, única de porte comparável ao humano, é
+apresentada em tamanho real.
+
+\begin{table}[htbp]
+\centering
+\caption{Tamanho real, escala de apresentação e tamanho apresentado.}
+\label{tab:escalas}
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Estímulo} & \textbf{Real} & \textbf{Escala} & \textbf{Apresentado} \\
+\midrule
+Cobra  & 1,40 m & 1,0$\times$ & 1,40 m \\
+Rato   & 0,25 m & 1,8$\times$ & 0,45 m \\
+Barata & 0,05 m & 4,5$\times$ & 0,23 m \\
+Aranha & 0,08 m & 3,6$\times$ & 0,29 m \\
+Sapo   & 0,10 m & 3,0$\times$ & 0,30 m \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Níveis de exposição}
+\label{sec:niveis}
+
+A exposição é organizada em cinco níveis, nos quais a intensidade do
+estímulo aumenta progressivamente por quatro dimensões: a distância a
+que os animais chegam, a quantidade de exemplares, o ritmo do movimento
+e a possibilidade de interação (Tabela~\ref{tab:niveis}). Em nenhum
+nível o participante precisa procurar os animais: eles estão no
+ambiente ou surgem de pontos do cenário (Seção~\ref{sec:aparicao}).
+
+\begin{table}[htbp]
+\centering
+\caption{Dimensões que variam a cada nível de exposição.}
+\label{tab:niveis}
+\small
+\begin{tabular}{clccc}
+\toprule
+\textbf{Nível} & \textbf{Denominação} & \textbf{Distância} & \textbf{Ritmo} & \textbf{Interação} \\
+\midrule
+1 & Visualização Distante   & máxima    & calmo (0,6)   & não \\
+2 & Aproximação Moderada    & média     & calmo (0,75)  & não \\
+3 & Movimento do Estímulo   & média     & natural (1,0) & não \\
+4 & Proximidade Elevada     & reduzida  & natural (1,0) & não \\
+5 & Proximidade e Interação & mínima    & natural (1,0) & sim \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{description}
+  \item[Nível 1 --- Visualização Distante.] Um único exemplar, à maior
+  distância, movendo-se em ritmo calmo. O primeiro contato é idêntico
+  para todos os participantes.
+  \item[Nível 2 --- Aproximação Moderada.] Os animais podem chegar mais
+  perto e são mais numerosos; o ritmo continua calmo.
+  \item[Nível 3 --- Movimento do Estímulo.] A mesma distância do nível
+  anterior, mas os animais passam a se mover no ritmo natural da
+  espécie: correm, sobem, pulam.
+  \item[Nível 4 --- Proximidade Elevada.] A distância diminui e a
+  quantidade cresce novamente.
+  \item[Nível 5 --- Proximidade e Interação.] A menor distância, o maior
+  número de exemplares e a possibilidade de tocar um animal
+  (Seção~\ref{sec:toque}).
+\end{description}
+
+Os animais se movem em todos os níveis; o que se gradua é o ritmo desse
+movimento. O ritmo multiplica a velocidade e a frequência das corridas e
+divide a duração das pausas: no ritmo calmo, os animais andam mais
+devagar, correm menos e param por mais tempo. Os níveis 2 e 3
+compartilham a mesma distância por definição, para que entre eles mude
+apenas o ritmo; isolar uma variável por vez é o que permite, na análise,
+atribuir eventual mudança de comportamento ao fator correto.
+
+\subsubsection{Distâncias}
+
+A \emph{distância do nível} é a menor distância, medida no plano do chão,
+a que um animal chega do participante por conta própria: ao escolher
+para onde ir, nenhum animal escolhe um ponto dentro desse raio, e quem
+estiver prestes a entrar nele interrompe o passo e muda de rumo. O
+participante, por sua vez, pode aproximar-se quanto quiser --- e é essa
+aproximação voluntária que as métricas registram. Como os tamanhos
+variam em uma ordem de grandeza, cada animal declara a distância do
+Nível~1 e a do Nível~5, e os intermediários são interpolados por uma
+proporção declarada no nível (Tabela~\ref{tab:distancias}).
+
+\begin{table}[htbp]
+\centering
+\caption{Distância do nível, em metros: a menor distância a que os animais chegam por conta própria.}
+\label{tab:distancias}
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Estímulo} & \textbf{N1} & \textbf{N2} & \textbf{N3} & \textbf{N4} & \textbf{N5} \\
+\midrule
+Cobra  & 5,50 & 3,61 & 3,61 & 2,14 & 1,30 \\
+Rato   & 3,20 & 2,17 & 2,17 & 1,36 & 0,90 \\
+Aranha & 2,60 & 1,81 & 1,81 & 1,20 & 0,85 \\
+Sapo   & 2,60 & 1,81 & 1,81 & 1,20 & 0,85 \\
+Barata & 1,90 & 1,38 & 1,38 & 0,98 & 0,75 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Quantidade}
+
+A quantidade de exemplares cresce de um até quinze, ajustada por um fator
+próprio de cada espécie (Tabela~\ref{tab:quantidades}). A necessidade do
+fator veio da observação: uma cozinha com vinte e quatro baratas é uma
+cena reconhecível; uma mata com quinze cobras de 1,40~m lê-se como
+exagero, e não como intensificação do estímulo. O Nível~1 ignora o fator:
+o primeiro contato é sempre com um único exemplar.
+
+\begin{table}[htbp]
+\centering
+\caption{Número de exemplares apresentados por nível.}
+\label{tab:quantidades}
+\begin{tabular}{lrrrrrr}
+\toprule
+\textbf{Estímulo} & \textbf{Fator} & \textbf{N1} & \textbf{N2} & \textbf{N3} & \textbf{N4} & \textbf{N5} \\
+\midrule
+Barata & 1,6 & 1 & 5 & 10 & 16 & 24 \\
+Rato   & 1,0 & 1 & 3 & 6  & 10 & 15 \\
+Aranha & 1,0 & 1 & 3 & 6  & 10 & 15 \\
+Sapo   & 1,0 & 1 & 3 & 6  & 10 & 15 \\
+Cobra  & 0,5 & 1 & 2 & 3  & 5  & 8  \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Reprodutibilidade}
+
+As posições, os instantes de aparição e os pontos de entrada são
+sorteados, mas o sorteio parte de uma semente derivada do animal e do
+nível, e o embaralhamento é feito pelo algoritmo de Fisher--Yates
+implementado no próprio protótipo, e não pelo ordenamento do navegador,
+cujo resultado varia entre navegadores. O mesmo nível apresenta, assim,
+sempre a mesma sequência; sem isso, dois participantes veriam cenas
+diferentes e a comparação entre eles perderia sentido.
+
+\subsubsection{Exclusão das animações de ataque}
+
+Os modelos trazem animações de ataque e de morte, nomeadas
+\texttt{Attack} e \texttt{Death}, e nenhuma delas é utilizada. Um animal
+que ataca produz susto, e susto é o oposto de exposição gradual e
+controlada: retira do participante o domínio sobre o próprio ritmo. A
+exclusão é decisão de projeto, e não limitação técnica --- as animações
+estão nos arquivos e poderiam ser reproduzidas com uma linha de
+configuração.
+
+\subsection{Movimentação e comportamento dos animais}
+\label{sec:comportamento}
+
+Todos os exemplares se movem, em todos os níveis, segundo o
+comportamento da sua espécie (Tabela~\ref{tab:especies}), modulado pelo
+ritmo do nível. Ratos e baratas deslocam-se pela cena; a cobra permanece
+no chão da floresta, onde rasteja. Na primeira versão do protótipo, os
+exemplares iam e voltavam em linha reta entre dois pontos, o que
+produzia um movimento reconhecivelmente mecânico; a versão atual
+substituiu esse movimento pelo da Tabela~\ref{tab:especies}.
+
+\begin{table}[htbp]
+\centering
+\caption{Comportamento de deslocamento de cada espécie.}
+\label{tab:especies}
+\small
+\begin{tabular}{p{1.6cm}p{11.0cm}}
+\toprule
+\textbf{Espécie} & \textbf{Comportamento} \\
+\midrule
+Barata & arrancadas curtas e rápidas, pausas breves, mudanças bruscas de
+rumo; sobe pela frente dos armários, pela bancada e pelas paredes, e
+anda pelo teto \\
+Aranha & deslocamento lento pelo chão, pelas paredes e pelo teto; desce
+do teto por um fio, permanece suspensa e volta a subir \\
+Rato & caminha, para como quem fareja, muda de direção e corre; entra sob
+um móvel e reaparece por outro \\
+Sapo & ajusta o corpo, agacha, salta e pousa, em intervalos irregulares;
+às vezes emenda dois saltos \\
+Cobra & rasteja devagar pelo chão da mata, serpenteando, com pausas
+longas \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Para que a barata e a aranha percorram as paredes e o teto de fato, e
+não apenas apareçam posicionadas neles, o animal desloca-se nas
+coordenadas da superfície em que está (Seção~\ref{sec:cenarios}) e, ao
+alcançar uma borda ligada a outra, passa para ela, com o corpo girando
+suavemente na quina de modo que o ventre permaneça voltado para a
+superfície. Os animais que andam no chão contornam os móveis.
+
+Até dezesseis exemplares por nível reproduzem a animação do arquivo
+(patas, corpo); os demais se deslocam da mesma forma, com um leve balanço
+de respiração. O limite existe por desempenho: cada modelo animado
+recalcula a posição de cada osso a cada quadro.
+
+\subsubsection{Aparição dos animais}
+\label{sec:aparicao}
+
+Não há mecânica de procura. Parte dos exemplares já está na cena quando
+o nível começa --- sempre fora da distância do nível --- e os demais
+\emph{aparecem} em instantes programados, vindos de um elemento do
+próprio cenário que justifica de onde vêm (Tabela~\ref{tab:aparicao}).
+O objetivo é que o participante perceba a presença dos animais como a
+perceberia num ambiente real.
+
+\begin{table}[htbp]
+\centering
+\caption{De onde e como cada espécie aparece.}
+\label{tab:aparicao}
+\small
+\begin{tabular}{p{1.6cm}p{2.6cm}p{8.2cm}}
+\toprule
+\textbf{Espécie} & \textbf{Já na cena} & \textbf{Como aparece} \\
+\midrule
+Cobra & todas & não aparece: está no chão da mata desde o início \\
+Aranha & nenhuma nos níveis 1--2; 30\% a partir do 3 (nas paredes e no teto) & sai de dentro do aparador, cuja porta se abre sozinha com um rangido (sempre a primeira aparição, inclusive no Nível~1); sai de trás dos quadros, da cortina e da televisão; desce do teto por um fio \\
+Barata & metade & sai de baixo dos armários, de trás da geladeira, do fogão e da lixeira, e sobe pela parede \\
+Rato & metade & sai de baixo do sofá, da mesa e da estante, e de trás da luminária e do vaso \\
+Sapo & um terço & vem pulando do fundo do quintal ou de dentro do tanque, na direção do participante (até a distância do nível) ou atravessando a cena \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+No Nível~1, o único exemplar aparece (exceto a cobra). A primeira
+aparição ocorre 4~s após o início da medição, e as demais se distribuem
+pelos 40~s seguintes. O ponto de entrada é escolhido no instante da
+aparição, entre os que estão fora da distância do nível em relação à
+posição atual do participante. A agenda de aparições conta o tempo de
+cena: com a página em segundo plano, nenhum animal aparece sem que o
+participante esteja diante da cena. Cada aparição é registrada como
+evento, com o lugar de origem e a distância até o participante naquele
+instante.
+
+Todo exemplar --- inclusive os que já estão na cena --- permanece
+invisível até estar de fato no lugar em que começa: o modelo carregado
+e, se for o caso, já posicionado na parede ou no teto. A regra foi
+introduzida depois que os testes mostraram que, por uma fração de
+segundo, a caixa provisória de um exemplar destinado à parede ficava no
+ponto inicial do piso e era registrada como estímulo presente.
+
+\subsubsection{Tocar um animal}
+\label{sec:toque}
+
+No Nível~5, o participante pode tocar um animal: basta estar a menos de
+1~m dele, no plano do chão, e selecioná-lo. A exigência de proximidade
+foi introduzida depois de se constatar que, nos modos de seleção pelo
+olhar (celular e VR Box), manter a mira sobre um animal --- algo que
+acontece naturalmente ao observá-lo --- contava como toque. Uma
+tentativa fora de alcance mostra o aviso ``chegue a menos de 1~metro'' e
+é registrada à parte. Não há mão rastreada: o toque é uma seleção feita
+de perto. Uma versão anterior, em que o participante passava a mão sobre
+a cobra, foi retirada.
+
+\subsection{Sons e elementos de imersão}
+\label{sec:sons}
+
+Cada som é um \emph{acontecimento}: toca uma vez, sai da posição do
+animal que o produziu e o acompanha enquanto dura, de modo que o volume e
+a direção percebidos acompanham o animal. O momento é decidido pelo
+comportamento (Tabela~\ref{tab:sons}). Na primeira versão, cada cena
+tinha um único som em laço contínuo, preso ao exemplar principal, que
+tocava independentemente do que o animal fizesse.
+
+\begin{table}[htbp]
+\centering
+\caption{Sons de cada espécie e quando são produzidos.}
+\label{tab:sons}
+\small
+\begin{tabular}{p{1.6cm}p{11.0cm}}
+\toprule
+\textbf{Espécie} & \textbf{Som e momento} \\
+\midrule
+Rato & guinchos curtos e agudos ao parar (às vezes); unhas no piso ao correr \\
+Barata & o tique-tique fino das patas a cada arrancada \\
+Sapo & coaxar em duas notas ao chegar e ao parar (às vezes); baque leve ao pousar \\
+Cobra & farfalhar de folhas ao começar a rastejar; sibilo quando o participante se aproxima \\
+Aranha & nenhum som próprio, porque aranhas não produzem som audível; ouve-se o rangido da porta do aparador quando ela sai \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Cada som tem um intervalo mínimo entre repetições e poucos emissores
+compartilhados, de modo que um grupo numeroso não produza um ruído
+contínuo. Há ainda um som de ambiente, não posicionado, único som em
+laço. Os sons não são gravações: foram sintetizados por um programa do
+próprio projeto, imitando o som de cada animal.
+
+O áudio começa desligado e depende de ativação explícita, porque os
+navegadores proíbem a reprodução de áudio antes de uma interação do
+usuário com a página. A preferência é preservada entre níveis, e a
+fração do tempo de cada nível com o som ligado é registrada, porque o
+estímulo sonoro faz parte da exposição. Os sons compõem a experiência
+imersiva; não se afirma, neste trabalho, que produzam qualquer efeito
+psicológico específico, o que não foi medido.
+
+Além do som, compõem a imersão os elementos já descritos: o
+acompanhamento do movimento da cabeça, a visão estereoscópica nos
+óculos, a iluminação dos cenários, a escala de apresentação dos
+animais, o movimento por espécie e os cuidados de conforto (velocidade
+limitada, aceleração gradual e interface presa ao corpo, e não ao
+olhar).
+
+\subsection{Coleta e registro dos dados}
+\label{sec:coleta}
+
+Os dados são registrados automaticamente pela aplicação e associados a
+um código de participante (P01, P02, \ldots). Eles se destinam à
+avaliação do protótipo e à análise acadêmica, e \textbf{não servem a
+diagnóstico}. Nenhum valor é sorteado, estimado ou preenchido: quando
+não há dado, a métrica é registrada como ausente, e não como zero.
+
+\subsubsection{Grandezas de origem e período de medição}
+
+Todas as métricas derivam de três grandezas que a cena já possui,
+amostradas dez vezes por segundo: a \textbf{posição da cabeça} do
+participante (a câmera), a \textbf{direção} para a qual ela aponta e a
+\textbf{posição de cada animal visível} naquele instante. Não há sensor
+acoplado ao participante.
+
+A medição de um nível começa quando a cena está carregada e o
+participante está diante dela --- no VR Box, quando ele confirma que já
+colocou os óculos --- e termina quando ele avança de nível, sai ou fecha
+a página. O tempo é contado como \emph{tempo de cena}: enquanto a página
+está em segundo plano ou o celular está apagado, a cena para, e esse
+intervalo não entra em nenhuma métrica. Se a página for para o segundo
+plano e não voltar, fica gravado um resumo parcial, identificado como
+interrompido. Um animal só é considerado presente quando está visível:
+antes de aparecer, ou enquanto está sob um móvel, ele não entra no
+cálculo.
+
+\subsubsection{Definição das métricas}
+\label{sec:variaveis}
+
+Sejam $\mathbf{p}_t$ a posição da cabeça no instante $t$, projetada no
+plano do chão; $V_t$ o conjunto de animais visíveis; e
+$d_t = \min_{a \in V_t} \| \mathbf{p}_t - \mathbf{a}_t \|$ a distância,
+no plano do chão, ao animal visível mais próximo. A distância é tomada no
+plano do chão porque é nele que o participante controla a própria
+posição.
+
+\begin{table}[htbp]
+\centering
+\caption{Métricas registradas em cada nível: o que representam e como são calculadas.}
+\label{tab:variaveis}
+\small
+\begin{tabular}{p{2.9cm}p{6.3cm}p{3.6cm}}
+\toprule
+\textbf{Métrica (unidade)} & \textbf{Cálculo} & \textbf{Interpretação} \\
+\midrule
+Duração (s) & soma dos intervalos de cena do nível & tempo efetivo de permanência \\
+Tempo exposto (s) & soma dos intervalos com ao menos um animal visível & quanto da permanência houve estímulo presente \\
+Distância mínima (m) & $\min_t d_t$ & o quanto a pessoa esteve perto de um animal \\
+Distância média (m) & $\sum_t d_t \Delta t \,/\, \sum_t \Delta t$, só no tempo exposto & a distância mantida, ponderada pelo tempo \\
+Aproximação (m) & soma das componentes de cada passo da pessoa \emph{em direção} ao animal mais próximo & quanto a pessoa foi até os animais \\
+Afastamento (m) & idem, na direção \emph{oposta} & quanto a pessoa se afastou \\
+Recuos (n.º) & episódios de afastamento de ao menos 15~cm (definição abaixo) & frequência de afastamentos \\
+Agitação (°/s) & ângulo total girado pela cabeça $\div$ duração & inquietação do olhar \\
+Tempo olhando (0--1) & fração do tempo exposto com algum animal a menos de 30° da direção do olhar & o quanto a pessoa olhou para os animais \\
+Aparições e aparições vistas (n.º) & animais que surgiram no nível, e quantos deles entraram no cone de 30° & quantos estímulos novos foram notados \\
+Latência de detecção (s) & média, sobre as aparições vistas, do tempo entre surgir e entrar no cone de 30° & rapidez em notar um estímulo novo \\
+Deslocamento (m) & comprimento do caminho percorrido & exploração do ambiente \\
+Interação & ocorrência e número de toques (Nível~5) & aproximação máxima, por escolha \\
+Desconforto (0--10) & último e maior autorrelato do nível, e número de relatos & percepção declarada durante a exposição \\
+Som ligado (0--1) & fração da duração com o som ativado & condição do estímulo sonoro \\
+Proximidade relativa & distância média $\div$ distância do nível & comparação entre níveis \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Aproximação, afastamento e recuos.} Como os animais se movem,
+a simples variação de $d_t$ mistura dois fenômenos: o animal que veio e a
+pessoa que foi. Para medir apenas o comportamento da pessoa, cada passo
+$\Delta\mathbf{p} = \mathbf{p}_{t} - \mathbf{p}_{t-1}$ é projetado sobre
+a direção $\hat{\mathbf{u}}$ que vai do animal mais próximo (no início
+do passo) até ela:
+\[
+r_t = \Delta\mathbf{p} \cdot \hat{\mathbf{u}} .
+\]
+Valores positivos de $r_t$ somam-se ao afastamento, e negativos, à
+aproximação. Um animal que se move não altera nenhum dos dois. A soma
+acumulada $R = \sum r_t$ é uma ``distância da pessoa'' que ignora o
+movimento dos animais; um \emph{recuo} é contado quando $R$ cresce ao
+menos 15~cm a partir do menor valor já alcançado, e só pode ser contado
+de novo depois de $R$ diminuir pelo menos a mesma quantia. Assim, quem
+anda 60~cm para trás de uma vez recuou uma vez, e não quatro. Passos
+menores que 5~mm entre amostras (tremor da cabeça) são desconsiderados.
+
+\paragraph{Agitação.} O ângulo girado entre duas amostras é calculado
+pela orientação completa da cabeça (quatérnio $q$):
+$\theta = 2 \arccos | q_t \cdot q_{t-1} |$. Calculá-lo pelos ângulos de
+Euler produziria saltos espúrios de 360° sempre que a pessoa se virasse
+de costas. Quando, no VR Box, o participante recentraliza a cena, a
+amostra seguinte não é comparada com a anterior.
+
+\paragraph{Latência de detecção.} Cada vez que um animal surge, a
+aplicação anota o instante e passa a verificar, a cada amostra, se ele
+está dentro do cone de 30° do olhar. A primeira vez em que está fecha a
+contagem. Animais que surgem e não chegam a ser olhados até o fim do
+nível são contados nas aparições, mas não nas aparições vistas, em vez
+de distorcer a média.
+
+\paragraph{Proximidade relativa.} Como os animais nunca chegam, por conta
+própria, mais perto do que a distância do nível, a razão entre a
+distância média e essa distância normaliza os níveis: valores próximos
+de 1, ou maiores, indicam que a pessoa permaneceu onde os animais a
+deixavam; valores menores que 1 indicam que ela foi até eles.
+
+\paragraph{Interação.} O modo de seleção usado em cada toque (botão,
+olhar ou clique) é registrado com ele, e as tentativas fora de alcance
+são registradas à parte.
+
+\paragraph{Por que estas métricas.} Cada uma corresponde a um aspecto do
+comportamento diante do estímulo que a literatura revisada apontou como
+relevante (Seção~\ref{sec:rv-fobias}): aproximar-se ou afastar-se,
+permanecer diante dele, olhar para ele ou evitá-lo, inquietar-se, notá-lo ao surgir e
+declarar desconforto. Nenhuma é interpretada isoladamente como
+indicador de medo; elas são apresentadas lado a lado com o que o
+participante declarou.
+
+\subsubsection{Eventos registrados}
+
+Além do resumo de cada nível, a aplicação grava, com o instante em
+milissegundos desde a abertura do nível, os eventos que o compõem: o
+início da medição, cada aparição de animal (com o lugar de onde veio e
+a distância até o participante naquele momento), cada animal olhado
+pela primeira vez (com a latência), cada relato de desconforto, cada
+toque ou tentativa de toque fora de alcance, as pausas e retomadas e a
+ativação do som. Os eventos permitem reconstruir a sequência do nível e
+conferir qualquer métrica a partir dos dados brutos.
+
+\subsubsection{Banco de dados}
+\label{sec:banco}
+
+Os registros são armazenados em banco relacional PostgreSQL, hospedado
+no Supabase, organizado em sete tabelas ligadas pelo identificador do
+participante e da sessão (Tabela~\ref{tab:banco}).
+
+\begin{table}[htbp]
+\centering
+\caption{Tabelas do banco de dados e sua finalidade.}
+\label{tab:banco}
+\small
+\begin{tabular}{p{3.2cm}p{9.6cm}}
+\toprule
+\textbf{Tabela} & \textbf{Finalidade} \\
+\midrule
+\texttt{participantes} & cadastro: código gerado automaticamente (P01,
+P02, \ldots), e-mail, sexo, data de nascimento, curso, experiência
+prévia com Realidade Virtual e momento do consentimento \\
+\texttt{respostas\_perfil} & o grau de medo declarado para cada um dos
+cinco animais \\
+\texttt{rastreio} & o questionário de rastreio: o animal-alvo, se foi
+escolhido por empate, a experiência ruim relatada, as respostas item a
+item e as somas por dimensão \\
+\texttt{sessoes} & cada nível percorrido: animal, nível, dispositivo,
+navegador, início, fim e se foi concluído \\
+\texttt{eventos} & os acontecimentos de cada sessão, com o instante e
+os dados de cada um \\
+\texttt{metricas} & o resumo de cada sessão, com as métricas da
+Tabela~\ref{tab:variaveis} e a forma de encerramento \\
+\texttt{respostas\_finais} & as respostas ao questionário final \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+O acesso a partir da aplicação é restrito por políticas de segurança
+em nível de linha: o navegador pode apenas \emph{inserir} registros, e
+não lê, altera nem apaga dados de ninguém. A leitura para análise é
+feita pela pesquisadora, por acesso administrativo, por meio de visões
+que substituem os identificadores internos pelo código do participante
+e omitem o e-mail. A separação entre o dado identificável e o dado de
+análise cumpre o que o termo de consentimento promete e permite que a
+análise seja refeita sem acesso a informação pessoal. Nenhuma chave de
+acesso ou credencial é reproduzida neste texto.
+
+A estrutura do banco foi criada no projeto do Supabase pelos roteiros
+versionados na pasta \texttt{supabase} e conferida por consultas ao
+próprio banco (as colunas das métricas, a tabela de rastreio e as seis
+visões de análise). O envio a partir da aplicação foi verificado em
+testes automatizados que interceptam as requisições, sem gravar no banco
+real. A sua utilização com
+participantes reais --- e, portanto, a validação da coleta em condições
+de uso --- faz parte da etapa de testes (Seção~\ref{sec:avaliacao}).
+
+\subsubsection{Tela de resultados}
+
+Depois do questionário final, a aplicação apresenta ao participante o
+seu perfil declarado (o medo por animal e as somas do questionário de
+rastreio) ao lado das métricas de cada nível percorrido, e um conjunto de
+frases geradas por regras fixas e explícitas. A tela não emite juízo
+clínico: descreve se o comportamento observado aponta no mesmo sentido
+do medo declarado. O medo declarado ao animal (0 a 5) é agrupado apenas
+para a escolha das palavras: 0--1 pouco, 2--3 moderado, 4--5 alto. São
+considerados \emph{sinais de aproximação}: aproximação maior que o
+afastamento, quando a pessoa se deslocou ao menos 30~cm; e distância
+mínima inferior à distância do nível. São considerados \emph{sinais de
+afastamento}: afastamento maior que a aproximação, nas mesmas
+condições; dois ou mais recuos em um nível; e saída antes de concluir o
+Nível~5. Cada frase informa os números que a originaram. Os números
+vêm de uma cópia local exata do que foi enviado ao banco, e a tela é
+mostrada apenas depois do questionário final, para não influenciar as
+respostas, com o aviso de que não constitui diagnóstico.
+
+\subsection{Avaliação do protótipo}
+\label{sec:avaliacao}
+
+A avaliação tem duas partes: a verificação técnica, já realizada, e a
+avaliação com participantes, que constitui a etapa de testes.
+
+\subsubsection{Verificação técnica}
+\label{sec:verificacao}
+
+O protótipo conta com ferramenta própria de verificação automatizada,
+executada no navegador, que percorre as vinte e cinco combinações de
+animal e nível e confere, em cada uma: o carregamento do modelo, a escala
+aplicada, o apoio no piso, o enquadramento no campo de visão, o
+carregamento do áudio, a taxa de quadros sustentada e a ausência de
+erros de execução. Foi ela que detectou, por exemplo, um erro de escala
+introduzido pela troca do modelo de cobra, que produzia estímulos de 13
+a 16 metros de comprimento.
+
+Uma revisão do medidor encontrou cinco defeitos que comprometeriam os
+dados, todos corrigidos antes da coleta: (1) a agitação era calculada
+pelos ângulos de Euler, que produziam giros fictícios de cerca de
+3.600°/s a cada volta; (2) nos modos de seleção pelo olhar, olhar um
+animal contava como toque; (3) ir para o segundo plano encerrava o nível
+como desistência e parava a medição; (4) a duração incluía o tempo com a
+página em segundo plano; e (5) a distância e os recuos eram medidos
+apenas em relação ao exemplar principal, e um recuo era contado sempre
+que a distância aumentava --- inclusive quando era o animal que se
+afastava.
+
+As correções foram conferidas com uma cena de teste em que a câmera é
+deslocada por quantidades conhecidas: aproximar 1~m, recuar 0,5~m e
+andar 0,4~m de lado resultam em aproximação de 1,00~m, afastamento de
+0,53~m (o passo lateral afasta ligeiramente), um recuo e deslocamento
+de 1,90~m; um animal que se move sozinho não altera nenhum desses
+valores; girar 90° soma 90°, e girar mais 120° atravessando 180° soma
+120°, sem salto; um animal que surge e é olhado 1~s depois registra
+latência de cerca de 1~s.
+
+Os defeitos de seleção descritos na Seção~\ref{sec:arquitetura} só se
+manifestaram quando os testes passaram a empregar cliques e toques
+reais; disparar o evento diretamente sobre o elemento contorna o
+cálculo do raio e teria aprovado os dois casos. Fica a observação de
+método: em interface tridimensional, teste por evento sintético produz
+falso positivo.
+
+\paragraph{Desempenho.} A Tabela~\ref{tab:desempenho} compara a taxa de
+quadros antes e depois de um conjunto de otimizações
+(Tabela~\ref{tab:otimizacoes}), medida em 12 de novembro de 2026, na
+mesma máquina, em renderização por software, sem placa de vídeo ---
+condição deliberadamente desfavorável. Em aparelho com placa de vídeo o
+desempenho tende a ser maior.
+
+\begin{table}[htbp]
+\centering
+\caption{Quadros por segundo antes e depois das otimizações, com o
+número de exemplares entre parênteses (versão de 12 nov. 2026).}
+\label{tab:desempenho}
+\begin{tabular}{llrrrrr}
+\toprule
+\textbf{Estímulo} & & \textbf{N1} & \textbf{N2} & \textbf{N3} & \textbf{N4} & \textbf{N5} \\
+\midrule
+Cobra  & antes  & 16 (1) & 11 (3) & 8 (6)  & 6 (10)  & 4 (15) \\
+       & depois & 21 (1) & 20 (2) & 19 (3) & 18 (5)  & 16 (8) \\
+\addlinespace
+Rato   & antes  & 43 (1) & 35 (3) & 26 (6) & 20 (10) & 15 (15) \\
+       & depois & 46 (1) & 40 (3) & 31 (6) & 30 (10) & 21 (15) \\
+\addlinespace
+Barata & antes  & 37 (1) & 35 (3) & 34 (6)  & 32 (10) & 29 (15) \\
+       & depois & 37 (1) & 36 (5) & 34 (10) & 32 (16) & 29 (24) \\
+\addlinespace
+Aranha & antes  & 44 (1) & 37 (3) & 29 (6) & 24 (10) & 19 (15) \\
+       & depois & 47 (1) & 41 (3) & 35 (6) & 32 (10) & 25 (15) \\
+\addlinespace
+Sapo   & antes  & 26 (1) & 22 (3) & 18 (6) & 14 (10) & 11 (15) \\
+       & depois & 26 (1) & 24 (3) & 21 (6) & 19 (10) & 14 (15) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A média das vinte e cinco combinações passou de 24 para 29 quadros por
+segundo, sem falha em nenhuma das duas medições. A cozinha passou de 15
+para 24 exemplares sem perder desempenho, e a floresta passou de 4 para
+16 quadros por segundo no Nível~5, pela redução das texturas do modelo de
+cobra e da quantidade de exemplares. Na versão medida, no máximo oito
+exemplares reproduziam a animação do arquivo; na versão atual, com o
+novo comportamento dos animais, o limite passou a dezesseis. A medição
+deve, por isso, ser repetida na versão final, com a mesma ferramenta e
+nos aparelhos efetivamente usados nas sessões.
+% [COMPLETAR] rodar ferramentas/teste-sistema.html na versão final e
+% em cada aparelho das sessões, e atualizar a Tabela.
+
+\begin{table}[htbp]
+\centering
+\caption{Otimizações aplicadas e respectivo efeito.}
+\label{tab:otimizacoes}
+\small
+\begin{tabular}{p{4.2cm}p{8.4cm}}
+\toprule
+\textbf{Otimização} & \textbf{Efeito} \\
+\midrule
+Piso pintado em textura &
+o padrão do piso, antes composto por 90 peças, é pintado uma vez e
+repetido: um desenho em lugar de noventa \\
+Céu como cor de fundo &
+substituição da esfera de céu pela cor de fundo da cena \\
+Limite de exemplares animados &
+só parte dos exemplares reproduz a animação do arquivo; cada um
+recalcula a posição de cada osso a cada quadro \\
+Redução de texturas &
+cobra: cinco texturas de 1024 para 512 pixels, de 6,13~MB para 3,82~MB \\
+Painel em textura única &
+a interface inteira é desenhada numa só textura: um objeto por quadro,
+em lugar de nove \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Avaliação com participantes}
+
+% [COMPLETAR após a coleta] número de participantes, datas, local e
+% aparelhos usados. Nada aqui deve ser preenchido antes da coleta.
+A avaliação com participantes está prevista com estudantes dos cursos de
+Ciência da Computação e de Psicologia da Faculdade Nova Roma, com
+participação voluntária e mediante concordância com o Termo de
+Consentimento Livre e Esclarecido (Apêndice~A). A escolha de dois cursos
+é intencional: estudantes de Computação tendem a avaliar a aplicação
+pelo funcionamento; estudantes de Psicologia, pela adequação do
+procedimento. O número de participantes será informado após a coleta.
+
+Cada sessão segue o mesmo roteiro:
+
+\begin{enumerate}
+  \item apresentação do estudo e leitura do termo de consentimento;
+  \item cadastro na plataforma;
+  \item questionário de rastreio (Anexo~A), respondido na própria
+  plataforma, em duas partes: primeiro, o participante declara, em
+  escala de 0 a 5, o desconforto, medo ou repulsa que cada animal lhe
+  provoca; em seguida, pensando no animal a que deu a maior nota,
+  responde a dez afirmações, em escala de 0 (nunca) a 4 (sempre),
+  agrupadas em atenção e bloqueio cognitivo (três), autorregulação
+  emocional e fisiológica (três) e comportamento de esquiva e adaptação
+  ao ambiente (quatro); em caso de empate na maior nota, o próprio
+  participante escolhe o animal, e o empate fica registrado;
+  \item escolha do animal e execução da experiência, percorrendo os
+  níveis em ordem crescente, com liberdade para interromper a qualquer
+  momento;
+  \item questionário final de percepção (Apêndice~B);
+  \item tela de resultados.
+\end{enumerate}
+
+A ordem entre os itens 3 e 4 importa: o grau de medo é declarado
+\emph{antes} de qualquer contato com o ambiente virtual, de modo que a
+declaração não seja influenciada pela experiência e possa, depois, ser
+confrontada com o comportamento registrado. O questionário de rastreio
+não é instrumento clínico validado e não produz diagnóstico: suas somas
+por dimensão (0 a 12, 0 a 12 e 0 a 16; total de 0 a 40) servem para
+descrever a amostra e situar o comportamento observado.
+% [CONFIRMAR COM O ORIENTADOR] a autoria do questionário de rastreio
+% (Anexo A) e se ele foi adaptado de algum instrumento publicado.
+
+O questionário final (Apêndice~B) é a principal fonte da avaliação. Os
+seus sete itens em escala de 0 a 10 cobrem a sensação de presença, o
+realismo do animal, a facilidade de aprender a usar o sistema, a
+facilidade de se deslocar no ambiente, a clareza das instruções, o
+desconforto físico e a sensação de controle sobre o próprio ritmo; as
+duas perguntas abertas tratam da intenção de interromper a experiência
+e do que o participante mudaria no sistema. Usabilidade e facilidade de
+navegação são avaliadas pelos itens 3, 4 e 5; imersão e presença, pelos
+itens 1 e 2; a percepção da experiência, pelos itens 6 e 7 e pelas
+perguntas abertas. O questionário não contém item específico sobre o
+potencial percebido da ferramenta como apoio à exposição gradual; essa
+percepção é observada nas respostas abertas.
+
+Os dados serão analisados de forma descritiva --- frequências, médias e
+dispersão --- por nível, por animal e por perfil declarado, a partir das
+visões de análise do banco.
+
+\paragraph{Delimitação ética.} O sistema \textbf{não constitui tratamento
+psicológico ou médico, não realiza diagnóstico e não substitui
+acompanhamento profissional}. A avaliação restringe-se a usabilidade,
+imersão, interação e percepção, e não mede desfecho clínico de qualquer
+natureza. Em consequência, não há critério de inclusão baseado em
+diagnóstico de fobia, não se aplica instrumento clínico validado e o
+grau de medo registrado é autorrelato, tratado como dado de percepção.
+% [CONFERIR COM O ORIENTADOR] se a instituição exige submissão ao
+% Comitê de Ética em Pesquisa (CEP) e se há modelo próprio de TCLE.
+
+\subsubsection{Limitações conhecidas}
+
+Registram-se as limitações do protótipo já conhecidas:
+
+\begin{itemize}
+  \item os animais pequenos são apresentados em escala maior que a real;
+  o fator está documentado, mas a apresentação não é fisicamente fiel;
+  \item os sons foram sintetizados, e não gravados;
+  \item tocar um animal é uma seleção feita a menos de 1~m, sem mão
+  rastreada;
+  \item não há medida fisiológica: a captação de frequência cardíaca foi
+  investigada e descartada, por exigir sensor que os relógios de uso
+  comum não expõem e por acrescentar ao estudo uma natureza clínica que
+  o seu escopo não comporta;
+  \item os números de desempenho referem-se a uma versão anterior e a
+  renderização por software;
+  \item nenhum dos dois questionários é instrumento validado: as
+  perguntas do questionário final foram redigidas para este trabalho, e
+  ele não tem item específico sobre o potencial percebido da
+  ferramenta;
+  \item a avaliação prevista é de sessão única, com amostra por
+  conveniência e sem grupo de controle.
+\end{itemize}
