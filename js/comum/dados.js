@@ -238,7 +238,7 @@ const ANIMAIS = [
 const NIVEIS = [
   {
     numero: 1,
-    nome: 'Visualização distante',
+    nome: 'Visualização Distante',
     descricao: 'Um animal aparece ao longe e se move com calma. Você apenas observa.',
     instrucao: 'Um animal vai aparecer ao longe. Observe no seu tempo. '
              + 'Você pode sair a qualquer momento.',
@@ -249,7 +249,7 @@ const NIVEIS = [
   },
   {
     numero: 2,
-    nome: 'Aproximação moderada',
+    nome: 'Aproximação Moderada',
     descricao: 'Os animais chegam mais perto, ainda a uma distância confortável, e se movem com calma.',
     instrucao: 'Os animais vão chegar um pouco mais perto. Respire com calma e '
              + 'avance apenas quando se sentir pronta.',
@@ -260,7 +260,7 @@ const NIVEIS = [
   },
   {
     numero: 3,
-    nome: 'Movimento ativo',
+    nome: 'Movimento do Estímulo',
     descricao: 'Na mesma distância do nível anterior, os animais passam a se mover no ritmo natural: correm, sobem, pulam.',
     instrucao: 'Os animais passam a se mover mais, na mesma distância. '
              + 'Continue observando no seu ritmo.',
@@ -271,7 +271,7 @@ const NIVEIS = [
   },
   {
     numero: 4,
-    nome: 'Proximidade elevada',
+    nome: 'Proximidade Elevada',
     descricao: 'Os animais chegam perto de você, mantendo o movimento.',
     instrucao: 'Os animais vão chegar perto. Permaneça o tempo que precisar '
              + 'antes de seguir.',
@@ -282,7 +282,7 @@ const NIVEIS = [
   },
   {
     numero: 5,
-    nome: 'Interação direta',
+    nome: 'Proximidade e Interação',
     descricao: 'Os animais chegam ao seu alcance, e você pode se aproximar e tocar um deles.',
     instrucao: 'Você pode se aproximar e tocar um animal (chegue a menos de '
              + '1 metro e selecione-o). Avance somente se estiver confortável.',
