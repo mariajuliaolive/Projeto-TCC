@@ -63,7 +63,8 @@ armazenamento.js   grava no navegador e envia ao Supabase (fila)
 joystick.js        le e calibra qualquer controle Bluetooth
 
 DE CADA PAGINA     cadastro.*, selecao.*, final.*, vrbox.css, vrbox-entrada.js,
-                   inicio.css, experiencia.css, experiencia.js
+                   inicio.css, inicio.js (os niveis da pagina inicial, lidos
+                   de dados.js), experiencia.css, experiencia.js
 
 COMPONENTES DA CENA 3D
 cenarios.js        os quatro ambientes, superficies, obstaculos e esconderijos

@@ -44,6 +44,8 @@
       <nav class="menu" id="menu" aria-label="Navegação principal">
         <a href="#inicio">Início</a>
         <a href="#sobre">Sobre o projeto</a>
+        <a href="#niveis">Níveis</a>
+        <a href="#como-funciona">Como funciona</a>
         <a href="cadastro.html" class="menu__destaque">Participar</a>
       </nav>
 
@@ -65,10 +67,11 @@
           </h1>
 
           <p class="hero__descricao">
-            Um sistema web que permite explorar ambientes virtuais com estímulos
-            específicos de forma progressiva, em cinco níveis de aproximação.
-            Funciona direto no navegador, no computador, no celular e em óculos
-            de Realidade Virtual compatíveis.
+            Um sistema web que permite explorar ambientes virtuais com animais
+            associados a fobias específicas, de forma progressiva, em cinco
+            níveis de aproximação. Funciona direto no navegador: no computador,
+            no celular, no celular encaixado num óculos VR Box e em óculos de
+            Realidade Virtual compatíveis.
           </p>
 
           <div class="hero__botoes">
@@ -132,8 +135,8 @@
           <li class="recurso revelar">
             <h3 class="recurso__titulo">Multiplataforma</h3>
             <p class="recurso__texto">
-              Computador, celular e óculos de Realidade Virtual compatíveis com
-              WebXR.
+              Computador, celular, VR Box (com ou sem controle Bluetooth) e
+              óculos de Realidade Virtual compatíveis com WebXR.
             </p>
           </li>
           <li class="recurso revelar">
@@ -155,35 +158,117 @@
         <p class="secao__rotulo revelar">Estímulos</p>
         <h2 class="secao__titulo revelar">Cenários disponíveis</h2>
         <p class="secao__texto revelar">
-          Cinco ambientes, cada um com um animal associado a uma fobia
-          específica. Em breve será possível escolher o estímulo e o nível.
+          Cinco animais, cada um no ambiente em que seria encontrado de
+          verdade. Você escolhe qual deles quer enfrentar e em que nível
+          começar.
         </p>
 
-        <ul class="cards">
+        <ul class="cards cards--cenarios">
           <li class="card revelar">
             <span class="card__icone">🐍</span>
             <h3 class="card__titulo">Cobra</h3>
-            <p class="card__texto">Ofidiofobia</p>
+            <p class="card__texto">Ofidiofobia &middot; floresta</p>
+            <p class="card__detalhe">Está no chão da mata desde o início e
+              rasteja devagar. Sibila se você chega perto.</p>
           </li>
           <li class="card revelar">
             <span class="card__icone">🐀</span>
             <h3 class="card__titulo">Rato</h3>
-            <p class="card__texto">Musofobia</p>
+            <p class="card__texto">Musofobia &middot; sala</p>
+            <p class="card__detalhe">Sai de baixo do sofá e da estante, anda,
+              para, corre e se esconde de novo.</p>
           </li>
           <li class="card revelar">
             <span class="card__icone">🪳</span>
             <h3 class="card__titulo">Barata</h3>
-            <p class="card__texto">Katsaridafobia</p>
+            <p class="card__texto">Katsaridafobia &middot; cozinha</p>
+            <p class="card__detalhe">Sai de trás da geladeira e de baixo dos
+              armários, sobe pelas paredes e anda pelo teto.</p>
           </li>
           <li class="card revelar">
             <span class="card__icone">🕷️</span>
             <h3 class="card__titulo">Aranha</h3>
-            <p class="card__texto">Aracnofobia</p>
+            <p class="card__texto">Aracnofobia &middot; sala</p>
+            <p class="card__detalhe">Sai de dentro do armário, de trás dos
+              quadros, ou desce do teto por um fio.</p>
           </li>
           <li class="card revelar">
             <span class="card__icone">🐸</span>
             <h3 class="card__titulo">Sapo</h3>
-            <p class="card__texto">Ranidafobia</p>
+            <p class="card__texto">Ranidafobia &middot; quintal</p>
+            <p class="card__detalhe">Vem pulando do fundo do quintal ou do
+              tanque, e coaxa.</p>
+          </li>
+        </ul>
+
+      </div>
+    </section>
+
+    <!-- ============ NÍVEIS ============
+         Montados por inicio.js a partir de dados.js, a mesma fonte
+         que a experiência usa: o que a página diz de cada nível é
+         sempre o que o nível faz. -->
+    <section class="secao" id="niveis">
+      <div class="container">
+
+        <p class="secao__rotulo revelar">Progressão</p>
+        <h2 class="secao__titulo revelar">Os cinco níveis</h2>
+        <p class="secao__texto revelar">
+          A cada nível, os animais chegam mais perto, são em maior número e se
+          movem com mais intensidade. A <strong>distância do nível</strong> é o
+          mais perto que os animais chegam de você por conta própria: se você
+          quiser ir até eles, pode. Você avança quando se sentir pronta ou
+          pronto, e pode sair a qualquer momento.
+        </p>
+
+        <ol class="niveis" id="listaNiveis"></ol>
+
+        <noscript>
+          <p class="secao__texto">Ative o JavaScript para ver os níveis.</p>
+        </noscript>
+
+      </div>
+    </section>
+
+    <!-- ============ COMPORTAMENTO ============ -->
+    <section class="secao secao--alternada" id="comportamento">
+      <div class="container">
+
+        <p class="secao__rotulo revelar">Dentro do ambiente</p>
+        <h2 class="secao__titulo revelar">Como os animais se comportam</h2>
+        <p class="secao__texto revelar">
+          A ideia é que você perceba a presença dos animais como perceberia num
+          lugar de verdade, e não que tenha de procurá-los.
+        </p>
+
+        <ul class="recursos">
+          <li class="recurso revelar">
+            <h3 class="recurso__titulo">Aparecem de algum lugar</h3>
+            <p class="recurso__texto">
+              Alguns já estão no ambiente; outros surgem durante o nível, vindos
+              de um móvel, de uma parede ou do teto.
+            </p>
+          </li>
+          <li class="recurso revelar">
+            <h3 class="recurso__titulo">Movem-se como o animal real</h3>
+            <p class="recurso__texto">
+              A barata corre e sobe pelas paredes, o sapo pula, a cobra
+              rasteja, o rato para e fareja.
+            </p>
+          </li>
+          <li class="recurso revelar">
+            <h3 class="recurso__titulo">Respeitam a sua distância</h3>
+            <p class="recurso__texto">
+              Nenhum animal chega mais perto do que o nível permite. Quem decide
+              ir além é você.
+            </p>
+          </li>
+          <li class="recurso revelar">
+            <h3 class="recurso__titulo">Sons de cada animal</h3>
+            <p class="recurso__texto">
+              O guincho do rato, o coaxar do sapo, o sibilo da cobra, vindos de
+              onde o animal está. O som é opcional.
+            </p>
           </li>
         </ul>
 
@@ -195,32 +280,147 @@
       <div class="container">
 
         <p class="secao__rotulo revelar">Como funciona</p>
-        <h2 class="secao__titulo revelar">Três passos</h2>
+        <h2 class="secao__titulo revelar">Do cadastro ao resultado</h2>
 
         <ol class="passos">
           <li class="passo revelar">
             <span class="passo__numero">1</span>
-            <h3 class="passo__titulo">Escolha um estímulo</h3>
+            <h3 class="passo__titulo">Conheça a pesquisa</h3>
             <p class="passo__texto">
-              Selecione qual dos cinco cenários deseja explorar.
+              Antes de tudo, você lê o que é o estudo, os riscos e como seus
+              dados são tratados, e decide se quer participar.
             </p>
           </li>
           <li class="passo revelar">
             <span class="passo__numero">2</span>
-            <h3 class="passo__titulo">Escolha o nível</h3>
+            <h3 class="passo__titulo">Cadastro e questionário</h3>
             <p class="passo__texto">
-              Do nível 1, com o estímulo distante, até o nível 5, com interação
-              direta.
+              Alguns dados básicos e um questionário curto sobre o quanto cada
+              animal incomoda você. Cerca de 5 minutos.
             </p>
           </li>
           <li class="passo revelar">
             <span class="passo__numero">3</span>
+            <h3 class="passo__titulo">Escolha animal, nível e modo</h3>
+            <p class="passo__texto">
+              Qual animal, em que nível começar, e se vai usar a tela ou o
+              VR Box.
+            </p>
+          </li>
+          <li class="passo revelar">
+            <span class="passo__numero">4</span>
             <h3 class="passo__titulo">Entre no ambiente</h3>
             <p class="passo__texto">
-              A cena abre no navegador. É possível sair a qualquer momento.
+              Fique o tempo que quiser em cada nível. Avance quando estiver
+              pronta ou pronto, ou saia a qualquer momento.
+            </p>
+          </li>
+          <li class="passo revelar">
+            <span class="passo__numero">5</span>
+            <h3 class="passo__titulo">Questionário final e resultados</h3>
+            <p class="passo__texto">
+              Algumas perguntas sobre como foi, e então você vê o que declarou
+              ao lado do que fez em cada nível.
             </p>
           </li>
         </ol>
+
+      </div>
+    </section>
+
+    <!-- ============ DISPOSITIVOS ============ -->
+    <section class="secao secao--alternada" id="dispositivos">
+      <div class="container">
+
+        <p class="secao__rotulo revelar">Onde usar</p>
+        <h2 class="secao__titulo revelar">Em qualquer aparelho</h2>
+
+        <ul class="recursos">
+          <li class="recurso revelar">
+            <h3 class="recurso__titulo">Computador</h3>
+            <p class="recurso__texto">
+              Arraste o mouse para olhar, ande com W A S D e clique para
+              selecionar.
+            </p>
+          </li>
+          <li class="recurso revelar">
+            <h3 class="recurso__titulo">Celular</h3>
+            <p class="recurso__texto">
+              Gire o aparelho para olhar e ande pelo círculo no canto da tela.
+            </p>
+          </li>
+          <li class="recurso revelar">
+            <h3 class="recurso__titulo">VR Box</h3>
+            <p class="recurso__texto">
+              O celular dentro do óculos. Ande com o joystick de um controle
+              Bluetooth ou marchando no lugar; selecione com um botão ou
+              segurando o olhar.
+            </p>
+          </li>
+          <li class="recurso revelar">
+            <h3 class="recurso__titulo">Óculos de Realidade Virtual</h3>
+            <p class="recurso__texto">
+              Óculos compatíveis com WebXR, com os controles de mão para andar
+              e selecionar.
+            </p>
+          </li>
+        </ul>
+
+      </div>
+    </section>
+
+    <!-- ============ DADOS ============ -->
+    <section class="secao" id="dados">
+      <div class="container">
+
+        <p class="secao__rotulo revelar">Pesquisa</p>
+        <h2 class="secao__titulo revelar">O que é medido, e como seus dados são tratados</h2>
+        <p class="secao__texto revelar">
+          Enquanto você está no ambiente, o sistema registra automaticamente o
+          que acontece, a partir da posição e da direção da sua cabeça e da
+          posição dos animais. Nenhum sensor é preso ao corpo.
+        </p>
+
+        <ul class="recursos">
+          <li class="recurso revelar">
+            <h3 class="recurso__titulo">Aproximação e afastamento</h3>
+            <p class="recurso__texto">
+              O quanto você foi até os animais ou se afastou deles, e o mais
+              perto que chegou.
+            </p>
+          </li>
+          <li class="recurso revelar">
+            <h3 class="recurso__titulo">Atenção</h3>
+            <p class="recurso__texto">
+              Quanto tempo olhou para os animais, e quanto demorou para notar
+              um que acabou de surgir.
+            </p>
+          </li>
+          <li class="recurso revelar">
+            <h3 class="recurso__titulo">Movimento da cabeça</h3>
+            <p class="recurso__texto">
+              O quanto você virou a cabeça, por segundo, durante o nível.
+            </p>
+          </li>
+          <li class="recurso revelar">
+            <h3 class="recurso__titulo">O que você relata</h3>
+            <p class="recurso__texto">
+              O desconforto que você informa, de 0 a 10, a qualquer momento
+              do nível.
+            </p>
+          </li>
+        </ul>
+
+        <p class="secao__texto revelar privacidade">
+          Seu e-mail serve só para identificar o cadastro e não acompanha os
+          dados de análise: nos resultados do trabalho você aparece como um
+          código (P01, P02…). Você pode desistir e pedir a exclusão dos seus
+          dados a qualquer momento.
+        </p>
+
+        <div class="hero__botoes revelar">
+          <a class="botao botao--principal" href="cadastro.html">Participar da pesquisa</a>
+        </div>
 
       </div>
     </section>
@@ -244,6 +444,8 @@
     </div>
   </footer>
 
+  <script src="dados.js"></script>
+  <script src="inicio.js"></script>
   <script src="base.js"></script>
 </body>
 </html>
