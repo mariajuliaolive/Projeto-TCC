@@ -72,7 +72,7 @@ def numerar(m):
 
 def legenda(m):
     tabela[0] += 1
-    return '\\caption{Tabela %d — %s}' % (tabela[0], m.group(1))
+    return '\\caption{Tabela %d - %s}' % (tabela[0], m.group(1))
 
 def preparar(texto):
     texto = re.sub(r'(?m)^%.*\n?', '', texto)                         # comentários

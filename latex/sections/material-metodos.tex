@@ -165,7 +165,7 @@ O arquivo \texttt{dados.js} ocupa posição particular: é a fonte única
 dos parâmetros do estímulo. Os cinco animais, os cinco níveis, as
 distâncias, as quantidades, as escalas e os sons estão declarados ali,
 e nenhum outro arquivo repete esses valores. Alterar a progressão dos
-níveis é alterar uma linha --- o que importa num protótipo de pesquisa,
+níveis é alterar uma linha, o que importa num protótipo de pesquisa,
 em que os parâmetros podem precisar de ajuste entre sessões. Pelo mesmo
 princípio, os textos dos dois questionários estão em
 \texttt{pesquisa.js}, e não espalhados pelas páginas.
@@ -336,8 +336,8 @@ céu é a cor de fundo da cena, e não uma esfera, e o padrão do piso é
 pintado uma única vez numa textura e repetido, em lugar de ser montado
 com dezenas de peças.
 
-Cada cenário descreve ainda as suas \emph{superfícies} --- piso, paredes,
-teto e, na cozinha, a frente dos armários e a bancada --- como
+Cada cenário descreve ainda as suas \emph{superfícies} (piso, paredes,
+teto e, na cozinha, a frente dos armários e a bancada) como
 retângulos ligados pelas bordas, por onde os animais podem andar
 (Seção~\ref{sec:comportamento}), e os seus \emph{obstáculos}, os móveis
 que ocupam o piso e que os animais contornam.
@@ -356,7 +356,7 @@ trazem não são utilizadas (Seção~\ref{sec:niveis}).
 \toprule
 \textbf{Arquivo} & \textbf{Tamanho} & \textbf{Triângulos} & \textbf{Usadas} & \textbf{Descartadas} \\
 \midrule
-cobra.glb  & 3,82 MB & 4.380 & Animation   & --- \\
+cobra.glb  & 3,82 MB & 4.380 & Animation   & nenhuma \\
 aranha.glb & 0,43 MB & 2.712 & Idle, Walk, Jump & Attack, Death \\
 sapo.glb   & 0,56 MB & 4.920 & Idle, Jump  & Attack, Death \\
 rato.glb   & 0,53 MB & 4.004 & Idle, Walk, Jump & Run, Attack, Death \\
@@ -368,7 +368,7 @@ barata.glb & 0,52 MB & 576   & idle, walking & Attack, death, flying \\
 A reprodução das animações exigiu um componente próprio
 (\texttt{animador}): o A-Frame carrega o modelo e as suas animações, mas
 não as reproduz. O componente faz a ponte com o reprodutor do Three.js e
-localiza o clipe por correspondência parcial de nome --- um modelo pode
+localiza o clipe por correspondência parcial de nome: um modelo pode
 nomear a sua animação de repouso como \texttt{SnakeArmature|Snake\_Idle},
 e procurar por \texttt{Idle} já a encontra.
 
@@ -377,8 +377,8 @@ origem em ponto imprevisível. O sistema mede a caixa envolvente do
 modelo depois do carregamento, calcula o fator que o leva ao tamanho
 declarado e o desloca verticalmente para que a base encoste no piso.
 Como a maior dimensão do modelo nem sempre é aquela a que o tamanho se
-refere --- um modelo de cobra em pose empinada tem a altura como maior
-dimensão ---, cada animal declara a qual dimensão o seu tamanho se
+refere (um modelo de cobra em pose empinada tem a altura como maior
+dimensão), cada animal declara a qual dimensão o seu tamanho se
 refere.
 
 Tamanho real e estímulo perceptível, contudo, são grandezas distintas.
@@ -436,17 +436,17 @@ ambiente ou surgem de pontos do cenário (Seção~\ref{sec:aparicao}).
 \end{table}
 
 \begin{description}
-  \item[Nível 1 --- Visualização Distante.] Um único exemplar, à maior
+  \item[Nível 1: Visualização Distante.] Um único exemplar, à maior
   distância, movendo-se em ritmo calmo. O primeiro contato é idêntico
   para todos os participantes.
-  \item[Nível 2 --- Aproximação Moderada.] Os animais podem chegar mais
+  \item[Nível 2: Aproximação Moderada.] Os animais podem chegar mais
   perto e são mais numerosos; o ritmo continua calmo.
-  \item[Nível 3 --- Movimento do Estímulo.] A mesma distância do nível
+  \item[Nível 3: Movimento do Estímulo.] A mesma distância do nível
   anterior, mas os animais passam a se mover no ritmo natural da
   espécie: correm, sobem, pulam.
-  \item[Nível 4 --- Proximidade Elevada.] A distância diminui e a
-  quantidade cresce novamente.
-  \item[Nível 5 --- Proximidade e Interação.] A menor distância, o maior
+  \item[Nível 4: Proximidade Elevada.] A distância a que os animais chegam diminui, e a
+  quantidade de exemplares volta a crescer.
+  \item[Nível 5: Proximidade e Interação.] A menor distância, o maior
   número de exemplares e a possibilidade de tocar um animal
   (Seção~\ref{sec:toque}).
 \end{description}
@@ -465,7 +465,7 @@ A \emph{distância do nível} é a menor distância, medida no plano do chão,
 a que um animal chega do participante por conta própria: ao escolher
 para onde ir, nenhum animal escolhe um ponto dentro desse raio, e quem
 estiver prestes a entrar nele interrompe o passo e muda de rumo. O
-participante, por sua vez, pode aproximar-se quanto quiser --- e é essa
+participante, por sua vez, pode aproximar-se quanto quiser, e é essa
 aproximação voluntária que as métricas registram. Como os tamanhos
 variam em uma ordem de grandeza, cada animal declara a distância do
 Nível~1 e a do Nível~5, e os intermediários são interpolados por uma
@@ -518,7 +518,7 @@ Cobra  & 0,5 & 1 & 2 & 3  & 5  & 8  \\
 
 As posições, os instantes de aparição e os pontos de entrada são
 sorteados, mas o sorteio parte de uma semente derivada do animal e do
-nível, e o embaralhamento é feito pelo algoritmo de Fisher--Yates
+nível, e o embaralhamento é feito pelo algoritmo de Fisher-Yates
 implementado no próprio protótipo, e não pelo ordenamento do navegador,
 cujo resultado varia entre navegadores. O mesmo nível apresenta, assim,
 sempre a mesma sequência; sem isso, dois participantes veriam cenas
@@ -530,7 +530,7 @@ Os modelos trazem animações de ataque e de morte, nomeadas
 \texttt{Attack} e \texttt{Death}, e nenhuma delas é utilizada. Um animal
 que ataca produz susto, e susto é o oposto de exposição gradual e
 controlada: retira do participante o domínio sobre o próprio ritmo. A
-exclusão é decisão de projeto, e não limitação técnica --- as animações
+exclusão é decisão de projeto, e não limitação técnica: as animações
 estão nos arquivos e poderiam ser reproduzidas com uma linha de
 configuração.
 
@@ -585,7 +585,7 @@ recalcula a posição de cada osso a cada quadro.
 \label{sec:aparicao}
 
 Não há mecânica de procura. Parte dos exemplares já está na cena quando
-o nível começa --- sempre fora da distância do nível --- e os demais
+o nível começa (sempre fora da distância do nível) e os demais
 \emph{aparecem} em instantes programados, vindos de um elemento do
 próprio cenário que justifica de onde vêm (Tabela~\ref{tab:aparicao}).
 O objetivo é que o participante perceba a presença dos animais como a
@@ -601,7 +601,7 @@ perceberia num ambiente real.
 \textbf{Espécie} & \textbf{Já na cena} & \textbf{Como aparece} \\
 \midrule
 Cobra & todas & não aparece: está no chão da mata desde o início \\
-Aranha & nenhuma nos níveis 1--2; 30\% a partir do 3 (nas paredes e no teto) & sai de dentro do aparador, cuja porta se abre sozinha com um rangido (sempre a primeira aparição, inclusive no Nível~1); sai de trás dos quadros, da cortina e da televisão; desce do teto por um fio \\
+Aranha & nenhuma nos níveis 1-2; 30\% a partir do 3 (nas paredes e no teto) & sai de dentro do aparador, cuja porta se abre sozinha com um rangido (sempre a primeira aparição, inclusive no Nível~1); sai de trás dos quadros, da cortina e da televisão; desce do teto por um fio \\
 Barata & metade & sai de baixo dos armários, de trás da geladeira, do fogão e da lixeira, e sobe pela parede \\
 Rato & metade & sai de baixo do sofá, da mesa e da estante, e de trás da luminária e do vaso \\
 Sapo & um terço & vem pulando do fundo do quintal ou de dentro do tanque, na direção do participante (até a distância do nível) ou atravessando a cena \\
@@ -619,7 +619,7 @@ participante esteja diante da cena. Cada aparição é registrada como
 evento, com o lugar de origem e a distância até o participante naquele
 instante.
 
-Todo exemplar --- inclusive os que já estão na cena --- permanece
+Todo exemplar (inclusive os que já estão na cena) permanece
 invisível até estar de fato no lugar em que começa: o modelo carregado
 e, se for o caso, já posicionado na parede ou no teto. A regra foi
 introduzida depois que os testes mostraram que, por uma fração de
@@ -632,8 +632,8 @@ ponto inicial do piso e era registrada como estímulo presente.
 No Nível~5, o participante pode tocar um animal: basta estar a menos de
 1~m dele, no plano do chão, e selecioná-lo. A exigência de proximidade
 foi introduzida depois de se constatar que, nos modos de seleção pelo
-olhar (celular e VR Box), manter a mira sobre um animal --- algo que
-acontece naturalmente ao observá-lo --- contava como toque. Uma
+olhar (celular e VR Box), manter a mira sobre um animal (algo que
+acontece naturalmente ao observá-lo) contava como toque. Uma
 tentativa fora de alcance mostra o aviso ``chegue a menos de 1~metro'' e
 é registrada à parte. Não há mão rastreada: o toque é uma seleção feita
 de perto. Uma versão anterior, em que o participante passava a mão sobre
@@ -706,8 +706,8 @@ participante (a câmera), a \textbf{direção} para a qual ela aponta e a
 acoplado ao participante.
 
 A medição de um nível começa quando a cena está carregada e o
-participante está diante dela --- no VR Box, quando ele confirma que já
-colocou os óculos --- e termina quando ele avança de nível, sai ou fecha
+participante está diante dela (no VR Box, quando ele confirma que já
+colocou os óculos) e termina quando ele avança de nível, sai ou fecha
 a página. O tempo é contado como \emph{tempo de cena}: enquanto a página
 está em segundo plano ou o celular está apagado, a cena para, e esse
 intervalo não entra em nenhuma métrica. Se a página for para o segundo
@@ -743,13 +743,13 @@ Aproximação (m) & soma das componentes de cada passo da pessoa \emph{em direç
 Afastamento (m) & idem, na direção \emph{oposta} & quanto a pessoa se afastou \\
 Recuos (n.º) & episódios de afastamento de ao menos 15~cm (definição abaixo) & frequência de afastamentos \\
 Agitação (°/s) & ângulo total girado pela cabeça $\div$ duração & inquietação do olhar \\
-Tempo olhando (0--1) & fração do tempo exposto com algum animal a menos de 30° da direção do olhar & o quanto a pessoa olhou para os animais \\
+Tempo olhando (0-1) & fração do tempo exposto com algum animal a menos de 30° da direção do olhar & o quanto a pessoa olhou para os animais \\
 Aparições e aparições vistas (n.º) & animais que surgiram no nível, e quantos deles entraram no cone de 30° & quantos estímulos novos foram notados \\
 Latência de detecção (s) & média, sobre as aparições vistas, do tempo entre surgir e entrar no cone de 30° & rapidez em notar um estímulo novo \\
 Deslocamento (m) & comprimento do caminho percorrido & exploração do ambiente \\
 Interação & ocorrência e número de toques (Nível~5) & aproximação máxima, por escolha \\
-Desconforto (0--10) & último e maior autorrelato do nível, e número de relatos & percepção declarada durante a exposição \\
-Som ligado (0--1) & fração da duração com o som ativado & condição do estímulo sonoro \\
+Desconforto (0-10) & último e maior autorrelato do nível, e número de relatos & percepção declarada durante a exposição \\
+Som ligado (0-1) & fração da duração com o som ativado & condição do estímulo sonoro \\
 Proximidade relativa & distância média $\div$ distância do nível & comparação entre níveis \\
 \bottomrule
 \end{tabular}
@@ -867,8 +867,8 @@ próprio banco (as colunas das métricas, a tabela de rastreio e as seis
 visões de análise). O envio a partir da aplicação foi verificado em
 testes automatizados que interceptam as requisições, sem gravar no banco
 real. A sua utilização com
-participantes reais --- e, portanto, a validação da coleta em condições
-de uso --- faz parte da etapa de testes (Seção~\ref{sec:avaliacao}).
+participantes reais (e, portanto, a validação da coleta em condições
+de uso) faz parte da etapa de testes (Seção~\ref{sec:avaliacao}).
 
 \subsubsection{Tela de resultados}
 
@@ -878,7 +878,7 @@ rastreio) ao lado das métricas de cada nível percorrido, e um conjunto de
 frases geradas por regras fixas e explícitas. A tela não emite juízo
 clínico: descreve se o comportamento observado aponta no mesmo sentido
 do medo declarado. O medo declarado ao animal (0 a 5) é agrupado apenas
-para a escolha das palavras: 0--1 pouco, 2--3 moderado, 4--5 alto. São
+para a escolha das palavras: 0-1 pouco, 2-3 moderado, 4-5 alto. São
 considerados \emph{sinais de aproximação}: aproximação maior que o
 afastamento, quando a pessoa se deslocou ao menos 30~cm; e distância
 mínima inferior à distância do nível. São considerados \emph{sinais de
@@ -915,7 +915,7 @@ animal contava como toque; (3) ir para o segundo plano encerrava o nível
 como desistência e parava a medição; (4) a duração incluía o tempo com a
 página em segundo plano; e (5) a distância e os recuos eram medidos
 apenas em relação ao exemplar principal, e um recuo era contado sempre
-que a distância aumentava --- inclusive quando era o animal que se
+que a distância aumentava, inclusive quando era o animal que se
 afastava.
 
 As correções foram conferidas com uma cena de teste em que a câmera é
@@ -937,7 +937,7 @@ falso positivo.
 \paragraph{Desempenho.} A Tabela~\ref{tab:desempenho} compara a taxa de
 quadros antes e depois de um conjunto de otimizações
 (Tabela~\ref{tab:otimizacoes}), medida em 12 de novembro de 2026, na
-mesma máquina, em renderização por software, sem placa de vídeo ---
+mesma máquina, em renderização por software, sem placa de vídeo, que é uma
 condição deliberadamente desfavorável. Em aparelho com placa de vídeo o
 desempenho tende a ser maior.
 
@@ -1062,8 +1062,8 @@ perguntas abertas. O questionário não contém item específico sobre o
 potencial percebido da ferramenta como apoio à exposição gradual; essa
 percepção é observada nas respostas abertas.
 
-Os dados serão analisados de forma descritiva --- frequências, médias e
-dispersão --- por nível, por animal e por perfil declarado, a partir das
+Os dados serão analisados de forma descritiva (frequências, médias e
+dispersão) por nível, por animal e por perfil declarado, a partir das
 visões de análise do banco.
 
 \paragraph{Delimitação ética.} O sistema \textbf{não constitui tratamento

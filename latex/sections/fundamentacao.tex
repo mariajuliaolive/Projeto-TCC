@@ -20,8 +20,8 @@ protótipo. Parte da Realidade Virtual e das fobias específicas, passa
 pela terapia de exposição e pela sua realização em ambiente virtual e
 termina nas tecnologias web empregadas na implementação. Os trabalhos
 publicados entre 2021 e 2026 foram selecionados por busca sistematizada
-nas bases PubMed e OpenAlex, cujo protocolo --- expressões de busca,
-critérios de inclusão e exclusão e etapas de seleção --- está descrito
+nas bases PubMed e OpenAlex, cujo protocolo (expressões de busca,
+critérios de inclusão e exclusão e etapas de seleção) está descrito
 no Apêndice~C.
 
 \subsection{Realidade Virtual}
@@ -35,7 +35,7 @@ observa. Comercializada inicialmente sobretudo para jogos, a RV passou a
 ser empregada em educação, treinamento, simulação, exercício físico e
 saúde; entre as suas limitações, Hamad e Jia (2022) apontam o
 desconforto ou mal-estar durante o uso dos óculos, o preço do
-equipamento e a falta de padronização técnica --- limitações que este
+equipamento e a falta de padronização técnica, limitações que este
 trabalho enfrenta, respectivamente, com cuidados de conforto, com a
 execução em celular e com o uso de um padrão web (o WebXR).
 
@@ -45,8 +45,8 @@ da cena, composta por objetos com posição, forma, material e
 iluminação, observados por uma câmera virtual. A segunda é a
 \emph{interação}: o usuário olha em volta, desloca-se e seleciona
 objetos, e o ambiente responde. A terceira é a \emph{imersão},
-entendida como característica do sistema --- quão amplo é o campo de
-visão, quanto do movimento é acompanhado, se o som é espacial ---, que
+entendida como característica do sistema (quão amplo é o campo de
+visão, quanto do movimento é acompanhado, se o som é espacial), que
 se distingue da \emph{presença}, a sensação subjetiva de estar no
 mundo virtual. Slater et al. (2022) decompõem a presença em
 \emph{ilusão de lugar}, a sensação de estar no lugar representado, e
@@ -144,7 +144,7 @@ dificuldade que alteram o comportamento da aranha e o próprio ambiente;
 e Alves e Esteves (2024) empregaram o Teste de Aproximação
 Comportamental, no qual o participante é exposto à fonte do medo de
 forma crescente, em três níveis. As dimensões escolhidas para os níveis
-deste protótipo --- distância, quantidade, movimento e interação --- são
+deste protótipo (distância, quantidade, movimento e interação) são
 as mesmas que esses trabalhos variam.
 
 Duas delas têm sustentação específica. Fumero et al. (2021) observaram,
@@ -198,7 +198,7 @@ vinte e oito participantes a aranhas virtuais e observaram aumento
 significativo da ansiedade relatada, com pontuações mais altas na escala
 de medo de aranhas predizendo respostas mais fortes; os indicadores
 autonômicos e o cortisol, contudo, mostraram alterações limitadas ou não
-significativas --- uma dissociação entre o medo relatado e a resposta
+significativas, o que indica uma dissociação entre o medo relatado e a resposta
 fisiológica. Brice et al. (2021) mediram eletroencefalograma,
 condutância da pele e desconforto relatado em trinta e cinco
 participantes e observaram aumento das três medidas entre a linha de
@@ -259,9 +259,9 @@ Entre a exposição imaginária, que depende da capacidade de evocar a
 situação, e a exposição ao vivo, que depende da disponibilidade do
 estímulo real, o ambiente virtual oferece uma possibilidade
 intermediária: o estímulo é visto e ouvido, em um ambiente que pode ser
-controlado e repetido. É nessa posição --- como recurso complementar,
+controlado e repetido. É nessa posição (como recurso complementar,
 que pode anteceder ou acompanhar outras formas de exposição, sempre sob
-condução profissional --- que a Realidade Virtual é considerada neste
+condução profissional) que a Realidade Virtual é considerada neste
 trabalho. O protótipo desenvolvido não realiza tratamento: ele oferece
 os cenários e os níveis que um processo dessa natureza poderia empregar,
 e é avaliado apenas como artefato tecnológico.
@@ -276,7 +276,7 @@ narrativos na construção da imersão.
 A literatura, contudo, concentra-se nas aranhas. Dos dez trabalhos
 selecionados na revisão (Tabela~\ref{tab:relacionados}), oito usam
 aranhas como estímulo; um usa cães (ALVES; ESTEVES, 2024); e apenas um
-combina mais de um animal --- cães, cobras e aranhas (BUNNELL et al.,
+combina mais de um animal: cães, cobras e aranhas (BUNNELL et al.,
 2026). Fora da seleção, Khaleghi et al. (2024) abordaram o medo de
 gatos, e Fumero et al. (2021) apresentaram aranhas, baratas e lagartos.
 Na triagem da revisão, entre os vinte e quatro trabalhos elegíveis,
@@ -336,7 +336,7 @@ Bunnell et al. (2026) & cães, cobras, aranhas & aplicação de RV multiusuário
 usabilidade, presença, enjoo de movimento, satisfação, gravidade dos
 sintomas \\
 \addlinespace
-\textbf{Este trabalho} & cobra, rato, barata, aranha, sapo & navegador: computador, celular, VR Box e óculos & --- &
+\textbf{Este trabalho} & cobra, rato, barata, aranha, sapo & navegador: computador, celular, VR Box e óculos & &
 aproximação e afastamento, atenção ao estímulo, latência de detecção,
 agitação, desconforto relatado, usabilidade e imersão \\
 \bottomrule
@@ -422,9 +422,9 @@ O A-Frame é um arcabouço construído sobre o Three.js que permite
 descrever a cena tridimensional em HTML (A-FRAME, [s.d.]). Cada objeto
 da cena é um elemento \texttt{<a-entity>}, e as suas características são
 atributos HTML. A organização interna segue o padrão
-entidade--componente--sistema: a entidade é um recipiente vazio, e o
-comportamento lhe é dado por \emph{componentes} reutilizáveis --- um
-para a geometria, outro para o material, outro para o som --- que
+entidade-componente-sistema: a entidade é um recipiente vazio, e o
+comportamento lhe é dado por \emph{componentes} reutilizáveis (um
+para a geometria, outro para o material, outro para o som) que
 podem ser combinados livremente. Novos componentes são escritos em
 JavaScript e têm acesso direto aos objetos do Three.js. O A-Frame também
 implementa a integração com o WebXR: o botão de entrada em Realidade
