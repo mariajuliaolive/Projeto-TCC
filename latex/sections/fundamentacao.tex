@@ -7,11 +7,13 @@
 %   no Apêndice C); as afirmações sobre eles foram escritas a partir dos
 %   RESUMOS. Depois de ler o texto completo de cada artigo, conferir se a
 %   afirmação continua correta e preencher as células [ler] da Tabela.
-% - Os trabalhos clássicos (Sutherland, Slater e Wilbur, Rothbaum,
-%   Carlin, Garcia-Palacios, Powers e Emmelkamp, Craske, Botella, Eaton,
-%   Carl, DSM-5-TR) e as documentações técnicas (W3C, A-Frame, Three.js,
-%   Khronos) foram acrescentados nesta revisão e tiveram autores, ano,
-%   veículo, volume e páginas conferidos em busca na web em 26/11/2026.
+% - Regra adotada: só referências publicadas nos últimos cinco anos
+%   (2021 a 2026). Os trabalhos acrescentados fora da revisão (Slater et
+%   al., Hamad e Jia, Freitas et al., Krzystanek et al., Craske et al.,
+%   Kuleli et al., DSM-5-TR) tiveram autores, ano, veículo, volume e
+%   páginas conferidos em busca na web em 27/11/2026. As documentações
+%   técnicas (W3C, A-Frame, Three.js, Khronos) são páginas mantidas
+%   atualizadas, citadas com data de acesso.
 
 Esta seção reúne os conceitos e os trabalhos que fundamentam o
 protótipo. Parte da Realidade Virtual e das fobias específicas, passa
@@ -24,38 +26,43 @@ no Apêndice~C.
 
 \subsection{Realidade Virtual}
 
-A Realidade Virtual pode ser compreendida como uma interface que
-permite ao usuário interagir, em tempo real, com um ambiente
-tridimensional gerado por computador, por meio de canais sensoriais como
-a visão e a audição (TORI; HOUNSELL, 2018).
-% [CONFERIR] a página do capítulo de Tori e Hounsell (2018) em que a
-% definição aparece, e ajustar a redação se for citação direta.
-A sua origem costuma ser associada ao visor montado na cabeça descrito
-por Sutherland (1968), que apresentava ao usuário imagens em perspectiva
-atualizadas conforme o movimento da cabeça. O princípio permanece o
-mesmo nos sistemas atuais: a cena é redesenhada a cada quadro a partir
-da posição e da orientação de quem a observa.
+A Realidade Virtual pode ser compreendida como um ambiente
+tridimensional gerado por computador, com o qual o usuário interage em
+tempo real e no qual tem a sensação de ``estar lá'' (SLATER et al.,
+2022). O princípio técnico é o redesenho contínuo: a cada quadro, a cena
+é desenhada de novo a partir da posição e da orientação de quem a
+observa. Comercializada inicialmente sobretudo para jogos, a RV passou a
+ser empregada em educação, treinamento, simulação, exercício físico e
+saúde; entre as suas limitações, Hamad e Jia (2022) apontam o
+desconforto ou mal-estar durante o uso dos óculos, o preço do
+equipamento e a falta de padronização técnica --- limitações que este
+trabalho enfrenta, respectivamente, com cuidados de conforto, com a
+execução em celular e com o uso de um padrão web (o WebXR).
 
 Três propriedades distinguem um ambiente de Realidade Virtual de uma
 imagem tridimensional comum. A primeira é a \emph{tridimensionalidade}
 da cena, composta por objetos com posição, forma, material e
 iluminação, observados por uma câmera virtual. A segunda é a
 \emph{interação}: o usuário olha em volta, desloca-se e seleciona
-objetos, e o ambiente responde. A terceira é a \emph{imersão}. Slater e
-Wilbur (1997) definem a imersão como descrição objetiva e mensurável do
-que o sistema oferece --- quão amplo é o campo de visão, quanto do
-movimento é acompanhado, se o som é espacial --- e a distinguem da
-\emph{presença}, estado psicológico de quem se sente dentro do ambiente
-virtual. A distinção é útil para este trabalho: a imersão é decidida na
+objetos, e o ambiente responde. A terceira é a \emph{imersão},
+entendida como característica do sistema --- quão amplo é o campo de
+visão, quanto do movimento é acompanhado, se o som é espacial ---, que
+se distingue da \emph{presença}, a sensação subjetiva de estar no
+mundo virtual. Slater et al. (2022) decompõem a presença em
+\emph{ilusão de lugar}, a sensação de estar no lugar representado, e
+\emph{plausibilidade}, a sensação de que o que acontece ali está
+realmente acontecendo, e observam que a presença pode ser medida por
+questionários, por medidas fisiológicas e de comportamento e por
+métodos psicofísicos. A distinção é útil para este trabalho: a imersão é decidida na
 implementação; a presença só pode ser perguntada a quem usa o sistema.
 
 As aplicações na saúde exploram justamente a presença. Se a pessoa se
 sente diante do estímulo, o ambiente virtual pode ser usado para
 apresentar, de forma controlada e repetível, situações que seriam
 difíceis de reproduzir no mundo físico (FERREIRA et al., 2025). A
-revisão de Botella et al. (2017) registra que a sensação de presença
-influencia os resultados da exposição em Realidade Virtual, embora
-indique a necessidade de mais pesquisa sobre essa relação. Nos
+revisão de Krzystanek et al. (2021) aponta que a exposição em Realidade
+Virtual é mais efetiva quando se gera e se mantém no paciente a sensação
+de imersão no ambiente virtual. Nos
 trabalhos recentes, presença e imersão aparecem como variáveis
 avaliadas: Brice et al. (2021) encontraram correlação estatisticamente
 significativa entre a imersão relatada e o aumento da ansiedade;
@@ -84,10 +91,8 @@ diagnóstico distingue, entre os subtipos, o relacionado a animais
 % aplica os critérios diagnósticos e não faz diagnóstico.
 
 As fobias específicas são o transtorno de ansiedade mais comum
-(BINDER et al., 2022). Estimativas de prevalência ao longo da vida
-situam-se entre 3\% e 15\%, sendo as fobias a animais e a alturas as mais
-frequentes; o início costuma ocorrer na infância, e o quadro pode
-persistir por anos (EATON; BIENVENU; MILOYAN, 2018).
+(BINDER et al., 2022), e a fobia a aranhas, em particular, é
+amplamente disseminada (BRAMBILLA et al., 2025).
 
 As reações diante do estímulo são cognitivas, fisiológicas e
 comportamentais. O comportamento de esquiva é o que caracteriza as
@@ -112,13 +117,14 @@ diferentes para quem declara medo alto e para quem declara pouco medo.
 A terapia de exposição consiste no contato repetido e controlado com o
 estímulo temido, sem a esquiva que normalmente o acompanha, e é uma
 intervenção estabelecida para as fobias específicas (CRASKE et al.,
-2014; MOHAMAD et al., 2025). Craske et al. (2014) descrevem o seu
-mecanismo pelo modelo de aprendizagem inibitória: em lugar de
+2022; MOHAMAD et al., 2025). Craske et al. (2022) descrevem o seu
+mecanismo pelo modelo de recuperação inibitória: em lugar de
 \emph{apagar} a associação entre o estímulo e a ameaça, a exposição
 produz uma nova aprendizagem, de que o estímulo não é seguido da
-consequência temida, que passa a competir com a anterior. Os autores
-propõem estratégias para fortalecer essa aprendizagem, entre elas a
-variação dos estímulos e dos contextos de exposição.
+consequência temida, que passa a competir com a anterior; o objetivo do
+procedimento é que essa nova aprendizagem seja recuperada fora da
+sessão. Os autores apresentam um instrumento clínico, o
+\emph{OptEx Nexus}, para orientar a aplicação dessas estratégias.
 
 Na \emph{exposição gradual}, as situações temidas são ordenadas da menos
 à mais intensa, e a pessoa avança de uma para a seguinte. A exposição
@@ -166,18 +172,20 @@ retira de quem é exposto o controle sobre a própria exposição.
 
 A exposição em Realidade Virtual (em inglês, \emph{virtual reality
 exposure therapy}, VRET) substitui o estímulo real por um estímulo
-virtual. Um dos primeiros estudos controlados foi o de Rothbaum et al.
-(1995), que compararam a exposição gradual em Realidade Virtual a um
-grupo em lista de espera, em estudantes com medo de altura, e
-observaram melhora apenas no grupo exposto. Desde então, a literatura
-acumulou estudos suficientes para metanálises. Powers e Emmelkamp
-(2008), reunindo treze estudos, encontraram efeito grande da VRET em
-relação a condições de controle e efeito pequeno a seu favor em
-relação à exposição ao vivo. Carl et al. (2019), reunindo trinta
-ensaios randomizados com 1.057 participantes, não encontraram diferença
-significativa entre a VRET e a exposição ao vivo. Revisões mais recentes
-mantêm essa leitura: Botella et al. (2017) consideram a RV um
-tratamento efetivo para fobias, e Ferreira et al. (2025) concluem que as
+virtual. As revisões recentes convergem em uma leitura cautelosamente
+favorável. Freitas et al. (2021), comparando a VRET à exposição ao vivo,
+encontraram resultados favoráveis para a maior parte das fobias, mas
+melhores resultados do procedimento tradicional em algumas fobias
+específicas, e atribuíram parte dos resultados inconclusivos ao tamanho
+reduzido das amostras. Krzystanek et al. (2021) concluíram que os
+óculos de Realidade Virtual são tecnologia efetiva para a VRET, que nas
+fobias específicas o tratamento pode ser efetivo mesmo em uma única
+sessão mais longa, de 45 a 180 minutos, e que os estudos de longo prazo
+mostram efeito sustentado. Na metanálise de Kuleli et al. (2025), que
+reuniu ensaios randomizados em fobia específica e ansiedade social, a
+VRET produziu resultados comparáveis aos da exposição ao vivo, embora os
+autores ressalvem que a literatura disponível não permite apontar qual
+abordagem é a melhor. Ferreira et al. (2025), por fim, concluem que as
 tecnologias de realidade estendida reduzem sintomas de diversas fobias,
 entre elas a aracnofobia, apontando como desafios o custo dos
 equipamentos e a proficiência tecnológica exigida dos terapeutas.
@@ -260,14 +268,8 @@ e é avaliado apenas como artefato tecnológico.
 
 \subsection{Aplicação da Realidade Virtual em fobias de animais}
 
-As fobias a animais estão entre as primeiras abordadas com Realidade
-Virtual. Carlin, Hoffman e Weghorst (1997) relataram o caso de uma
-paciente com medo intenso de aranhas tratada em doze sessões de
-exposição em ambiente virtual com aumento tátil, e Garcia-Palacios et
-al. (2002) conduziram o primeiro estudo controlado de exposição em
-Realidade Virtual imersiva para a fobia a aranhas, com vinte e três
-participantes, comparando-a a lista de espera. Em revisão de vinte e
-nove estudos sobre fobias a animais, Martins e Vairinhos (2023)
+As fobias a animais ocupam parte importante da literatura sobre
+exposição em Realidade Virtual. Em revisão de vinte e nove estudos sobre fobias a animais, Martins e Vairinhos (2023)
 verificaram que elementos lúdicos são mais frequentes do que elementos
 narrativos na construção da imersão.
 
