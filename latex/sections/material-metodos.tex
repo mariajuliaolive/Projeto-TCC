@@ -201,11 +201,32 @@ painel mostra o nível, a instrução, o tempo e o último desconforto
 relatado, com os botões de avançar, sair, ligar o som e relatar
 desconforto em escala de 0 a 10. A letra do painel e dos botões foi
 aumentada na revisão da experiência, e o texto que
-não cabe diminui aos poucos até caber, em vez de sair pela borda. Ele
-acompanha o corpo do participante,
-e não a sua cabeça: desloca-se com ele quando caminha, mas não gira junto
-com o olhar, porque interface fixada ao campo de visão é causa
-reconhecida de desconforto em Realidade Virtual.
+não cabe diminui aos poucos até caber, em vez de sair pela borda.
+
+O console não fica na frente dos olhos. Na primeira versão ele ficava ao
+lado (no computador e nos óculos) ou no centro (no celular), e cobria
+parte da cena. Na versão atual, ele fica \emph{estacionado} acima da área
+principal do campo de visão, menor, com apenas a fileira de botões
+aparecendo no alto da tela, sem cobrir os animais nem o ambiente.
+Quando a pessoa olha para cima, ele desce suavemente para a frente
+dela, maior e mais perto, para que ela leia e aperte os botões; quando
+ela volta a olhar para a frente, ele sobe de novo e libera o campo de
+visão. ``Olhar para cima'' é medido pela inclinação da cabeça em
+relação à posição de repouso (reta nos óculos; 28° para baixo na tela,
+em que a câmera começa inclinada para o chão): o console abre quando
+ela passa de 20° acima do repouso e fecha quando volta a menos de 6°.
+A diferença entre os dois limites evita que ele abra e feche sem parar
+no limite. Apontar para o console (com a mira, o cursor ou o raio do
+controle) também o abre e o mantém aberto, de modo que a pessoa pode
+baixar o olhar até os botões de baixo sem que ele suba; meio segundo
+sem apontar é a folga para passar de um botão a outro. Ao abrir, ele
+vem para a direção em que a pessoa está virada; estacionado, só muda de
+direção quando ela se vira mais de 35°, e não acompanha cada movimento
+da cabeça, porque interface fixada ao campo de visão é causa
+reconhecida de desconforto em Realidade Virtual. Todos os movimentos
+são suaves, sem mudança brusca de posição. A escala de desconforto e a
+ajuda, que se abrem pelos botões do console, aparecem à frente de quem
+olha, no lugar em que o console estava aberto.
 
 O posicionamento precisou ser calculado. A câmera do A-Frame mede os
 seus 80 graus de abertura na vertical, e a abertura horizontal resulta
@@ -225,11 +246,10 @@ Celular em pé (390 $\times$ 844) & 0,46 & 42$^\circ$ \\
 \end{tabular}
 \end{table}
 
-Com 42 graus de abertura, um painel posicionado a 32 graus à esquerda,
-adequado no computador, fica inteiramente fora da tela de um celular.
-A aplicação adota, por isso, dois arranjos: no computador e nos óculos o
-painel fica à esquerda, com os botões abaixo dele; no celular tudo se
-centraliza e encolhe.
+Com 42 graus de abertura, um painel largo, adequado no computador,
+fica cortado na tela de um celular. O console tem, por isso, dois
+arranjos internos: no computador e nos óculos o painel é mais largo; no
+celular, painel e botões encolhem.
 
 A seleção de alvos exigiu dois apontadores. Em celulares, a seleção se
 dá pelo olhar: a mira fica no centro da tela e aciona o alvo sobre o
@@ -247,26 +267,15 @@ seleção, de modo que um painel oculto interceptava cliques destinados
 aos botões atrás dele; a lista de alvos passou a ser atualizada a cada
 abertura ou fechamento de painel.
 
-Uma mensagem mostra o nome do nível e a instrução. Na primeira versão,
-ela aparecia no centro da visão, na frente do que a pessoa veio ver, e
-sumia sozinha depois de alguns segundos, sem poder ser lida de novo.
-Na versão atual, ela fica \emph{estacionada} no alto do campo de visão
-(4° acima do horizonte na tela, em que a câmera começa inclinada para
-baixo, e 24° nos óculos), pequena e um pouco transparente, longe dos
-animais, que estão no chão, nos móveis e nas paredes baixas. Quando a
-pessoa aponta para ela (com a mira, o cursor ou o raio do controle), a
-mensagem desce 7°, chega mais perto (de 1,45~m para 1,10~m) e cresce,
-para ser lida; quando a pessoa deixa de apontar, volta ao alto. Os
-movimentos são suaves, sem aparecer nem sumir de uma vez. Para não haver
-vaivém (ao descer, a mensagem sairia de baixo da mira e voltaria a
-subir), a área que reconhece o apontar é maior que o painel e se
-estende para cima, e a volta só começa meio segundo depois de a pessoa
-deixar de apontar. A mensagem acompanha a pessoa sem grudar no olhar:
-só muda de direção quando ela se vira mais de 35°. Ao começar um nível,
-a mensagem nova pulsa no alto, mas não desce sozinha; os avisos curtos
-que respondem a uma ação da pessoa (por exemplo, tentar tocar um animal
-de longe) descem por 3~s. Cada mensagem apontada pela primeira vez é
-registrada como evento.
+O nome do nível e a instrução estão no próprio console. Na primeira
+versão, uma mensagem separada os repetia no centro da visão, na frente
+do que a pessoa veio ver, e sumia sozinha depois de alguns segundos.
+Na versão atual, ao começar um nível, o console pulsa no alto para ser
+notado, mas não desce sozinho. Um painel de avisos à parte aparece
+apenas para os avisos curtos que respondem a uma ação da pessoa (por
+exemplo, tentar tocar um animal de longe): ele desce por 3~s e depois
+some, também de forma suave. No VR Box, esse painel serve ainda de
+quadro de preparação, antes de a medição começar.
 
 \subsubsection{Modos de uso e deslocamento}
 
@@ -931,7 +940,7 @@ início da medição, cada aparição de animal (com o lugar de onde veio e
 a distância até o participante naquele momento), cada animal olhado
 pela primeira vez (com a latência), cada relato de desconforto, cada
 toque ou tentativa de toque fora de alcance, as pausas e retomadas, a
-ativação do som, cada mensagem lida e, nos Níveis~4 e~5, o início e o fim de cada bote e de
+ativação do som e, nos Níveis~4 e~5, o início e o fim de cada bote e de
 cada passagem perto do rosto (com a menor distância alcançada). Os
 eventos permitem reconstruir a sequência do nível e
 conferir qualquer métrica a partir dos dados brutos.
@@ -1056,7 +1065,7 @@ falso positivo.
 
 \paragraph{Verificação dos ajustes da revisão da experiência.} Os
 ajustes descritos nas seções anteriores (troca de nível na mesma página,
-bote, passagem perto do rosto, som, anel da mira e mensagem no alto)
+bote, passagem perto do rosto, som, anel da mira e console no alto)
 foram conferidos em
 testes automatizados no navegador, com as requisições ao banco
 interceptadas. Encarar um animal no chão por 5~s provocou o bote, com o
@@ -1071,9 +1080,12 @@ página não foi recarregada: a sessão do Nível~4 foi gravada como
 concluída, uma sessão nova foi aberta, as 24 baratas do Nível~5 foram
 montadas e o som continuou ligado. O arco da mira estava em meia volta
 na metade do tempo de seleção e sumiu ao desviar o olhar. Na tela do
-computador, do celular e no VR Box, a mensagem estacionada não cobriu
-nenhum animal visível; apontada pela mira, desceu de forma gradual em
-cerca de 1~s, sem vaivém, e voltou ao alto ao se desviar o olhar.
+computador, do celular e no VR Box, o console estacionado não cobriu
+nenhum animal visível; olhar para cima o fez descer de forma gradual, em
+cerca de 1~s, para a frente do olhar (a 13° do centro da visão); baixar
+o olhar até os botões de baixo não o fez subir; a escala de desconforto
+abriu à frente do olhar; e voltar a olhar para a frente o devolveu ao
+alto.
 
 \paragraph{Desempenho.} A Tabela~\ref{tab:desempenho} compara a taxa de
 quadros antes e depois de um conjunto de otimizações

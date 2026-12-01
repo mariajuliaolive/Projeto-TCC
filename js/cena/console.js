@@ -486,6 +486,24 @@ AFRAME.registerComponent('aviso-flutuante', {
     }
   },
 
+  mostrarArea: function (sim) {
+    if (sim === this.areaVisivel) {
+      return;
+    }
+    this.areaVisivel = sim;
+    this.el.classList.toggle('aviso-alvo', sim);
+    this.area.classList.toggle('aviso-alvo', sim);
+    this.area.classList.toggle('alvo', sim);
+    if (!sim) {
+      this.apontando.clear();
+    }
+    this.el.sceneEl.querySelectorAll('[raycaster]').forEach(function (r) {
+      if (r.components.raycaster) {
+        r.components.raycaster.refreshObjects();
+      }
+    });
+  },
+
   lendo: function () {
     const agora = performance.now();
     return this.apontando.size > 0 || agora - this.semApontarDesde < 500 || agora < this.forcarAte;
@@ -515,12 +533,31 @@ AFRAME.registerComponent('aviso-flutuante', {
        ela pode ainda não existir */
     const camera3D = this.el.sceneEl.camera;
     this.camera = camera3D && camera3D.el;
-    if (this.fixo || !this.camera) {
+    if (this.fixo) {
+      this.el.object3D.visible = true;
+      this.mostrarArea(true);
+      return;
+    }
+    if (!this.camera) {
       return;
     }
     const dt = Math.min(intervalo || 16, 100) / 1000;
     const k = 1 - Math.exp(-dt * 5);
     const cam = this.camera.object3D;
+
+    /* Sem mensagem para mostrar, o painel some (aos poucos) e a
+       área deixa de reconhecer o apontar. A mensagem do nível
+       mora no console (console-flutuante); este painel fica para
+       os avisos curtos e para a preparação do VR Box. */
+    const temMensagem = Boolean(this.principal.texto) || performance.now() < this.forcarAte;
+    if (temMensagem) {
+      this.el.object3D.visible = true;
+      this.mostrarArea(true);
+    } else if (this.opac < 0.03) {
+      this.el.object3D.visible = false;
+      this.mostrarArea(false);
+      return;
+    }
 
     /* para onde a pessoa está virada (só o giro horizontal) */
     this.frente.set(0, 0, -1).applyQuaternion(cam.quaternion);
@@ -540,7 +577,7 @@ AFRAME.registerComponent('aviso-flutuante', {
     const elevAlvo = lendo ? this.data.alto - this.data.descida : this.data.alto;
     const distAlvo = lendo ? this.data.distanciaLer : this.data.distanciaAlto;
     const tamAlvo = lendo ? 1 : 0.72;
-    const opacAlvo = lendo ? 1 : 0.8;
+    const opacAlvo = !temMensagem ? 0 : (lendo ? 1 : 0.8);
     this.elev += (elevAlvo - this.elev) * k;
     this.dist += (distAlvo - this.dist) * k;
     this.tam += (tamAlvo - this.tam) * k;
@@ -566,6 +603,219 @@ AFRAME.registerComponent('aviso-flutuante', {
     if (malha && malha.material) {
       malha.material.opacity = this.opac;
     }
+  }
+});
+
+/* =========================================================
+   COMPONENTE "console-flutuante"
+   ---------------------------------------------------------
+   O console (nível, fobia, instrução, tempo e os seis botões)
+   não fica mais na frente dos olhos (pedido na revisão da
+   experiência):
+
+   NO ALTO     estacionado acima da área principal do campo de
+               visão, menor, só a borda de baixo aparecendo no
+               alto da tela; não cobre os animais nem o ambiente;
+   ABERTO      quando a pessoa olha para cima (ou aponta para ele
+               com a mira, o cursor ou o raio do controle), ele
+               desce suavemente para a frente dela, maior e mais
+               perto, para ler e apertar os botões;
+   DE VOLTA    quando ela volta a olhar para a frente e não está
+               apontando para ele, sobe de novo, liberando a visão.
+
+   "Olhar para cima" é medido pela inclinação da cabeça em
+   relação à posição de repouso: 0 grau nos óculos, e os 28 graus
+   para baixo com que a câmera começa na tela. Abre acima de 20
+   graus a mais que o repouso e fecha abaixo de 6: a diferença
+   entre os dois (histerese) evita que ele fique abrindo e
+   fechando no limite. Apontar para ele também o mantém aberto,
+   de modo que dá para baixar o olhar até os botões de baixo sem
+   que ele suba; meio segundo sem apontar é a folga para trocar
+   de um botão para outro.
+
+   Ao abrir, ele vem para a direção em que a pessoa está virada;
+   estacionado, só muda de direção quando ela se vira mais de 35
+   graus. Tudo se move por suavização exponencial.
+
+   experiencia.js informa o tamanho do conjunto (topo e base, em
+   relação à origem, e largura), que muda com o arranjo de cada
+   aparelho, e a escala (o VR Box aumenta tudo).
+   ========================================================= */
+AFRAME.registerComponent('console-flutuante', {
+
+  schema: {
+    topo: { type: 'number', default: 0.32 },
+    base: { type: 'number', default: -0.46 },
+    largura: { type: 'number', default: 0.74 },
+    escala: { type: 'number', default: 1 },
+    repouso: { type: 'number', default: 0 },        // inclinação de repouso (graus)
+    abrirAcima: { type: 'number', default: 20 },    // abre acima de repouso + isto
+    fecharAbaixo: { type: 'number', default: 6 },   // fecha abaixo de repouso + isto
+    bordaAlta: { type: 'number', default: 31 },     // estacionado: a borda de baixo fica aqui
+    centroAberto: { type: 'number', default: 12 },  // aberto: o centro fica aqui
+    distanciaAlto: { type: 'number', default: 1.5 },
+    distanciaAberto: { type: 'number', default: 1.2 }
+  },
+
+  init: function () {
+    const T = AFRAME.THREE;
+    this.frente = new T.Vector3();
+    this.olho = new T.Vector3();
+    this.apontando = new Set();
+    this.semApontarDesde = -Infinity;
+    this.aberto = false;
+    this.giro = null;
+    this.giroAlvo = 0;
+    this.elev = null;
+    this.dist = this.data.distanciaAlto;
+    this.tam = 0.6;
+    this.pulso = 0;
+    this.inclinacao = 0;
+
+    const area = document.createElement('a-plane');
+    area.setAttribute('material', { visible: false });
+    this.el.appendChild(area);
+    this.area = area;
+    this.areaAtiva = null;
+
+    this.aoEntrar = (evento) => {
+      this.apontando.add((evento.detail && evento.detail.cursorEl) || 'algum');
+    };
+    this.aoSair = (evento) => {
+      this.apontando.delete((evento.detail && evento.detail.cursorEl) || 'algum');
+      if (!this.apontando.size) {
+        this.semApontarDesde = performance.now();
+      }
+    };
+    this.el.addEventListener('mouseenter', this.aoEntrar);
+    this.el.addEventListener('mouseleave', this.aoSair);
+  },
+
+  update: function () {
+    const d = this.data;
+    this.area.setAttribute('width', d.largura * 1.08);
+    this.area.setAttribute('height', (d.topo - d.base) * 1.08);
+    this.area.setAttribute('position', '0 ' + ((d.topo + d.base) / 2) + ' -0.004');
+  },
+
+  remove: function () {
+    this.el.removeEventListener('mouseenter', this.aoEntrar);
+    this.el.removeEventListener('mouseleave', this.aoSair);
+    if (this.area.parentNode) {
+      this.area.parentNode.removeChild(this.area);
+    }
+  },
+
+  /* uma informação nova (outro nível): um pulso no alto */
+  pulsar: function () {
+    this.pulso = 1;
+  },
+
+  /* a área só reconhece o apontar enquanto o console aparece:
+     escondido (com a escala ou a ajuda abertas), ele não pode
+     segurar a mira */
+  ativarArea: function (ativa) {
+    if (ativa === this.areaAtiva) {
+      return;
+    }
+    this.areaAtiva = ativa;
+    this.area.classList.toggle('aviso-alvo', ativa);
+    this.area.classList.toggle('alvo', ativa);
+    if (!ativa) {
+      this.apontando.clear();
+    }
+    this.el.sceneEl.querySelectorAll('[raycaster]').forEach(function (r) {
+      if (r.components.raycaster) {
+        r.components.raycaster.refreshObjects();
+      }
+    });
+  },
+
+  /* põe outro painel (a escala, a ajuda) onde o console fica
+     quando aberto: à frente de quem olha */
+  colocarNaFrente: function (el, distancia) {
+    const camera3D = this.el.sceneEl.camera;
+    if (!camera3D) {
+      return;
+    }
+    const cam = camera3D.el.object3D;
+    this.frente.set(0, 0, -1).applyQuaternion(cam.quaternion);
+    const giro = Math.atan2(-this.frente.x, -this.frente.z);
+    const e = (this.data.repouso + this.data.centroAberto - 2) * Math.PI / 180;
+    const dist = distancia || 1.1;
+    el.object3D.position.set(cam.position.x - Math.sin(giro) * Math.cos(e) * dist,
+                             cam.position.y + Math.sin(e) * dist,
+                             cam.position.z - Math.cos(giro) * Math.cos(e) * dist);
+    cam.getWorldPosition(this.olho);
+    el.object3D.lookAt(this.olho);
+  },
+
+  tick: function (tempo, intervalo) {
+    const visivel = this.el.object3D.visible;
+    this.ativarArea(visivel);
+    const camera3D = this.el.sceneEl.camera;
+    if (!camera3D) {
+      return;
+    }
+    const d = this.data;
+    const cam = camera3D.el.object3D;
+    const dt = Math.min(intervalo || 16, 100) / 1000;
+    const k = 1 - Math.exp(-dt * 5);
+    const agora = performance.now();
+
+    /* para onde a cabeça aponta: giro e inclinação */
+    this.frente.set(0, 0, -1).applyQuaternion(cam.quaternion);
+    const giroAgora = Math.atan2(-this.frente.x, -this.frente.z);
+    this.inclinacao = Math.asin(Math.max(-1, Math.min(1, this.frente.y))) * 180 / Math.PI;
+    const acima = this.inclinacao - d.repouso;
+    const apontado = this.apontando.size > 0 || agora - this.semApontarDesde < 500;
+
+    if (!this.aberto && visivel && (acima > d.abrirAcima || this.apontando.size > 0)) {
+      this.aberto = true;
+      this.giroAlvo = giroAgora;     // desce para a frente de quem olha
+      this.el.emit('console-abriu', null, false);
+    } else if (this.aberto && (!visivel || (acima < d.fecharAbaixo && !apontado))) {
+      this.aberto = false;
+      this.el.emit('console-fechou', null, false);
+    }
+
+    if (this.giro === null) {
+      this.giro = this.giroAlvo = giroAgora;
+    }
+    const diferenca = Math.atan2(Math.sin(giroAgora - this.giroAlvo), Math.cos(giroAgora - this.giroAlvo));
+    if (!this.aberto && Math.abs(diferenca) > 35 * Math.PI / 180) {
+      this.giroAlvo = giroAgora;
+    }
+    this.giro += Math.atan2(Math.sin(this.giroAlvo - this.giro), Math.cos(this.giroAlvo - this.giro)) * k;
+
+    /* tamanho e distância de cada estado; a elevação é a do
+       CENTRO do conjunto */
+    const altura = d.topo - d.base;
+    const tamAlvo = this.aberto ? 0.85 : 0.6;
+    const distAlvo = this.aberto ? d.distanciaAberto : d.distanciaAlto;
+    const meiaAltura = Math.atan2(altura * tamAlvo * d.escala / 2, distAlvo) * 180 / Math.PI;
+    const elevAlvo = d.repouso + (this.aberto ? d.centroAberto : d.bordaAlta + meiaAltura);
+    if (this.elev === null) {
+      this.elev = elevAlvo;
+    }
+    this.elev += (elevAlvo - this.elev) * k;
+    this.dist += (distAlvo - this.dist) * k;
+    this.tam += (tamAlvo - this.tam) * k;
+    this.pulso = Math.max(0, this.pulso - dt * 0.8);
+
+    const e = this.elev * Math.PI / 180;
+    const o = this.el.object3D;
+    o.position.set(cam.position.x - Math.sin(this.giro) * Math.cos(e) * this.dist,
+                   cam.position.y + Math.sin(e) * this.dist,
+                   cam.position.z - Math.cos(this.giro) * Math.cos(e) * this.dist);
+    cam.getWorldPosition(this.olho);
+    o.lookAt(this.olho);
+
+    const s = this.tam * d.escala * (1 + (this.aberto ? 0 : 0.1 * Math.sin(this.pulso * Math.PI * 3)));
+    o.scale.setScalar(s);
+    /* a origem do conjunto não é o centro dele: desloca para o
+       centro cair na elevação calculada */
+    o.translateY(-((d.topo + d.base) / 2) * s);
   }
 });
 

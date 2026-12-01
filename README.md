@@ -253,12 +253,14 @@ logo fora da distancia do nivel.
 A troca de nivel acontece na mesma pagina (`trocarNivel`, em
 `experiencia.js`): o modo VR (WebXR ou VR Box) e o som continuam.
 
-A mensagem do nivel (`aviso-flutuante`, em `console.js`) fica
-estacionada no alto do campo de visao, pequena. Apontada pela mira, pelo
-cursor ou pelo raio do controle, desce suavemente, chega mais perto e
-cresce; deixando de ser apontada, volta ao alto. A area que reconhece o
-apontar e maior que o painel e a volta espera meio segundo, para nao
-haver vaivem.
+O console (`console-flutuante`, em `console.js`) fica estacionado acima
+da area principal do campo de visao, so com a fileira de botoes
+aparecendo no alto. Quando a pessoa olha para cima (20 graus acima da
+inclinacao de repouso), ou aponta para ele, desce suavemente para a
+frente dela; quando volta a olhar para a frente (menos de 6 graus) e nao
+esta apontando, sobe de novo. A mensagem do nivel mora nele; o painel de
+avisos (`aviso-flutuante`) so aparece para avisos curtos (desce por 3 s)
+e para a preparacao do VR Box.
 
 ### Comportamento de cada copia
 

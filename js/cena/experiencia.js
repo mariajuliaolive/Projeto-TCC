@@ -1010,9 +1010,24 @@ function iniciarExperiencia() {
   const botoes3d = [btn3dProximo, btn3dSom, btn3dAjuda,
                     btn3dAnsiedade, btn3dReiniciar, btn3dSair];
 
+  /* ONDE FICA O CONSOLE
+
+     Não mais ao lado nem na frente: no alto do campo de visão,
+     descendo quando a pessoa olha para cima (console-flutuante,
+     em console.js). Os arranjos abaixo decidem só o que há DENTRO
+     do console: o tamanho do painel e a grade dos botões, e
+     informam ao console-flutuante o tamanho do conjunto. */
+  function informarTamanho(topo, base, largura, escala) {
+    consoleCena.setAttribute('console-flutuante', {
+      topo: topo, base: base, largura: largura, escala: escala,
+      /* a inclinação de repouso: reta nos óculos; na tela, a
+         câmera começa inclinada para baixo */
+      repouso: (MODO_VRBOX || cena.is('vr-mode')) ? 0 : INCLINACAO_GRAUS
+    });
+  }
+
   function layoutLateral() {
-    consoleCena.setAttribute('position', '-0.404 1.370 -0.829');
-    consoleCena.setAttribute('rotation', '-14 26 0');
+    informarTamanho(0.32, -0.46, 0.74, 1);
     painelConsole.setAttribute('console-cena', { largura: 0.72, altura: 0.52 });
     painelConsole.setAttribute('position', '0 0.06 0');
 
@@ -1023,8 +1038,7 @@ function iniciarExperiencia() {
   }
 
   function layoutCelular() {
-    consoleCena.setAttribute('position', '0 1.426 -0.985');
-    consoleCena.setAttribute('rotation', '-10 0 0');
+    informarTamanho(0.25, -0.41, 0.62, 1);
     painelConsole.setAttribute('console-cena', { largura: 0.60, altura: 0.44 });
     painelConsole.setAttribute('position', '0 0.03 0');
 
@@ -1054,9 +1068,7 @@ function iniciarExperiencia() {
   function layoutVrbox() {
     layoutLateral();
 
-    consoleCena.setAttribute('position', '-0.650 1.316 -0.585');
-    consoleCena.setAttribute('rotation', '-18 48 0');
-    consoleCena.setAttribute('scale', '1.35 1.35 1.35');
+    consoleCena.setAttribute('console-flutuante', 'escala', 1.35);
 
     avisoAbertura.setAttribute('aviso-flutuante', 'escala', 1.3);
     /* a ajuda do VR Box é a mais longa: o painel fica mais largo
@@ -1319,7 +1331,19 @@ function iniciarExperiencia() {
     });
   }
 
+  /* A escala e a ajuda abrem onde o console fica quando aberto:
+     à frente de quem olha, e não num ponto fixo da sala */
+  function colocarNaFrente(painel, distancia) {
+    const flutuante = consoleCena.components['console-flutuante'];
+    if (flutuante) {
+      flutuante.colocarNaFrente(painel, distancia);
+    }
+  }
+
   function mostrarEscala(mostrar) {
+    if (mostrar) {
+      colocarNaFrente(escalaAnsiedade, 1.1);
+    }
     escalaAnsiedade.setAttribute('visible', mostrar);
     marcarAlvos(escalaAnsiedade, mostrar);
     btn3dAnsiedade.setAttribute('painel-texto', 'texto',
@@ -1328,6 +1352,9 @@ function iniciarExperiencia() {
   }
 
   function mostrarAjuda(mostrar) {
+    if (mostrar) {
+      colocarNaFrente(painelAjuda, 1.15);
+    }
     painelAjuda.setAttribute('visible', mostrar);
     marcarAlvos(painelAjuda, mostrar);
     btn3dAjuda.setAttribute('painel-texto', 'texto',
@@ -1629,15 +1656,13 @@ function iniciarExperiencia() {
 
   /* Um aviso curto, no mesmo painel do aviso de abertura (por
      exemplo: "chegue mais perto para tocar"). Some sozinho. */
-  /* A mensagem do nível (no alto, com um pulso para ser notada) */
+  /* A mensagem do nível mora no console, que fica no alto: um
+     nível novo o faz pulsar, para ser notado, sem descer sozinho */
   function mostrarMensagemDoNivel() {
-    const aviso = avisoAbertura.components['aviso-flutuante'];
-    if (aviso) {
-      aviso.mostrarPrincipal(tituloDoAviso(), textoDoAviso());
-    } else {
-      avisoAbertura.setAttribute('painel-texto', {
-        titulo: tituloDoAviso(), texto: textoDoAviso(), destacado: true
-      });
+    atualizarConsole();
+    const flutuante = consoleCena.components['console-flutuante'];
+    if (flutuante) {
+      flutuante.pulsar();
     }
   }
 
@@ -1659,12 +1684,9 @@ function iniciarExperiencia() {
     return `Nível ${nivel.numero} de ${NIVEIS.length}: ${nivel.nome}`;
   }
 
-  /* o aviso repete o nível e a instrução, e some só */
-  avisoAbertura.setAttribute('painel-texto', {
-    titulo: tituloDoAviso(),
-    texto: textoDoAviso(),
-    destacado: true
-  });
+  /* o painel de avisos começa vazio (e invisível): ele só aparece
+     para os avisos curtos e para a preparação do VR Box */
+  avisoAbertura.setAttribute('painel-texto', { titulo: '', texto: '', destacado: true });
 
   function rotularBotaoProximo() {
     btn3dProximo.setAttribute('painel-texto', 'texto',
@@ -2226,6 +2248,12 @@ function iniciarExperiencia() {
   }
 
   cena.addEventListener('loaded', function () {
+    /* A regra de quem aparece é reaplicada agora: chamada antes de
+       a cena carregar, a ordem de mostrar o console se perdia na
+       inicialização do A-Frame, e ele ficava escondido. */
+    consoleCena.setAttribute('visible', false);
+    ajustarConsoleAosPaineis();
+
     /* Dentro da caixa, a inclinação vem do sensor: somar os -28
        graus deixaria o horizonte torto, o que enjoa. */
     inclinarCamera(MODO_VRBOX ? 0 : INCLINACAO_GRAUS);
