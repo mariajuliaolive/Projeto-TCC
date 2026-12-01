@@ -1635,8 +1635,11 @@ AFRAME.registerComponent('vida-animal', {
     let lado = new T.Vector3(dir.x, 0, dir.z);
     const vertical = lado.lengthSq() < 0.15;
     const subindo = vertical && Math.sin(angulo) > 0;
+    const ladoDeSair = this.sorteia(0, 1) < 0.5 ? 1 : -1;
     if (vertical) {
-      lado = subindo ? e.Fh.clone().negate() : e.Fh.clone();
+      /* quem sobe sai para trás e para um lado, contornando a cabeça
+         por cima (ver "alto", abaixo) */
+      lado = subindo ? e.Fh.clone().negate().addScaledVector(e.Rh, ladoDeSair * 0.9) : e.Fh.clone();
     }
     lado.normalize();
 
@@ -1645,14 +1648,17 @@ AFRAME.registerComponent('vida-animal', {
     for (let tentativa = 0; tentativa < 14 && !pouso; tentativa++) {
       const longe = subindo ? this.sorteia(0.8, 1.3) : Math.max(this.raio + 0.4, 1.0) + this.sorteia(0, 1.2);
       const giro = this.sorteia(-0.7, 0.7);
-      const d = lado.clone().multiplyScalar(Math.cos(giro)).addScaledVector(e.Fh, subindo ? 0 : Math.sin(giro) + 0.3)
-        .addScaledVector(e.Rh, subindo ? Math.sin(giro) : 0).normalize();
+      const d = subindo
+        ? lado.clone().addScaledVector(e.Rh, ladoDeSair * Math.abs(Math.sin(giro)) * 0.5).normalize()
+        : lado.clone().multiplyScalar(Math.cos(giro)).addScaledVector(e.Fh, Math.sin(giro) + 0.3).normalize();
       const x = e.C.x + d.x * longe;
       const z = e.C.z + d.z * longe;
       this.aux.set(x, 0, z).sub(chao.o);
       const u = this.aux.dot(chao.u);
       const v = this.aux.dot(chao.v);
-      if (u >= chao.u0 && u <= chao.u1 && v >= chao.v0Livre && v <= chao.v1 && !this.dentroDeObstaculo(x, z)) {
+      /* só quem subiu pousa atrás da pessoa; os demais, à frente */
+      if (u >= chao.u0 && u <= chao.u1 && v >= (subindo ? chao.v0Livre : chao.v0) && v <= chao.v1
+          && !this.dentroDeObstaculo(x, z)) {
         pouso = { x: x, z: z, u: u, v: v };
       }
     }
@@ -1661,10 +1667,15 @@ AFRAME.registerComponent('vida-animal', {
     }
 
     const inicio = this.el.object3D.position.clone().addScaledVector(this.sup.n, 0.12);
-    this.curva = new T.CatmullRomCurve3([
-      this.el.object3D.position.clone(), inicio, A, centro, B,
-      new T.Vector3(pouso.x, 0.25, pouso.z), new T.Vector3(pouso.x, 0.002, pouso.z)
-    ], false, 'centripetal');
+    const pontos = [this.el.object3D.position.clone(), inicio, A, centro, B];
+    if (subindo) {
+      /* depois de subir, passa alto e para o lado, longe da cabeça,
+         antes de descer atrás da pessoa */
+      pontos.push(e.C.clone().addScaledVector(e.Up, 0.9).addScaledVector(e.Rh, ladoDeSair * 0.8)
+        .addScaledVector(e.Fh, -0.2));
+    }
+    pontos.push(new T.Vector3(pouso.x, 0.25, pouso.z), new T.Vector3(pouso.x, 0.002, pouso.z));
+    this.curva = new T.CatmullRomCurve3(pontos, false, 'centripetal');
     this.voo = { t: 0, duracao: Math.max(1.4, this.curva.getLength() / this.sorteia(1.8, 3.0)), pouso: pouso,
                  menor: Infinity, somDeNovo: false };
     this.estado = 'voando';
