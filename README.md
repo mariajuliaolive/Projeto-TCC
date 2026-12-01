@@ -592,7 +592,9 @@ No Supabase:
    (participantes sem e-mail, sessoes, por animal, rastreio, questionario
    final e conferencia).
 3. `supabase/consultas.sql` traz consultas prontas e, no fim, os comandos
-   para apagar os dados de teste antes da coleta.
+   para apagar os dados de teste antes da coleta. `supabase/limpeza.sql`
+   mantem UM participante (pelo codigo) e apaga todo o resto, em passos:
+   ver, conferir, apagar (tudo ou nada) e, se quiser, renumerar.
 4. `supabase/admin.sql` libera a LEITURA so para a conta administradora,
    usada pela area do pesquisador (abaixo).
 
