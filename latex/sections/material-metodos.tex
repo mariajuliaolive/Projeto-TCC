@@ -163,16 +163,16 @@ modelos e sons, em \texttt{assets}; os roteiros do banco, em
 \texttt{js/comum} & usado por várias páginas: os dados dos animais e
 níveis (\texttt{dados.js}), os textos dos questionários
 (\texttt{pesquisa.js}), a persistência (\texttt{armazenamento.js}), a
-configuração do banco, a leitura do controle e funções gerais & 1.796 \\
+configuração do banco, a leitura do controle e funções gerais & 1.804 \\
 \texttt{js/paginas} & o comportamento de cada página fora da cena:
 página inicial, cadastro, seleção, preparo do VR Box, finalização,
 regras da tela de resultados e área do pesquisador & 3.073 \\
 \texttt{js/cena} & a cena tridimensional: montagem e condução da sessão
 (\texttt{experiencia.js}), cenários, comportamento dos animais,
 métricas, sons, painel de interface, modo VR Box, controle por toque,
-animações e portas dos móveis & 8.651 \\
+animações e portas dos móveis & 9.151 \\
 \midrule
-\multicolumn{2}{l}{Total} & 13.520 \\
+\multicolumn{2}{l}{Total} & 14.028 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1397,6 +1397,30 @@ com fatores de velocidade de 0,53 a 1,54. Nos Níveis~1 a~3 não há ida
 até os pés nem bote. Os testes anteriores de comportamento, métricas,
 combinações de animais e níveis, fluxo, VR Box, painel e resultados
 continuaram aprovados.
+
+\paragraph{Verificação das baratas nos armários, dos sapos e das cobras.}
+Na cozinha, no Nível~5, sete baratas ficaram nos armários (três na
+frente de portas e quatro dentro, em três portas) e, no Nível~3, três
+(duas na frente, uma dentro); com as portas fechadas, as da frente
+permaneceram pousadas e as de dentro ocultas, sem se deslocar. Aberta uma
+porta, todas as baratas dela saíram, desceram ao chão e se afastaram do
+armário (até 1,2 a 3,9~m), com atrasos de 0,3, 1,0 e 2,0~s e direções de
+13°, 41° e 75° no Nível~5, e continuaram se movendo nos 4~s seguintes; as
+das portas que não foram abertas continuaram esperando. No Nível~1 não há
+baratas nos armários. O quintal passou a ter 10 sapos no Nível~3 e 24 no
+Nível~5 (antes, 6 e 15), com o corpo nos cinco tons de marrom-ocre e
+nenhum verde; os que já estão na cena ocuparam de cinco a seis regiões
+diferentes do gramado, a pelo menos 2~m um do outro no Nível~5. No
+Nível~5, ao longo de 30~s, a cobra de papel rápido rastejou a 0,35~m/s e
+a lenta a 0,08~m/s; as hesitantes só começaram a se mover aos 6,1 e
+8,5~s; a errante fez o caminho mais curvo (3,7~rad/m, contra 0,3 a
+0,6~rad/m das demais); e a atenta entrou duas vezes em alerta, com a
+cabeça erguida. No Nível~3, cada uma das três cobras teve papel,
+velocidade de animação e ritmo de serpenteio próprios, e todas se
+moveram. Na mesma ocasião foi corrigido um defeito anterior: um animal
+que nascesse dentro do raio de um obstáculo (uma árvore, um móvel) ficava
+preso, porque todo passo era recusado; agora os passos que o afastam do
+obstáculo são permitidos.
 
 \paragraph{Verificação da área do pesquisador.} A área do pesquisador
 foi verificada em teste automatizado no navegador, com o serviço do
