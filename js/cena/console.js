@@ -56,6 +56,7 @@ AFRAME.registerComponent('console-cena', {
     /* rodapé, atualizado durante a sessão */
     tempo: { type: 'string', default: '00:00' },
     desconforto: { type: 'string', default: '' },
+    proximo: { type: 'string', default: '' },
 
     /* tamanho do plano, em metros */
     largura: { type: 'number', default: 0.74 },
@@ -203,7 +204,7 @@ AFRAME.registerComponent('console-cena', {
 
     /* ---------- faixa de cima: qual animal, qual fobia ---------- */
     if (d.animal) {
-      const corpo = L * 0.040;
+      const corpo = L * 0.048;
       ctx.font = '600 ' + corpo + 'px ' + this.FONTE;
       ctx.fillStyle = this.COR.suave;
 
@@ -216,14 +217,14 @@ AFRAME.registerComponent('console-cena', {
     }
 
     /* ---------- nível ---------- */
-    const tamNivel = L * 0.074;
+    const tamNivel = L * 0.092;
     ctx.font = '700 ' + tamNivel + 'px ' + this.FONTE;
     ctx.fillStyle = this.COR.ciano;
     ctx.fillText(`NÍVEL ${d.nivel} DE ${d.total}`, margem, y);
     y += tamNivel * 1.25;
 
     if (d.nivelNome) {
-      const tamNome = L * 0.054;
+      const tamNome = L * 0.066;
       ctx.font = '400 ' + tamNome + 'px ' + this.FONTE;
       ctx.fillStyle = this.COR.texto;
       ctx.fillText(d.nivelNome, margem, y);
@@ -251,15 +252,15 @@ AFRAME.registerComponent('console-cena', {
     if (d.instrucao) {
       /* Letra maior (pedido na revisão da experiência): 5% da largura. Se a
          instrução não couber até o rodapé, a letra diminui aos
-         poucos, até 75% disso, em vez de invadir o rodapé. */
-      let tamTexto = L * 0.050;
+         poucos, até dois terços disso, em vez de invadir o rodapé. */
+      let tamTexto = L * 0.060;
       ctx.font = '400 ' + tamTexto + 'px ' + this.FONTE;
       ctx.fillStyle = this.COR.texto;
 
       let linhas = this.quebrarEmLinhas(d.instrucao, L - margem * 2);
       let alturaLinha = tamTexto * 1.35;
-      const ateORodape = A - margem - L * 0.044 - L * 0.05 - y;
-      while (linhas.length * alturaLinha > ateORodape && tamTexto > L * 0.0375) {
+      const ateORodape = A - margem - L * 0.058 - L * 0.040 * 1.15 - L * 0.035 - y;
+      while (linhas.length * alturaLinha > ateORodape && tamTexto > L * 0.040) {
         tamTexto = tamTexto * 0.95;
         ctx.font = '400 ' + tamTexto + 'px ' + this.FONTE;
         linhas = this.quebrarEmLinhas(d.instrucao, L - margem * 2);
@@ -276,18 +277,19 @@ AFRAME.registerComponent('console-cena', {
        Fica ancorado embaixo, e não depois do texto: assim ele
        não dança quando a instrução tem uma linha a mais.
 
-       São até duas medidas (tempo e desconforto), distribuídas no vão. As que não se
+       São até três medidas (tempo, desconforto e próximo nível), distribuídas no vão. As que não se
        aplicam ao nível simplesmente não aparecem — campo vazio
        em painel pequeno só ocupa espaço. */
-    const tamRodape = L * 0.044;
-    const tamRotulo = L * 0.033;
+    const tamRodape = L * 0.058;
+    const tamRotulo = L * 0.040;
     const yRodape = A - margem - tamRodape;
 
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.10)';
     ctx.lineWidth = L * 0.003;
     ctx.beginPath();
-    ctx.moveTo(margem, yRodape - L * 0.034);
-    ctx.lineTo(L - margem, yRodape - L * 0.034);
+    const yLinha = yRodape - tamRotulo * 1.15 - L * 0.02;
+    ctx.moveTo(margem, yLinha);
+    ctx.lineTo(L - margem, yLinha);
     ctx.stroke();
 
     const medidas = [{ rotulo: 'TEMPO', valor: d.tempo, cor: this.COR.texto }];
@@ -295,6 +297,12 @@ AFRAME.registerComponent('console-cena', {
     if (d.desconforto) {
       medidas.push({
         rotulo: 'DESCONFORTO', valor: d.desconforto, cor: this.COR.ciano
+      });
+    }
+
+    if (d.proximo) {
+      medidas.push({
+        rotulo: 'PRÓXIMO', valor: d.proximo, cor: this.COR.verde
       });
     }
 
@@ -668,7 +676,7 @@ AFRAME.registerComponent('console-flutuante', {
     this.giroAlvo = 0;
     this.elev = null;
     this.dist = this.data.distanciaAlto;
-    this.tam = 0.6;
+    this.tam = 0.7;
     this.pulso = 0;
     this.inclinacao = 0;
 
@@ -791,8 +799,17 @@ AFRAME.registerComponent('console-flutuante', {
     /* tamanho e distância de cada estado; a elevação é a do
        CENTRO do conjunto */
     const altura = d.topo - d.base;
-    const tamAlvo = this.aberto ? 0.85 : 0.6;
     const distAlvo = this.aberto ? d.distanciaAberto : d.distanciaAlto;
+    /* aberto, o painel fica grande (115%), mas nunca mais largo
+       que a tela: no celular em pé, o campo de visão horizontal é
+       estreito e os botões das pontas sairiam da imagem */
+    let tamAberto = 1.15;
+    const lente = this.el.sceneEl.camera;
+    if (lente && lente.aspect && !this.el.sceneEl.is('vr-mode')) {
+      const meiaLargura = Math.atan(Math.tan(lente.fov * Math.PI / 360) * lente.aspect);
+      tamAberto = Math.min(tamAberto, 2 * distAlvo * Math.tan(meiaLargura) * 0.94 / (d.largura * d.escala));
+    }
+    const tamAlvo = this.aberto ? tamAberto : 0.7;
     const meiaAltura = Math.atan2(altura * tamAlvo * d.escala / 2, distAlvo) * 180 / Math.PI;
     const elevAlvo = d.repouso + (this.aberto ? d.centroAberto : d.bordaAlta + meiaAltura);
     if (this.elev === null) {
@@ -894,5 +911,59 @@ AFRAME.registerComponent('anel-tempo', {
       thetaStart: 90 - andamento * 360,
       thetaLength: Math.max(andamento * 360, 0.01)
     });
+  }
+});
+
+/* =========================================================
+   COMPONENTE "cronometro"
+   ---------------------------------------------------------
+   O tempo do nível, mostrado no console.
+
+   A primeira versão contava com setInterval, um relógio à
+   parte do desenho da cena, que começava ao abrir a página e
+   não sabia quando o nível começava nem quando a cena parava.
+   Este conta no tick, o mesmo laço que desenha a cena (e que
+   roda também dentro do modo VR), e só enquanto está ligado:
+
+   - liga quando o nível começa de fato (a medição começa; no VR
+     Box, depois de a pessoa dizer que está pronta);
+   - zera a cada nível;
+   - um quadro de mais de 1 s é a volta de uma pausa (tela
+     apagada, aba em segundo plano) e não conta, como nas
+     métricas.
+
+   A cada segundo novo, avisa com o evento "cronometro".
+   ========================================================= */
+AFRAME.registerComponent('cronometro', {
+  init: function () {
+    this.segundos = 0;
+    this.ultimo = -1;
+    this.ativo = false;
+  },
+
+  zerar: function () {
+    this.segundos = 0;
+    this.ultimo = -1;
+    this.avisar();
+  },
+
+  ligar: function (sim) {
+    this.ativo = Boolean(sim);
+  },
+
+  avisar: function () {
+    const s = Math.floor(this.segundos);
+    if (s !== this.ultimo) {
+      this.ultimo = s;
+      this.el.emit('cronometro', { segundos: s }, false);
+    }
+  },
+
+  tick: function (tempo, intervalo) {
+    if (!this.ativo || !intervalo || intervalo > 1000) {
+      return;
+    }
+    this.segundos = this.segundos + intervalo / 1000;
+    this.avisar();
   }
 });

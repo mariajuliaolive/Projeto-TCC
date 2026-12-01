@@ -258,7 +258,11 @@ da area principal do campo de visao, so com a fileira de botoes
 aparecendo no alto. Quando a pessoa olha para cima (20 graus acima da
 inclinacao de repouso), ou aponta para ele, desce suavemente para a
 frente dela; quando volta a olhar para a frente (menos de 6 graus) e nao
-esta apontando, sobe de novo. A mensagem do nivel mora nele; o painel de
+esta apontando, sobe de novo. Ele mostra o animal, o nivel atual, a instrucao, o tempo do nivel
+(componente `cronometro`, contado no laco de desenho da cena, zerado e
+ligado quando a medicao do nivel comeca), o ultimo desconforto e o
+proximo nivel; o botao de avancar diz para onde leva ("Ir ao Nivel 3").
+Tudo e atualizado a cada troca de nivel. A mensagem do nivel mora nele; o painel de
 avisos (`aviso-flutuante`) so aparece para avisos curtos (desce por 3 s)
 e para a preparacao do VR Box.
 

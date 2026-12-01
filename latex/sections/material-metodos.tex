@@ -165,9 +165,9 @@ regras da tela de resultados & 1.993 \\
 \texttt{js/cena} & a cena tridimensional: montagem e condução da sessão
 (\texttt{experiencia.js}), cenários, comportamento dos animais,
 métricas, sons, painel de interface, modo VR Box, controle por toque,
-animações e portas dos móveis & 7.446 \\
+animações e portas dos móveis & 7.954 \\
 \midrule
-\multicolumn{2}{l}{Total} & 11.217 \\
+\multicolumn{2}{l}{Total} & 11.725 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -197,11 +197,22 @@ A interface da experiência é construída como objeto da cena
 tridimensional, e não como camada de HTML sobreposta. A razão é técnica:
 ao entrar em modo de Realidade Virtual, o navegador exibe apenas o
 conteúdo tridimensional, e qualquer elemento em HTML desaparece. O
-painel mostra o nível, a instrução, o tempo e o último desconforto
-relatado, com os botões de avançar, sair, ligar o som e relatar
-desconforto em escala de 0 a 10. A letra do painel e dos botões foi
-aumentada na revisão da experiência, e o texto que
-não cabe diminui aos poucos até caber, em vez de sair pela borda.
+painel mostra o animal, o nível atual e o seu nome, a instrução, o
+tempo decorrido no nível, o último desconforto relatado e o próximo
+nível, com os botões de avançar, sair, ligar o som e relatar
+desconforto em escala de 0 a 10. Todos esses campos são preenchidos a
+partir do estado da experiência e atualizados a cada troca de nível: o
+botão de avançar mostra para onde leva (``Ir ao Nível 3'', por exemplo,
+ou ``Último nível'' no Nível~5), e o campo \emph{próximo} acompanha o
+nível atual. O tempo é contado por um cronômetro ligado ao laço de
+desenho da cena, que soma o intervalo real entre os quadros: ele zera e
+começa a contar quando a medição do nível começa (no VR Box, depois de a
+pessoa confirmar que está pronta), e para quando a sessão é encerrada.
+Na primeira versão o tempo era contado por um temporizador do navegador,
+independente da cena, e o painel podia permanecer em 00:00. A letra do
+painel e dos botões foi aumentada duas vezes na revisão da experiência, e
+o painel aberto ficou cerca de 35\% maior; o texto que não cabe diminui
+aos poucos até caber, em vez de sair pela borda ou invadir o rodapé.
 
 O console não fica na frente dos olhos. Na primeira versão ele ficava ao
 lado (no computador e nos óculos) ou no centro (no celular), e cobria
@@ -249,7 +260,9 @@ Celular em pé (390 $\times$ 844) & 0,46 & 42$^\circ$ \\
 Com 42 graus de abertura, um painel largo, adequado no computador,
 fica cortado na tela de um celular. O console tem, por isso, dois
 arranjos internos: no computador e nos óculos o painel é mais largo; no
-celular, painel e botões encolhem.
+celular, painel e botões encolhem. Além disso, o tamanho do console
+aberto é limitado pela abertura horizontal da tela, para que os botões
+das pontas não saiam da imagem no celular em pé.
 
 A seleção de alvos exigiu dois apontadores. Em celulares, a seleção se
 dá pelo olhar: a mira fica no centro da tela e aciona o alvo sobre o
@@ -1085,7 +1098,14 @@ nenhum animal visível; olhar para cima o fez descer de forma gradual, em
 cerca de 1~s, para a frente do olhar (a 13° do centro da visão); baixar
 o olhar até os botões de baixo não o fez subir; a escala de desconforto
 abriu à frente do olhar; e voltar a olhar para a frente o devolveu ao
-alto.
+alto. Avançando do Nível~1 ao~5 na mesma página, o painel mostrou, em
+cada nível, o número, o nome e a instrução do nível atual, o campo
+\emph{próximo} com o nível seguinte (``último'' no Nível~5) e o botão
+de avançar com o rótulo correspondente; o cronômetro voltou a 00:00 a
+cada troca e avançou cerca de 3~s em 3~s de espera; o desconforto
+relatado num nível não permaneceu no seguinte. No VR Box, o cronômetro
+ficou parado em 00:00 até a confirmação de que a pessoa estava pronta e
+passou a contar em seguida.
 
 \paragraph{Desempenho.} A Tabela~\ref{tab:desempenho} compara a taxa de
 quadros antes e depois de um conjunto de otimizações

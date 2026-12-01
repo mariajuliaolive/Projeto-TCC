@@ -1026,24 +1026,28 @@ function iniciarExperiencia() {
     });
   }
 
+  /* Os tamanhos foram aumentados na revisão do painel: painel mais
+     alto, botões maiores e a letra maior em tudo (console-cena e
+     painel-texto). O conjunto continua organizado em painel em
+     cima e duas fileiras de três botões embaixo. */
   function layoutLateral() {
-    informarTamanho(0.32, -0.46, 0.74, 1);
-    painelConsole.setAttribute('console-cena', { largura: 0.72, altura: 0.52 });
-    painelConsole.setAttribute('position', '0 0.06 0');
+    informarTamanho(0.44, -0.50, 0.82, 1);
+    painelConsole.setAttribute('console-cena', { largura: 0.80, altura: 0.68 });
+    painelConsole.setAttribute('position', '0 0.10 0');
 
     botoes3d.forEach(function (botao) { botao.setAttribute('visible', true); });
-    medirBotoes(0.235, 0.095, 0.245, 0.300, 0.110);
+    medirBotoes(0.262, 0.115, 0.272, 0.305, 0.130);
     painelAjuda.setAttribute('painel-texto', { largura: 0.92, altura: 0.42 });
     avisoAbertura.setAttribute('painel-texto', { largura: 0.90, altura: 0.34 });
   }
 
   function layoutCelular() {
-    informarTamanho(0.25, -0.41, 0.62, 1);
-    painelConsole.setAttribute('console-cena', { largura: 0.60, altura: 0.44 });
-    painelConsole.setAttribute('position', '0 0.03 0');
+    informarTamanho(0.36, -0.46, 0.66, 1);
+    painelConsole.setAttribute('console-cena', { largura: 0.64, altura: 0.60 });
+    painelConsole.setAttribute('position', '0 0.06 0');
 
     botoes3d.forEach(function (botao) { botao.setAttribute('visible', true); });
-    medirBotoes(0.195, 0.082, 0.205, 0.270, 0.095);
+    medirBotoes(0.212, 0.100, 0.220, 0.285, 0.115);
 
     /* 0,92 m a 1,10 m de distância dão 45 graus de largura, e a
        tela de um celular em pé só tem 42: o painel de ajuda
@@ -1176,8 +1180,10 @@ function iniciarExperiencia() {
   }
 
   /* =========================================================
-     10. TEMPO DA SESSÃO
-     setInterval executa a função a cada 1000 ms (1 segundo).
+     10. TEMPO DO NÍVEL
+     Contado pelo componente "cronometro" (console.js), no mesmo
+     laço que desenha a cena: começa quando o nível começa
+     (ligarMedidor), zera a cada nível e para nas pausas.
      ========================================================= */
   let segundos = 0;
 
@@ -1185,13 +1191,16 @@ function iniciarExperiencia() {
     return String(n).padStart(2, '0');
   }
 
-  setInterval(function () {
-    segundos = segundos + 1;
-    const min = Math.floor(segundos / 60);
-    const seg = segundos % 60;
-    tempoTexto = doisDigitos(min) + ':' + doisDigitos(seg);
+  rig.setAttribute('cronometro', '');
+  rig.addEventListener('cronometro', function (evento) {
+    segundos = evento.detail.segundos;
+    tempoTexto = doisDigitos(Math.floor(segundos / 60)) + ':' + doisDigitos(segundos % 60);
     atualizarConsole();
-  }, 1000);
+  });
+
+  function oCronometro() {
+    return rig.components && rig.components.cronometro;
+  }
 
   /* =========================================================
      11. ESCALA DE DESCONFORTO (autorrelato de 0 a 10)
@@ -1623,7 +1632,9 @@ function iniciarExperiencia() {
       nivelNome: nivel.nome,
       instrucao: nivel.instrucao,
       tempo: tempoTexto,
-      desconforto: desconfortoTexto
+      desconforto: desconfortoTexto,
+      /* calculado do nível ATUAL, a cada atualização */
+      proximo: buscarNivel(nivel.numero + 1) ? 'Nível ' + (nivel.numero + 1) : 'último'
     });
   }
 
@@ -1688,10 +1699,11 @@ function iniciarExperiencia() {
      para os avisos curtos e para a preparação do VR Box */
   avisoAbertura.setAttribute('painel-texto', { titulo: '', texto: '', destacado: true });
 
+  /* o botão diz para qual nível leva, calculado do nível ATUAL */
   function rotularBotaoProximo() {
     btn3dProximo.setAttribute('painel-texto', 'texto',
       buscarNivel(nivel.numero + 1)
-        ? 'Próximo nível'
+        ? 'Ir ao Nível ' + (nivel.numero + 1)
         : (Armazenamento.participante() ? 'Concluir' : 'Último nível'));
   }
 
@@ -2043,6 +2055,11 @@ function iniciarExperiencia() {
 
     if (medidor && copias.length && !medindo) {
       medindo = true;
+      const cronometro = oCronometro();
+      if (cronometro) {
+        cronometro.zerar();
+        cronometro.ligar(true);
+      }
       medidor.comecar(camera, copias.map(function (c) { return c.raiz; }));
       medidor.definirSom(somLigado);
       marcar('nivel-iniciado', {
@@ -2110,6 +2127,10 @@ function iniciarExperiencia() {
     }
     sessaoFechada = true;
     medidor.parar();
+    const cronometro = oCronometro();
+    if (cronometro) {
+      cronometro.ligar(false);
+    }
 
     const resumo = resumoDoNivel(encerramento);
     Armazenamento.registrarMetricas(sessao, resumo, encerramento === 'proximo');
