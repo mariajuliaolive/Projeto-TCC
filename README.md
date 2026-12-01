@@ -55,6 +55,7 @@ selecao.html       escolha do estimulo, do nivel e do modo (tela ou VR Box)
 vrbox.html         preparar o VR Box: controle, calibracao, ajuste das lentes
 experiencia.html   cena 3D em A-Frame
 final.html         questionario final de percepcao e tela de resultados
+admin.html         area do pesquisador (acesso restrito): acompanhamento e exportacao
 
 css/               um arquivo por pagina, mais base.css (comum a todas)
 
@@ -132,6 +133,9 @@ index.html -> cadastro.html -> selecao.html -> experiencia.html?animal=<id>&nive
                                      |
                                      +-> vrbox.html -> experiencia.html?...&vrbox=1 (dentro de um quadro)
 ```
+
+A area do pesquisador (`admin.html`) fica fora desse fluxo; o link esta
+no rodape da pagina inicial.
 
 A escolha viaja pela URL, entao cada cenario pode ser aberto direto para
 teste isolado. Exemplos:
@@ -508,6 +512,48 @@ No Supabase:
    final e conferencia).
 3. `supabase/consultas.sql` traz consultas prontas e, no fim, os comandos
    para apagar os dados de teste antes da coleta.
+4. `supabase/admin.sql` libera a LEITURA so para a conta administradora,
+   usada pela area do pesquisador (abaixo).
+
+### Area do pesquisador (`admin.html`)
+
+Fluxo: participante faz a experiencia -> os dados sao gravados sozinhos
+-> ficam no banco -> a pesquisadora entra em `admin.html` e acompanha.
+
+**Como ativar (uma vez):**
+
+1. Supabase -> Authentication -> Users -> Add user -> Create new user:
+   seu e-mail e uma senha forte, com "Auto Confirm User".
+2. Supabase -> Authentication -> Sign In / Providers: desligue
+   "Allow new users to sign up" (ninguem cria conta pelo site).
+3. SQL Editor -> cole `supabase/admin.sql` -> Run.
+4. SQL Editor, trocando pelo seu e-mail:
+   `insert into administradores (user_id) select id from auth.users where email = 'SEU_EMAIL_AQUI' on conflict do nothing;`
+5. Abra `admin.html` e entre.
+
+**Quem consegue ler:** so quem entrou com e-mail e senha E esta na tabela
+`administradores`. A regra esta no banco (funcao `eh_admin()` e politicas
+de leitura), entao alterar a pagina no navegador nao da acesso a nada. A
+pagina nao altera nem apaga dados. A sessao fica so na aba
+(sessionStorage) e acaba ao fechar a aba ou clicar em Sair.
+
+**O que mostra** (com filtros de periodo, participante, animal e nivel):
+
+- Visao geral: indicadores e seis graficos (participantes por nivel,
+  distancia minima, tempo de exposicao, desconforto, medo declarado e
+  questionario final), cada um com "Ver tabela".
+- Participantes e etapas: cadastro, rastreio, niveis 1 a 5 (concluido,
+  iniciado ou nao feito) e questionario final de cada participante.
+- Historico de sessoes, com as metricas gravadas.
+- Detalhe de um participante (clique na linha): perfil, rastreio,
+  metricas por nivel, relatos de desconforto, questionario final e as
+  frases da tela de resultados. O e-mail fica oculto ate ser pedido.
+- Exportar: `sessoes_e_metricas.csv`, `participantes.csv` e `eventos.csv`
+  (separador `;`, virgula decimal, sem e-mail).
+
+A pagina rele o banco a cada 20 s (pode desligar) e avisa quantos
+registros novos chegaram. Os graficos sao SVG desenhados pelo
+`admin.js`, sem biblioteca externa.
 
 A chave do Supabase que fica no codigo e a **publica**
 (`sb_publishable_...`). A chave secreta nunca entra em arquivo nenhum do

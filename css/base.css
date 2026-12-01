@@ -340,3 +340,7 @@ img, svg {
     transform: none;
   }
 }
+
+/* link discreto do rodapé (área do pesquisador) */
+.rodape__link { color: var(--texto-suave); text-decoration: underline; text-underline-offset: 3px; }
+.rodape__link:hover { color: var(--texto); }

@@ -36,7 +36,7 @@ efetivamente empregadas e o papel de cada uma.
 \toprule
 \textbf{Tecnologia} & \textbf{Uso no protótipo} \\
 \midrule
-HTML5 & estrutura das seis páginas e descrição declarativa da cena
+HTML5 & estrutura das sete páginas e descrição declarativa da cena
 tridimensional (elementos do A-Frame) \\
 CSS3 & aparência das páginas de cadastro, seleção, preparo do VR Box e
 finalização, com leiaute adaptado a computador e celular \\
@@ -85,8 +85,9 @@ registrada no arquivo de créditos do projeto.
 
 \subsubsection{Fluxo de uso}
 
-O sistema é composto por seis páginas, percorridas na ordem da
-Tabela~\ref{tab:fluxo}. A passagem de uma para a outra é feita por
+O participante percorre seis páginas, na ordem da
+Tabela~\ref{tab:fluxo}. Uma sétima página, a área do pesquisador, fica
+fora desse percurso e tem acesso restrito (Seção~\ref{sec:admin}). A passagem de uma para a outra é feita por
 endereço, e o que uma página precisa da anterior (o participante, o
 animal, o nível, o modo de uso) é guardado no próprio navegador.
 
@@ -116,6 +117,10 @@ interface, a escala de desconforto e os controles de avançar de nível e
 sair \\
 Finalização & questionário final (Apêndice~B) e, em seguida, tela de
 resultados \\
+\midrule
+Área do pesquisador & fora do percurso do participante e com acesso
+restrito: acompanhamento dos dados gravados, por participante, animal e
+nível, e exportação para análise (Seção~\ref{sec:admin}) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -160,14 +165,14 @@ níveis (\texttt{dados.js}), os textos dos questionários
 (\texttt{pesquisa.js}), a persistência (\texttt{armazenamento.js}), a
 configuração do banco, a leitura do controle e funções gerais & 1.784 \\
 \texttt{js/paginas} & o comportamento de cada página fora da cena:
-página inicial, cadastro, seleção, preparo do VR Box, finalização e
-regras da tela de resultados & 1.994 \\
+página inicial, cadastro, seleção, preparo do VR Box, finalização,
+regras da tela de resultados e área do pesquisador & 3.073 \\
 \texttt{js/cena} & a cena tridimensional: montagem e condução da sessão
 (\texttt{experiencia.js}), cenários, comportamento dos animais,
 métricas, sons, painel de interface, modo VR Box, controle por toque,
 animações e portas dos móveis & 8.033 \\
 \midrule
-\multicolumn{2}{l}{Total} & 11.811 \\
+\multicolumn{2}{l}{Total} & 12.890 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1015,12 +1020,18 @@ Tabela~\ref{tab:variaveis} e a forma de encerramento \\
 \end{tabular}
 \end{table}
 
+Uma oitava tabela, \texttt{administradores}, não guarda dados da
+pesquisa: registra apenas quais contas podem ler os dados pela área do
+pesquisador (Seção~\ref{sec:admin}).
+
 O acesso a partir da aplicação é restrito por políticas de segurança
 em nível de linha: o navegador pode apenas \emph{inserir} registros, e
 não lê, altera nem apaga dados de ninguém. A leitura para análise é
-feita pela pesquisadora, por acesso administrativo, por meio de visões
-que substituem os identificadores internos pelo código do participante
-e omitem o e-mail. A separação entre o dado identificável e o dado de
+feita pela pesquisadora, de duas formas: pelo painel do próprio
+Supabase, por meio de visões que substituem os identificadores internos
+pelo código do participante e omitem o e-mail; e pela área do
+pesquisador do próprio sistema (Seção~\ref{sec:admin}), que só lê com
+uma conta cadastrada como administradora. A separação entre o dado identificável e o dado de
 análise cumpre o que o termo de consentimento promete e permite que a
 análise seja refeita sem acesso a informação pessoal. Nenhuma chave de
 acesso ou credencial é reproduzida neste texto.
@@ -1052,6 +1063,75 @@ Nível~5. Cada frase informa os números que a originaram. Os números
 vêm de uma cópia local exata do que foi enviado ao banco, e a tela é
 mostrada apenas depois do questionário final, para não influenciar as
 respostas, com o aviso de que não constitui diagnóstico.
+
+\subsubsection{Área do pesquisador}
+\label{sec:admin}
+
+A área do pesquisador é uma página separada da experiência, destinada a
+acompanhar os dados à medida que são gravados. O fluxo completo fica
+assim: o participante faz a experiência; o navegador dele grava os
+registros no banco automaticamente; e a pesquisadora, ao entrar na área
+do pesquisador, vê esses registros organizados.
+
+\paragraph{Acesso restrito.} A regra de acesso está no banco, e não na
+página. A chave pública da aplicação continua apenas inserindo
+registros. Para ler, é preciso entrar com e-mail e senha no serviço de
+autenticação do Supabase, numa conta que esteja cadastrada numa tabela
+de administradores. Uma função do banco verifica, a cada leitura, se a
+conta que pede os dados está nessa tabela, e as políticas de segurança
+em nível de linha só devolvem registros quando a resposta é positiva.
+Assim, quem não entrou não lê nada, e uma conta que entrou mas não é
+administradora também não lê nada, mesmo que a página seja alterada no
+navegador. A área do pesquisador não altera nem apaga registros. A
+senha é enviada diretamente ao serviço de autenticação e não fica
+guardada; a sessão fica na memória da aba e termina quando ela é
+fechada ou quando a pesquisadora sai. O roteiro que cria a tabela de
+administradores, a função e as políticas está versionado na pasta
+\texttt{supabase}, sem nenhum endereço de e-mail ou chave, e o cadastro
+da conta administradora é feito pela pesquisadora no próprio painel do
+Supabase.
+
+\paragraph{O que a página mostra.} Os dados podem ser filtrados por
+período, participante, animal e nível, e o filtro vale para todos os
+quadros. A página é organizada em quatro partes:
+\begin{itemize}
+  \item \textbf{Visão geral}: indicadores (participantes cadastrados,
+  quantos fizeram ao menos um nível, quantos concluíram o Nível~5,
+  sessões, tempo total de exposição, média do desconforto máximo
+  relatado e questionários finais respondidos) e seis gráficos:
+  participantes que chegaram a cada nível; distância mínima média por
+  nível e animal; tempo de exposição médio por nível; desconforto
+  máximo médio por nível; medo declarado médio por animal; e média de
+  cada pergunta do questionário final. Cada gráfico mostra o valor ao
+  passar o cursor ou o foco do teclado sobre a barra e traz os mesmos
+  números em forma de tabela, para que a leitura não dependa de cor nem
+  de mouse. Os gráficos são desenhados em SVG pela própria página, sem
+  biblioteca externa, e cada animal tem sempre a mesma cor.
+  \item \textbf{Participantes e etapas}: uma linha por participante (e
+  por animal, se houver mais de um), indicando se concluiu, iniciou ou
+  não realizou cada etapa: cadastro, questionário de rastreio, cada um
+  dos cinco níveis e questionário final.
+  \item \textbf{Histórico de sessões}: todas as sessões, da mais recente
+  para a mais antiga, com as métricas gravadas e a forma de
+  encerramento.
+  \item \textbf{Exportar}: três planilhas em CSV para a análise (uma
+  linha por sessão com o perfil do participante e todas as métricas;
+  uma linha por participante com o perfil, o rastreio, os níveis e o
+  questionário final; e todos os eventos), sem o e-mail dos
+  participantes.
+\end{itemize}
+Ao selecionar um participante, abre-se o detalhe: cadastro (com o
+e-mail oculto até ser pedido), medo declarado, somas do rastreio,
+métricas de cada nível, relatos de desconforto com o momento em que
+foram feitos, respostas do questionário final e as mesmas frases
+descritivas da tela de resultados, calculadas pelas mesmas regras. A
+página não recalcula as métricas: exibe as que foram gravadas.
+
+\paragraph{Atualização.} A página relê o banco a cada 20~segundos
+(o que pode ser desligado) e informa quantos registros novos chegaram
+desde a leitura anterior. Trata-se de atualização periódica, e não de
+transmissão instantânea; para o acompanhamento de uma sessão de coleta,
+o intervalo é suficiente.
 
 \subsection{Avaliação do protótipo}
 \label{sec:avaliacao}
@@ -1139,6 +1219,26 @@ experiência estava no Nível~2 (diferença média de 135 numa escala de
 em todos os níveis, do~1 ao~5, no celular entrando no modo VR, no
 computador e no VR Box, para o painel e para o botão de avançar, e
 nenhum envio de textura foi recusado.
+
+\paragraph{Verificação da área do pesquisador.} A área do pesquisador
+foi verificada em teste automatizado no navegador, com o serviço do
+Supabase simulado e um conjunto de dados \emph{fictícios} criado apenas
+para o teste (seis participantes inventados, sem relação com a coleta).
+O servidor simulado reproduz a regra do banco: só devolve registros a
+uma conta administradora. Com senha errada, a entrada foi recusada; com
+uma conta válida que não é administradora, a página não exibiu dados;
+nenhuma leitura de tabela saiu sem o token da sessão; e a senha não
+ficou guardada no navegador. Com a conta administradora, os indicadores,
+as etapas de cada participante e o histórico corresponderam aos
+registros do conjunto de teste; o filtro por animal restringiu todos os
+quadros; uma resposta aberta contendo código HTML foi exibida como
+texto, sem ser executada; as planilhas exportadas não continham e-mail;
+a exportação de eventos leu os 4.496 registros em páginas de 1.000, o
+limite por pedido do Supabase; e um registro inserido durante o teste
+apareceu na atualização seguinte, sinalizado como novo. O roteiro de
+acesso ainda precisa ser executado no projeto real do Supabase, e o uso
+da página com os dados da coleta faz parte da etapa de testes com
+participantes.
 
 \paragraph{Desempenho.} A Tabela~\ref{tab:desempenho} compara a taxa de
 quadros antes e depois de um conjunto de otimizações

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- área restrita: não deve aparecer em buscadores -->
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Área do pesquisador | VR Exposição Gradual</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%233ED0C0' d='M3.5 7h17a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5h-5.2q-3.3-3.2-6.6 0H3.5A1.5 1.5 0 0 1 2 15.5v-7A1.5 1.5 0 0 1 3.5 7z'/></svg>" />
+  <link rel="stylesheet" href="css/base.css?v=2026-12-01d" />
+  <link rel="stylesheet" href="css/admin.css?v=2026-12-01d" />
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="cabecalho">
+    <div class="container cabecalho__interno">
+      <a class="logo" href="index.html">
+        <svg class="logo__icone" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3.5 7h17a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5h-5.2q-3.3-3.2-6.6 0H3.5A1.5 1.5 0 0 1 2 15.5v-7A1.5 1.5 0 0 1 3.5 7z" />
+        </svg>
+        <span class="logo__texto">VR<strong>Exposição</strong></span>
+      </a>
+      <div class="adm-conta" id="conta" hidden>
+        <span class="adm-conta__email" id="contaEmail"></span>
+        <button class="adm-botao adm-botao--fantasma" id="botaoSair" type="button">Sair</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="conteudo">
+
+    <!-- ============ ENTRADA ============
+         O site só lê dados com uma conta do Supabase Auth que
+         esteja cadastrada como administradora (supabase/admin.sql).
+         A senha vai direto para o Supabase; nada dela fica no
+         código nem no navegador. -->
+    <section class="adm-entrada" id="telaEntrada">
+      <form class="adm-cartao adm-entrada__form" id="formEntrada" novalidate>
+        <p class="adm-rotulo">Acesso restrito</p>
+        <h1 class="adm-entrada__titulo">Área do pesquisador</h1>
+        <p class="adm-texto-suave">
+          Acompanhamento dos dados coletados nas sessões. Somente a conta
+          cadastrada como administradora consegue ver os dados.
+        </p>
+        <label class="adm-campo">
+          <span>E-mail</span>
+          <input type="email" id="campoEmail" autocomplete="username" required />
+        </label>
+        <label class="adm-campo">
+          <span>Senha</span>
+          <input type="password" id="campoSenha" autocomplete="current-password" required />
+        </label>
+        <p class="adm-mensagem" id="mensagemEntrada" role="alert"></p>
+        <button class="botao botao--principal adm-entrada__botao" id="botaoEntrar" type="submit">Entrar</button>
+        <p class="adm-nota">
+          Protótipo acadêmico. Os dados são descritivos e não constituem
+          diagnóstico.
+        </p>
+      </form>
+    </section>
+
+    <!-- ============ PAINEL ============ -->
+    <section class="adm-painel" id="painel" hidden>
+      <div class="container">
+
+        <div class="adm-topo">
+          <div>
+            <p class="adm-rotulo">Área do pesquisador</p>
+            <h1 class="adm-titulo">Acompanhamento da coleta</h1>
+          </div>
+          <div class="adm-sincronia">
+            <span class="adm-sincronia__ponto" id="pontoSincronia" aria-hidden="true"></span>
+            <span id="estadoSincronia">Carregando…</span>
+            <label class="adm-alternar">
+              <input type="checkbox" id="autoAtualizar" checked />
+              <span>Atualizar a cada 20 s</span>
+            </label>
+            <button class="adm-botao" id="botaoAtualizar" type="button">Atualizar agora</button>
+          </div>
+        </div>
+
+        <!-- filtros: uma linha, valem para tudo abaixo -->
+        <div class="adm-filtros" role="group" aria-label="Filtros">
+          <label class="adm-filtro"><span>Período</span>
+            <select id="filtroPeriodo">
+              <option value="tudo">Todo o período</option>
+              <option value="hoje">Hoje</option>
+              <option value="7">Últimos 7 dias</option>
+              <option value="30">Últimos 30 dias</option>
+            </select>
+          </label>
+          <label class="adm-filtro"><span>Participante</span>
+            <select id="filtroParticipante"><option value="">Todos</option></select>
+          </label>
+          <label class="adm-filtro"><span>Animal</span>
+            <select id="filtroAnimal"><option value="">Todos</option></select>
+          </label>
+          <label class="adm-filtro"><span>Nível</span>
+            <select id="filtroNivel"><option value="">Todos</option></select>
+          </label>
+          <button class="adm-botao adm-botao--fantasma" id="limparFiltros" type="button">Limpar filtros</button>
+        </div>
+
+        <nav class="adm-abas" role="tablist" aria-label="Seções do painel">
+          <button role="tab" class="adm-aba" aria-selected="true" aria-controls="abaGeral" id="tabGeral">Visão geral</button>
+          <button role="tab" class="adm-aba" aria-selected="false" aria-controls="abaEtapas" id="tabEtapas">Participantes e etapas</button>
+          <button role="tab" class="adm-aba" aria-selected="false" aria-controls="abaHistorico" id="tabHistorico">Histórico de sessões</button>
+          <button role="tab" class="adm-aba" aria-selected="false" aria-controls="abaExportar" id="tabExportar">Exportar</button>
+        </nav>
+
+        <!-- VISÃO GERAL -->
+        <div class="adm-conteudo" id="abaGeral" role="tabpanel" aria-labelledby="tabGeral">
+          <div class="adm-indicadores" id="indicadores"></div>
+          <div class="adm-graficos" id="graficos"></div>
+        </div>
+
+        <!-- ETAPAS -->
+        <div class="adm-conteudo" id="abaEtapas" role="tabpanel" aria-labelledby="tabEtapas" hidden>
+          <p class="adm-texto-suave adm-legenda-etapas">
+            <span class="adm-etapa adm-etapa--feita">✓</span> concluído ·
+            <span class="adm-etapa adm-etapa--parcial">…</span> iniciado, sem concluir ·
+            <span class="adm-etapa">–</span> não realizado.
+            Clique em um participante para ver os detalhes.
+          </p>
+          <div class="adm-tabela-rolagem">
+            <table class="adm-tabela" id="tabelaEtapas"></table>
+          </div>
+        </div>
+
+        <!-- HISTÓRICO -->
+        <div class="adm-conteudo" id="abaHistorico" role="tabpanel" aria-labelledby="tabHistorico" hidden>
+          <p class="adm-texto-suave" id="resumoHistorico"></p>
+          <div class="adm-tabela-rolagem">
+            <table class="adm-tabela adm-tabela--densa" id="tabelaHistorico"></table>
+          </div>
+          <button class="adm-botao" id="maisHistorico" type="button" hidden>Mostrar mais</button>
+        </div>
+
+        <!-- EXPORTAR -->
+        <div class="adm-conteudo" id="abaExportar" role="tabpanel" aria-labelledby="tabExportar" hidden>
+          <p class="adm-texto-suave">
+            Planilhas em CSV para a análise do TCC, com todos os registros
+            (os filtros acima não se aplicam). Separador ponto e vírgula e
+            vírgula decimal, como o Excel e o Google Planilhas em português
+            esperam. Nenhuma delas leva o e-mail dos participantes.
+          </p>
+          <div class="adm-exportar" id="listaExportar"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ============ DETALHE DE UM PARTICIPANTE ============ -->
+    <dialog class="adm-detalhe" id="detalhe" aria-labelledby="detalheTitulo">
+      <div class="adm-detalhe__topo">
+        <h2 id="detalheTitulo">Participante</h2>
+        <button class="adm-botao adm-botao--fantasma" id="fecharDetalhe" type="button">Fechar</button>
+      </div>
+      <div id="detalheCorpo"></div>
+    </dialog>
+
+    <div class="adm-dica" id="dica" role="tooltip" hidden></div>
+  </main>
+
+  <footer class="rodape">
+    <div class="container rodape__interno">
+      <p>Trabalho de Conclusão de Curso &middot; Ciência da Computação</p>
+      <p>Área restrita ao pesquisador</p>
+    </div>
+  </footer>
+
+  <script src="js/comum/configuracao.js?v=2026-12-01d"></script>
+  <script src="js/comum/dados.js?v=2026-12-01d"></script>
+  <script src="js/comum/pesquisa.js?v=2026-12-01d"></script>
+  <script src="js/paginas/resultados.js?v=2026-12-01d"></script>
+  <script src="js/paginas/admin.js?v=2026-12-01d"></script>
+</body>
+</html>

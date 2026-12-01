@@ -12,7 +12,7 @@
    experiência. Mudar a cada publicação, junto com o "?v=" dos
    arquivos nas páginas HTML (que força o navegador a baixar a
    versão nova em vez de usar a cópia guardada). */
-const VERSAO_DO_SISTEMA = '2026-12-01c';
+const VERSAO_DO_SISTEMA = '2026-12-01d';
 
 /* ---------------------------------------------------------
    OS CINCO ESTÍMULOS
