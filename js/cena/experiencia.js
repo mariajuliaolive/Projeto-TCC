@@ -1080,7 +1080,11 @@ function iniciarExperiencia() {
 
   function montarAnimais() {
     const noArmario = baratasDosArmarios();
-    const presentes = Math.max(0, Math.min(quantosPresentes(), quantidade - noArmario.length));
+    /* os armários não podem tomar todas as aparições: ao menos um
+       animal ainda aparece no meio do nível (é dele a medida de
+       quanto tempo a pessoa leva para notar um animal) */
+    const resto = quantidade - noArmario.length;
+    const presentes = Math.max(0, Math.min(quantosPresentes(), resto - (resto >= 2 && noArmario.length ? 1 : 0)));
     posicoesPresentes = posicoesDosPresentes(presentes);
     instantes = instantesDeAparicao(Math.max(0, quantidade - noArmario.length - posicoesPresentes.length));
 
