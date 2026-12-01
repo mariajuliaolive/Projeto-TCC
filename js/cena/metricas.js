@@ -38,6 +38,65 @@
                            pessoa olhar para ele
    som_ligado        0–1   fração do tempo com o som ligado
 
+   MEDIDAS EXTRAS DO NÍVEL (evento "resumo-do-nivel")
+
+   tempo_de_costas      0–1   fração do tempo, com algum animal à
+                              vista na cena, em que o animal mais
+                              próximo estava às costas da pessoa
+                              (a mais de 100° da frente do olhar,
+                              no plano do chão): virar-se de costas
+   tempo_alem_do_nivel  0–1   fração do tempo em que a pessoa ficou
+                              MAIS PERTO de um animal do que a
+                              distância do nível (só a própria
+                              pessoa consegue isso: os animais param
+                              nela)
+
+   REAÇÕES (evento "reacao", um por momento-chave)
+
+   Nos momentos em que um animal vem até a pessoa, de propósito,
+   abre-se uma JANELA DE REAÇÃO, ancorada no animal (ou na porta do
+   armário):
+
+     pes-aproximacao  do instante em que o animal parte em direção
+                      aos pés até chegar
+     pes              do instante em que ele chega aos pés até ir
+                      embora (no máximo 8 s)
+     bote             4 s a partir do início do bote
+     rosto            da passagem perto do rosto até 1 s depois de
+                      ela terminar (no máximo 7 s)
+     armario          4 s a partir da abertura de um armário com
+                      baratas
+
+   Em cada janela:
+
+     recuo_m            o quanto a pessoa se afastou do animal (a
+                        parte do deslocamento dela que vai para longe
+                        da posição dele no início da janela), no
+                        máximo alcançado
+     latencia_recuo_s   quanto tempo levou para se afastar 15 cm
+                        (null se não se afastou)
+     deslocamento_m     maior deslocamento da cabeça (3D) desde o
+                        início: no rosto, afastar a cabeça
+     abaixou_m          o quanto a cabeça desceu (agachar, desviar)
+     olhando            fração da janela com o animal a menos de 30°
+                        do centro do olhar
+     agitacao           giro da cabeça na janela (°/s)
+     agitacao_base      giro médio da cabeça nos segundos ANTES da
+                        janela (média móvel de 5 s), para comparação
+     sobressalto        agitacao ≥ 60°/s e ≥ 2 × agitacao_base
+     distancia_min_m    a menor distância (no chão) ao animal
+     desconforto        o maior autorrelato feito durante a janela
+                        ou até 10 s depois dela (null se nenhum)
+     reacao             "recuou"   recuo_m ≥ 0,15 (no rosto, também
+                                   afastar a cabeça 10 cm ou abaixar
+                                   8 cm)
+                        "desviou"  não recuou e olhou o animal menos
+                                   de 30% da janela
+                        "permaneceu"  nenhum dos dois
+
+   A classificação é DESCRITIVA: diz o que a pessoa fez, com os
+   números que a decidiram. Não é escore clínico.
+
    POR QUE A APROXIMAÇÃO NÃO É "A DISTÂNCIA DIMINUIU"
 
    Os animais se movem. Se a distância diminui porque o rato
@@ -60,6 +119,16 @@
    Porque precisa ser chamado a cada quadro pelo próprio laço
    de desenho — que é exatamente quando há o que medir.
    ========================================================= */
+
+/* janelas de reação (ver o cabeçalho) */
+const REACAO_RECUO = 0.15;          // m para contar como recuo
+const REACAO_CABECA = 0.10;         // m de deslocamento da cabeça (rosto)
+const REACAO_ABAIXOU = 0.08;        // m que a cabeça desce (rosto)
+const REACAO_OLHAR = 0.3;           // abaixo disto, desviou o olhar
+const REACAO_SOBRESSALTO = 60;      // °/s
+const REACAO_DESCONFORTO_DEPOIS = 10;  // s depois da janela que ainda contam
+const REACAO_BASE = 5;              // s da média móvel do giro "de base"
+const DE_COSTAS = 100;              // ° entre o olhar e o animal
 
 AFRAME.registerComponent('medidor', {
 
@@ -151,6 +220,13 @@ AFRAME.registerComponent('medidor', {
     this.aparicoes = 0;
     this.latencias = [];
     this.somLigado = false;
+
+    this.tempoDeCostas = 0;       // s com o animal mais próximo às costas
+    this.tempoAlemDoNivel = 0;    // s mais perto que a distância do nível
+    this.agitacaoBase = null;     // °/s, média móvel antes das janelas
+    this.janelas = [];            // reações em andamento
+    this.aguardando = [];         // fechadas, esperando um relato tardio
+    this.reacoesFeitas = [];      // resumos já emitidos
   },
 
   /* ---------------------------------------------------------
@@ -159,11 +235,64 @@ AFRAME.registerComponent('medidor', {
      Quem liga é experiencia.js, quando a pessoa realmente está
      diante da cena (no VR Box, depois de dizer "pronto").
      --------------------------------------------------------- */
-  comecar: function (camera, animais) {
+  comecar: function (camera, animais, opcoes) {
+    this.desligarOuvintes();
     this.camera = camera;
     this.animais = animais || [];
+    this.distanciaNivel = (opcoes && opcoes.distanciaNivel) || null;
     this.ativo = true;
     this.descontinuidade();
+    this.ligarOuvintes();
+  },
+
+  /* Os momentos-chave vêm dos próprios animais (comportamentos.js):
+     a ida aos pés, o bote e a passagem perto do rosto. */
+  ligarOuvintes: function () {
+    const medidor = this;
+    this.ouvintes = [];
+    this.animais.forEach(function (raiz) {
+      const ouvir = function (nome, funcao) {
+        raiz.addEventListener(nome, funcao);
+        medidor.ouvintes.push([raiz, nome, funcao]);
+      };
+      ouvir('animal-pes', function (e) {
+        const fase = e.detail && e.detail.fase;
+        if (fase === 'inicio') {
+          medidor.abrirReacao('pes-aproximacao', raiz.object3D, 30);
+        } else if (fase === 'chegou') {
+          medidor.fecharReacao('pes-aproximacao', raiz.object3D);
+          medidor.abrirReacao('pes', raiz.object3D, 8);
+        } else if (fase === 'fim') {
+          medidor.fecharReacao('pes-aproximacao', raiz.object3D);
+          medidor.fecharReacao('pes', raiz.object3D);
+        }
+      });
+      ouvir('animal-bote', function (e) {
+        if (e.detail && e.detail.fase === 'inicio') {
+          medidor.abrirReacao('bote', raiz.object3D, 4);
+        }
+      });
+      ouvir('animal-passagem', function (e) {
+        const fase = e.detail && e.detail.fase;
+        if (fase === 'inicio') {
+          medidor.abrirReacao('rosto', raiz.object3D, 7, { variante: e.detail.tipo });
+        } else if (fase === 'fim') {
+          /* mais 1 s depois da passagem: a reação vem com atraso */
+          medidor.janelas.forEach(function (j) {
+            if (j.tipo === 'rosto' && j.alvo === raiz.object3D) {
+              j.ate = Math.min(j.ate, medidor.tempoAtivo + 1);
+            }
+          });
+        }
+      });
+    });
+  },
+
+  desligarOuvintes: function () {
+    (this.ouvintes || []).forEach(function (o) {
+      o[0].removeEventListener(o[1], o[2]);
+    });
+    this.ouvintes = [];
   },
 
   /* a aba foi para o segundo plano */
@@ -182,6 +311,15 @@ AFRAME.registerComponent('medidor', {
 
   parar: function () {
     this.ativo = false;
+    /* fecha as janelas abertas e emite as que esperavam um relato
+       tardio: a sessão acabou */
+    this.janelas.slice().forEach(function (j) {
+      this.encerrarJanela(j);
+    }, this);
+    this.aguardando.slice().forEach(function (j) {
+      this.emitirReacao(j);
+    }, this);
+    this.desligarOuvintes();
   },
 
   /* Depois de uma interrupção, a próxima amostra não pode ser
@@ -242,9 +380,18 @@ AFRAME.registerComponent('medidor', {
        de Euler: com Euler, virar-se de costas faz o ângulo
        "pular" de +180° para −180°, e um giro de poucos graus
        viraria um de 360°. */
+    let giroAgora = null;
     if (this.giroAnterior) {
       const produto = Math.min(1, Math.abs(this.giroCamera.dot(this.giroAnterior)));
-      this.giroTotal = this.giroTotal + 2 * Math.acos(produto) * 180 / Math.PI;
+      giroAgora = 2 * Math.acos(produto) * 180 / Math.PI;
+      this.giroTotal = this.giroTotal + giroAgora;
+      /* a base: média móvel do giro, só fora das janelas de reação */
+      if (!this.janelas.length) {
+        const k = 1 - Math.exp(-dt / REACAO_BASE);
+        const porSegundo = giroAgora / dt;
+        this.agitacaoBase = this.agitacaoBase === null ? porSegundo
+          : this.agitacaoBase + (porSegundo - this.agitacaoBase) * k;
+      }
     } else {
       this.giroAnterior = new AFRAME.THREE.Quaternion();
     }
@@ -306,7 +453,25 @@ AFRAME.registerComponent('medidor', {
       if (menor < this.distanciaMinima) {
         this.distanciaMinima = menor;
       }
+      /* mais perto do que os animais chegam sozinhos */
+      if (this.distanciaNivel && menor < this.distanciaNivel) {
+        this.tempoAlemDoNivel = this.tempoAlemDoNivel + dt;
+      }
+      /* de costas para o animal mais próximo: o ângulo, no chão,
+         entre a frente do olhar e a direção dele */
+      const fx = this.frente.x, fz = this.frente.z;
+      const ax = this.maisProximo.x - this.posCamera.x, az = this.maisProximo.z - this.posCamera.z;
+      const nf = Math.hypot(fx, fz), na = Math.hypot(ax, az);
+      if (nf > 0.01 && na > 0.01) {
+        const cos = (fx * ax + fz * az) / (nf * na);
+        if (cos < Math.cos(DE_COSTAS * Math.PI / 180)) {
+          this.tempoDeCostas = this.tempoDeCostas + dt;
+        }
+      }
     }
+
+    /* ---------- janelas de reação ---------- */
+    this.atualizarJanelas(dt, giroAgora, cosCone);
 
     /* ---------- deslocamento, aproximação e afastamento ---------- */
     const aqui = { x: this.posCamera.x, z: this.posCamera.z };
@@ -402,6 +567,168 @@ AFRAME.registerComponent('medidor', {
         this.menorRadial = this.radial;
       }
     }
+  },
+
+  /* ---------------------------------------------------------
+     JANELAS DE REAÇÃO (ver o cabeçalho)
+     --------------------------------------------------------- */
+  abrirReacao: function (tipo, alvo, duracaoMaxima, extra) {
+    if (!this.ativo || !this.camera || !alvo) {
+      return;
+    }
+    const T = AFRAME.THREE;
+    const cam = new T.Vector3();
+    const ani = new T.Vector3();
+    this.camera.object3D.getWorldPosition(cam);
+    alvo.getWorldPosition(ani);
+    let ux = cam.x - ani.x, uz = cam.z - ani.z;
+    const n = Math.hypot(ux, uz);
+    if (n > 0.001) { ux /= n; uz /= n; } else { ux = 0; uz = 0; }
+    this.janelas.push({
+      tipo: tipo, alvo: alvo, extra: extra || null,
+      inicio: this.tempoAtivo, ate: this.tempoAtivo + duracaoMaxima,
+      cam0: cam, y0: cam.y, ux: ux, uz: uz,
+      t: 0, olhando: 0, giro: 0, recuo: 0, latencia: null, desloc: 0, abaixou: 0,
+      distMin: Infinity, desconforto: null,
+      base: this.agitacaoBase
+    });
+  },
+
+  fecharReacao: function (tipo, alvo) {
+    this.janelas.filter(function (j) { return j.tipo === tipo && j.alvo === alvo; })
+      .forEach(function (j) { this.encerrarJanela(j); }, this);
+  },
+
+  atualizarJanelas: function (dt, giroAgora, cosCone) {
+    if (!this.janelas.length && !this.aguardando.length) {
+      return;
+    }
+    const ani = this.posAnimal;
+    this.janelas.slice().forEach(function (j) {
+      j.t = j.t + dt;
+      if (giroAgora !== null) {
+        j.giro = j.giro + giroAgora;
+      }
+      /* a parte do deslocamento da pessoa que vai para longe do
+         animal (na direção de onde ele estava, no início) */
+      const dx = this.posCamera.x - j.cam0.x;
+      const dz = this.posCamera.z - j.cam0.z;
+      const recuo = dx * j.ux + dz * j.uz;
+      if (recuo > j.recuo) { j.recuo = recuo; }
+      if (j.latencia === null && recuo >= REACAO_RECUO) { j.latencia = this.tempoAtivo - j.inicio; }
+      j.desloc = Math.max(j.desloc, this.posCamera.distanceTo(j.cam0));
+      j.abaixou = Math.max(j.abaixou, j.y0 - this.posCamera.y);
+      /* olhando para ESTE animal */
+      j.alvo.getWorldPosition(ani);
+      this.paraOAnimal.subVectors(ani, this.posCamera).normalize();
+      if (this.frente.dot(this.paraOAnimal) >= cosCone) {
+        j.olhando = j.olhando + dt;
+      }
+      j.distMin = Math.min(j.distMin, Math.hypot(ani.x - this.posCamera.x, ani.z - this.posCamera.z));
+      if (this.tempoAtivo >= j.ate) {
+        this.encerrarJanela(j);
+      }
+    }, this);
+    /* as fechadas esperam 10 s por um relato de desconforto */
+    this.aguardando.slice().forEach(function (j) {
+      if (this.tempoAtivo - j.fim >= REACAO_DESCONFORTO_DEPOIS) {
+        this.emitirReacao(j);
+      }
+    }, this);
+  },
+
+  encerrarJanela: function (j) {
+    const i = this.janelas.indexOf(j);
+    if (i === -1) {
+      return;
+    }
+    this.janelas.splice(i, 1);
+    j.fim = this.tempoAtivo;
+    this.aguardando.push(j);
+  },
+
+  /* um autorrelato conta para as janelas abertas e para as que
+     fecharam há menos de 10 s */
+  registrarDesconforto: function (valor) {
+    this.janelas.concat(this.aguardando).forEach(function (j) {
+      j.desconforto = j.desconforto === null ? valor : Math.max(j.desconforto, valor);
+    });
+  },
+
+  emitirReacao: function (j) {
+    const i = this.aguardando.indexOf(j);
+    if (i !== -1) {
+      this.aguardando.splice(i, 1);
+    }
+    const r = function (v, casas) { return v === null || !isFinite(v) ? null : +v.toFixed(casas); };
+    const t = Math.max(j.t, 0.001);
+    const olhando = j.olhando / t;
+    const agitacao = j.giro / t;
+    const recuou = j.recuo >= REACAO_RECUO
+      || (j.tipo === 'rosto' && (j.desloc >= REACAO_CABECA || j.abaixou >= REACAO_ABAIXOU));
+    const indice = this.animais.findIndex(function (raiz) { return raiz.object3D === j.alvo; });
+    const resumo = {
+      tipo: j.tipo,
+      indice: indice === -1 ? null : indice,
+      variante: j.extra && j.extra.variante ? j.extra.variante : undefined,
+      inicio_s: r(j.inicio, 1),
+      duracao_s: r(j.t, 1),
+      recuo_m: r(Math.max(0, j.recuo), 2),
+      latencia_recuo_s: r(j.latencia, 2),
+      deslocamento_m: r(j.desloc, 2),
+      abaixou_m: r(Math.max(0, j.abaixou), 2),
+      olhando: r(olhando, 2),
+      agitacao: r(agitacao, 1),
+      agitacao_base: r(j.base, 1),
+      sobressalto: agitacao >= REACAO_SOBRESSALTO && (j.base === null || agitacao >= 2 * j.base),
+      distancia_min_m: r(j.distMin, 2),
+      desconforto: j.desconforto,
+      reacao: recuou ? 'recuou' : (olhando < REACAO_OLHAR ? 'desviou' : 'permaneceu')
+    };
+    this.reacoesFeitas.push(resumo);
+    this.el.emit('reacao', resumo, false);
+  },
+
+  /* as reações do nível, por tipo */
+  resumoReacoes: function () {
+    const porTipo = {};
+    const media = function (lista) {
+      const v = lista.filter(function (x) { return x !== null && x !== undefined; });
+      return v.length ? +(v.reduce(function (a, b) { return a + b; }, 0) / v.length).toFixed(2) : null;
+    };
+    this.reacoesFeitas.forEach(function (r) {
+      (porTipo[r.tipo] = porTipo[r.tipo] || []).push(r);
+    });
+    const saida = {};
+    Object.keys(porTipo).forEach(function (tipo) {
+      const l = porTipo[tipo];
+      const recuaram = l.filter(function (r) { return r.reacao === 'recuou'; });
+      saida[tipo] = {
+        vezes: l.length,
+        recuou: recuaram.length,
+        desviou: l.filter(function (r) { return r.reacao === 'desviou'; }).length,
+        permaneceu: l.filter(function (r) { return r.reacao === 'permaneceu'; }).length,
+        sobressaltos: l.filter(function (r) { return r.sobressalto; }).length,
+        recuo_medio_m: media(l.map(function (r) { return r.recuo_m; })),
+        latencia_media_s: media(recuaram.map(function (r) { return r.latencia_recuo_s; })),
+        olhando_medio: media(l.map(function (r) { return r.olhando; })),
+        desconforto_medio: media(l.map(function (r) { return r.desconforto; }))
+      };
+    });
+    return saida;
+  },
+
+  /* o que não cabe nas colunas da tabela "metricas": vai como o
+     evento "resumo-do-nivel", sem exigir mudança no banco */
+  resumoExtra: function () {
+    const r = function (v, casas) { return +v.toFixed(casas); };
+    return {
+      tempo_de_costas: this.tempoComDistancia > 0 ? r(this.tempoDeCostas / this.tempoComDistancia, 3) : null,
+      tempo_alem_do_nivel: this.tempoComDistancia > 0 && this.distanciaNivel
+        ? r(this.tempoAlemDoNivel / this.tempoComDistancia, 3) : null,
+      agitacao_base: this.agitacaoBase === null ? null : r(this.agitacaoBase, 1),
+      reacoes: this.resumoReacoes()
+    };
   },
 
   /* ---------------------------------------------------------

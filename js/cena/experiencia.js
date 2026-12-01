@@ -471,6 +471,10 @@ function iniciarExperiencia() {
       return;
     }
     marcar('armario-aberto', { baratas: daPorta.length });
+    const medidorAgora = oMedidor();
+    if (medidorAgora) {
+      medidorAgora.abrirReacao('armario', porta.object3D, 4);
+    }
     let espera = 0;
     daPorta.forEach(function (copia) {
       const indice = copias.indexOf(copia);
@@ -1587,6 +1591,11 @@ function iniciarExperiencia() {
        mais do que o valor final — um 8 que vira 4 ao longo do
        nível é um dado, e a média dos dois esconderia. */
     marcar('desconforto-relatado', { valor: valor });
+    /* conta também para as reações em andamento ou recentes */
+    const medidorAgora = oMedidor();
+    if (medidorAgora) {
+      medidorAgora.registrarDesconforto(valor);
+    }
     ultimoDesconforto = valor;
     maiorDesconforto = maiorDesconforto === null ? valor : Math.max(maiorDesconforto, valor);
     relatosDeDesconforto = relatosDeDesconforto + 1;
@@ -2351,6 +2360,12 @@ function iniciarExperiencia() {
     return rig && rig.components && rig.components.medidor;
   }
 
+  /* cada janela de reação do medidor (metricas.js) vira um evento
+     da sessão */
+  rig.addEventListener('reacao', function (evento) {
+    marcar('reacao', evento.detail);
+  });
+
   let medindo = false;
 
   function ligarMedidor() {
@@ -2366,7 +2381,7 @@ function iniciarExperiencia() {
 
     if (medidor && copias.length && !medindo) {
       medindo = true;
-      medidor.comecar(camera, copias.map(function (c) { return c.raiz; }));
+      medidor.comecar(camera, copias.map(function (c) { return c.raiz; }), { distanciaNivel: distancia });
       medidor.definirSom(somLigado);
       marcar('nivel-iniciado', {
         distancia: +distancia.toFixed(2),
@@ -2432,6 +2447,8 @@ function iniciarExperiencia() {
       return;
     }
     sessaoFechada = true;
+    /* parar fecha as janelas de reação abertas e emite as que
+       esperavam um relato tardio (cada uma vira um evento) */
     medidor.parar();
     const cronometro = oCronometro();
     if (cronometro) {
@@ -2439,6 +2456,8 @@ function iniciarExperiencia() {
     }
 
     const resumo = resumoDoNivel(encerramento);
+    /* o que não tem coluna na tabela "metricas" vai como evento */
+    marcar('resumo-do-nivel', medidor.resumoExtra());
     Armazenamento.registrarMetricas(sessao, resumo, encerramento === 'proximo');
 
     console.log('Sessão encerrada (' + encerramento + '):', resumo);
