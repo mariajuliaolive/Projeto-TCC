@@ -58,6 +58,10 @@ AFRAME.registerComponent('console-cena', {
     desconforto: { type: 'string', default: '' },
     proximo: { type: 'string', default: '' },
 
+    /* versão do sistema, pequena no canto: mostra se o navegador
+       está rodando a versão nova ou uma cópia guardada */
+    versao: { type: 'string', default: '' },
+
     /* tamanho do plano, em metros */
     largura: { type: 'number', default: 0.74 },
     altura: { type: 'number', default: 0.46 }
@@ -213,6 +217,12 @@ AFRAME.registerComponent('console-cena', {
         : d.animal.toUpperCase();
 
       ctx.fillText(etiqueta, margem, y);
+      if (d.versao) {
+        ctx.font = '400 ' + (L * 0.032) + 'px ' + this.FONTE;
+        ctx.textAlign = 'right';
+        ctx.fillText('v. ' + d.versao, L - margem, y + L * 0.008);
+        ctx.textAlign = 'left';
+      }
       y += corpo * 1.9;
     }
 
@@ -935,35 +945,54 @@ AFRAME.registerComponent('anel-tempo', {
    A cada segundo novo, avisa com o evento "cronometro".
    ========================================================= */
 AFRAME.registerComponent('cronometro', {
+  /* O tempo vem do relógio do aparelho (performance.now), e não da
+     soma dos intervalos entre quadros: assim ele é o tempo real
+     decorrido mesmo que quadros sejam pulados. A leitura é feita a
+     cada quadro (tick) e, de reserva, a cada meio segundo por um
+     temporizador, para o painel não ficar parado se o laço de
+     desenho for interrompido. */
   init: function () {
-    this.segundos = 0;
+    this.acumulado = 0;      // ms contados antes da última pausa
+    this.desde = null;       // instante em que voltou a contar
     this.ultimo = -1;
-    this.ativo = false;
+    this.reserva = setInterval(() => this.avisar(), 500);
+  },
+
+  remove: function () {
+    clearInterval(this.reserva);
+  },
+
+  segundosAgora: function () {
+    const corrente = this.desde === null ? 0 : performance.now() - this.desde;
+    return (this.acumulado + corrente) / 1000;
   },
 
   zerar: function () {
-    this.segundos = 0;
+    this.acumulado = 0;
+    this.desde = this.desde === null ? null : performance.now();
     this.ultimo = -1;
     this.avisar();
   },
 
   ligar: function (sim) {
-    this.ativo = Boolean(sim);
+    if (sim && this.desde === null) {
+      this.desde = performance.now();
+    } else if (!sim && this.desde !== null) {
+      this.acumulado += performance.now() - this.desde;
+      this.desde = null;
+    }
+    this.avisar();
   },
 
   avisar: function () {
-    const s = Math.floor(this.segundos);
+    const s = Math.floor(this.segundosAgora());
     if (s !== this.ultimo) {
       this.ultimo = s;
       this.el.emit('cronometro', { segundos: s }, false);
     }
   },
 
-  tick: function (tempo, intervalo) {
-    if (!this.ativo || !intervalo || intervalo > 1000) {
-      return;
-    }
-    this.segundos = this.segundos + intervalo / 1000;
+  tick: function () {
     this.avisar();
   }
 });

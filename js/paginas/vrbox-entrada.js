@@ -321,7 +321,8 @@ botaoEntrar.addEventListener('click', function () {
   const separacao = parseFloat(campoSeparacao.value);
   quadro.src = `experiencia.html?animal=${animal.id}&nivel=${nivel.numero}`
     + `&vrbox=1&preparar=1&sep=${separacao}`
-    + (viuControle ? '&controle=1' : '');
+    + (viuControle ? '&controle=1' : '')
+    + '&v=' + VERSAO_DO_SISTEMA;   // não reaproveita página guardada
 
   preparo.hidden = true;
   palco.hidden = false;

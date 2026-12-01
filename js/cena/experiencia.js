@@ -1634,7 +1634,8 @@ function iniciarExperiencia() {
       tempo: tempoTexto,
       desconforto: desconfortoTexto,
       /* calculado do nível ATUAL, a cada atualização */
-      proximo: buscarNivel(nivel.numero + 1) ? 'Nível ' + (nivel.numero + 1) : 'último'
+      proximo: buscarNivel(nivel.numero + 1) ? 'Nível ' + (nivel.numero + 1) : 'último',
+      versao: typeof VERSAO_DO_SISTEMA === 'string' ? VERSAO_DO_SISTEMA : ''
     });
   }
 
@@ -2053,13 +2054,16 @@ function iniciarExperiencia() {
   function ligarMedidor() {
     const medidor = oMedidor();
 
+    /* o tempo do nível começa junto com o nível, mesmo que o
+       medidor ainda não esteja pronto */
+    const cronometro = oCronometro();
+    if (cronometro && !medindo) {
+      cronometro.zerar();
+      cronometro.ligar(true);
+    }
+
     if (medidor && copias.length && !medindo) {
       medindo = true;
-      const cronometro = oCronometro();
-      if (cronometro) {
-        cronometro.zerar();
-        cronometro.ligar(true);
-      }
       medidor.comecar(camera, copias.map(function (c) { return c.raiz; }));
       medidor.definirSom(somLigado);
       marcar('nivel-iniciado', {

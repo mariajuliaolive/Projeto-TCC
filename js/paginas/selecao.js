@@ -114,7 +114,7 @@ function atualizarResumo() {
      o controle e se entra em tela cheia, coisa que só pode
      acontecer com um toque da pessoa. */
   const pagina = modoEscolhido === 'vrbox' ? 'vrbox.html' : 'experiencia.html';
-  botaoEntrar.href = `${pagina}?animal=${animal.id}&nivel=${nivel.numero}`;
+  botaoEntrar.href = `${pagina}?animal=${animal.id}&nivel=${nivel.numero}&v=${VERSAO_DO_SISTEMA}`;
   botaoEntrar.textContent = modoEscolhido === 'vrbox'
     ? 'Preparar o VR Box'
     : 'Entrar no ambiente';

@@ -158,16 +158,16 @@ modelos e sons, em \texttt{assets}; os roteiros do banco, em
 \texttt{js/comum} & usado por várias páginas: os dados dos animais e
 níveis (\texttt{dados.js}), os textos dos questionários
 (\texttt{pesquisa.js}), a persistência (\texttt{armazenamento.js}), a
-configuração do banco, a leitura do controle e funções gerais & 1.778 \\
+configuração do banco, a leitura do controle e funções gerais & 1.784 \\
 \texttt{js/paginas} & o comportamento de cada página fora da cena:
 página inicial, cadastro, seleção, preparo do VR Box, finalização e
-regras da tela de resultados & 1.993 \\
+regras da tela de resultados & 1.994 \\
 \texttt{js/cena} & a cena tridimensional: montagem e condução da sessão
 (\texttt{experiencia.js}), cenários, comportamento dos animais,
 métricas, sons, painel de interface, modo VR Box, controle por toque,
-animações e portas dos móveis & 7.954 \\
+animações e portas dos móveis & 7.987 \\
 \midrule
-\multicolumn{2}{l}{Total} & 11.725 \\
+\multicolumn{2}{l}{Total} & 11.765 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -204,12 +204,17 @@ desconforto em escala de 0 a 10. Todos esses campos são preenchidos a
 partir do estado da experiência e atualizados a cada troca de nível: o
 botão de avançar mostra para onde leva (``Ir ao Nível 3'', por exemplo,
 ou ``Último nível'' no Nível~5), e o campo \emph{próximo} acompanha o
-nível atual. O tempo é contado por um cronômetro ligado ao laço de
-desenho da cena, que soma o intervalo real entre os quadros: ele zera e
-começa a contar quando a medição do nível começa (no VR Box, depois de a
-pessoa confirmar que está pronta), e para quando a sessão é encerrada.
+nível atual. O tempo é contado por um cronômetro que lê o relógio do
+aparelho, a cada quadro e, de reserva, a cada meio segundo, de modo que
+o valor exibido é o tempo real decorrido mesmo que quadros sejam
+pulados ou o desenho da cena seja interrompido: ele zera e começa a
+contar quando o nível começa (no VR Box, depois de a pessoa confirmar
+que está pronta), e para quando a sessão é encerrada.
 Na primeira versão o tempo era contado por um temporizador do navegador,
-independente da cena, e o painel podia permanecer em 00:00. A letra do
+independente da cena, e o painel podia permanecer em 00:00. Como o
+navegador guarda cópias dos arquivos, as páginas passaram a pedir cada
+arquivo com o número da versão, e o painel mostra essa versão no canto,
+o que permite conferir, no aparelho, se a versão em uso é a atual. A letra do
 painel e dos botões foi aumentada duas vezes na revisão da experiência, e
 o painel aberto ficou cerca de 35\% maior; o texto que não cabe diminui
 aos poucos até caber, em vez de sair pela borda ou invadir o rodapé.
@@ -1105,7 +1110,8 @@ de avançar com o rótulo correspondente; o cronômetro voltou a 00:00 a
 cada troca e avançou cerca de 3~s em 3~s de espera; o desconforto
 relatado num nível não permaneceu no seguinte. No VR Box, o cronômetro
 ficou parado em 00:00 até a confirmação de que a pessoa estava pronta e
-passou a contar em seguida.
+passou a contar em seguida. Com o laço de desenho da cena pausado por
+2,6~s, o tempo exibido continuou avançando.
 
 \paragraph{Desempenho.} A Tabela~\ref{tab:desempenho} compara a taxa de
 quadros antes e depois de um conjunto de otimizações

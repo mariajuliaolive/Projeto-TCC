@@ -259,12 +259,17 @@ aparecendo no alto. Quando a pessoa olha para cima (20 graus acima da
 inclinacao de repouso), ou aponta para ele, desce suavemente para a
 frente dela; quando volta a olhar para a frente (menos de 6 graus) e nao
 esta apontando, sobe de novo. Ele mostra o animal, o nivel atual, a instrucao, o tempo do nivel
-(componente `cronometro`, contado no laco de desenho da cena, zerado e
-ligado quando a medicao do nivel comeca), o ultimo desconforto e o
+(componente `cronometro`: le o relogio do aparelho a cada quadro e, de
+reserva, a cada meio segundo; zera e liga quando o nivel comeca), o ultimo desconforto e o
 proximo nivel; o botao de avancar diz para onde leva ("Ir ao Nivel 3").
 Tudo e atualizado a cada troca de nivel. A mensagem do nivel mora nele; o painel de
 avisos (`aviso-flutuante`) so aparece para avisos curtos (desce por 3 s)
 e para a preparacao do VR Box.
+
+**Versao.** `VERSAO_DO_SISTEMA` (em `dados.js`) aparece pequena no canto
+do painel. A cada publicacao, mude esse valor e o `?v=` dos arquivos nas
+paginas HTML: assim o navegador baixa a versao nova em vez de usar a
+copia guardada.
 
 ### Comportamento de cada copia
 
