@@ -163,16 +163,16 @@ modelos e sons, em \texttt{assets}; os roteiros do banco, em
 \texttt{js/comum} & usado por várias páginas: os dados dos animais e
 níveis (\texttt{dados.js}), os textos dos questionários
 (\texttt{pesquisa.js}), a persistência (\texttt{armazenamento.js}), a
-configuração do banco, a leitura do controle e funções gerais & 1.784 \\
+configuração do banco, a leitura do controle e funções gerais & 1.796 \\
 \texttt{js/paginas} & o comportamento de cada página fora da cena:
 página inicial, cadastro, seleção, preparo do VR Box, finalização,
 regras da tela de resultados e área do pesquisador & 3.073 \\
 \texttt{js/cena} & a cena tridimensional: montagem e condução da sessão
 (\texttt{experiencia.js}), cenários, comportamento dos animais,
 métricas, sons, painel de interface, modo VR Box, controle por toque,
-animações e portas dos móveis & 8.033 \\
+animações e portas dos móveis & 8.651 \\
 \midrule
-\multicolumn{2}{l}{Total} & 12.890 \\
+\multicolumn{2}{l}{Total} & 13.520 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1291,6 +1291,36 @@ experiência estava no Nível~2 (diferença média de 135 numa escala de
 em todos os níveis, do~1 ao~5, no celular entrando no modo VR, no
 computador e no VR Box, para o painel e para o botão de avançar, e
 nenhum envio de textura foi recusado.
+
+\paragraph{Verificação da ida até os pés, do bote e das passagens.}
+Antes desta revisão, uma medição em sessões simuladas do Nível~4 mostrou
+que os animais se moviam (de 50\% a 90\% do tempo, conforme a espécie
+e o exemplar), mas nenhum chegava mais perto do que a distância do
+nível, de 0,98~m a 2,14~m conforme o animal, e o bote avançava apenas de
+0,30 a 0,55~m. Depois da revisão, testes automatizados no navegador
+conferiram cada comportamento. Na ida até os pés, com a pessoa andando
+1,2~m para o lado no meio do caminho, a cobra saiu de 6,17~m, o rato de
+4,44~m e o sapo de 2,99~m, e os três chegaram aos pés da pessoa na nova
+posição (a 0,40, 0,39 e 0,46~m da câmera projetada no chão); depois de
+alguns segundos, foram embora, e permaneceram fora das medidas de
+distância até sair da distância do nível. Sem ninguém olhar para os
+animais, em 12~s não houve bote. Encarando uma cobra, ela parou e se
+virou para a pessoa aos 2,5~s; desviando o olhar antes dos 5~s, não
+houve bote e ela voltou ao que fazia; voltando a encarar, o bote veio
+depois de 5,0~s de olhar contínuo e a cobra avançou de 2,61~m até
+0,88~m da pessoa, o máximo da espécie (1,6~m). Em 30 voos seguidos da
+barata, todos passaram entre 0,24 e 0,42~m dos olhos, com direções
+espalhadas por todos os ângulos da imagem, e o maior deslocamento entre
+dois quadros foi de 0,17~m, isto é, sem saltos; em cada voo, a barata
+entrou pela borda do campo de visão (de 45° a 62° do centro), cruzou a
+região central (a menos de 17°) e saiu pela borda oposta. A aranha
+passou a 0,47~m dos olhos no pêndulo, a 0,40~m na descida, que terminou
+no chão, e a 0,40~m na subida, que terminou no teto, com movimento
+contínuo nas três. As oito cobras do Nível~5 receberam os seis papéis,
+com fatores de velocidade de 0,53 a 1,54. Nos Níveis~1 a~3 não há ida
+até os pés nem bote. Os testes anteriores de comportamento, métricas,
+combinações de animais e níveis, fluxo, VR Box, painel e resultados
+continuaram aprovados.
 
 \paragraph{Verificação da área do pesquisador.} A área do pesquisador
 foi verificada em teste automatizado no navegador, com o serviço do
