@@ -1058,7 +1058,7 @@ function iniciarExperiencia() {
     consoleCena.setAttribute('rotation', '-18 48 0');
     consoleCena.setAttribute('scale', '1.35 1.35 1.35');
 
-    avisoAbertura.setAttribute('scale', '1.3 1.3 1.3');
+    avisoAbertura.setAttribute('aviso-flutuante', 'escala', 1.3);
     /* a ajuda do VR Box é a mais longa: o painel fica mais largo
        e mais alto, e um pouco menos ampliado, para ocupar a mesma
        área da visão com letra maior */
@@ -1337,17 +1337,14 @@ function iniciarExperiencia() {
 
   function ajustarConsoleAosPaineis() {
     const algumAberto = painelAjuda.getAttribute('visible') === true
-                     || escalaAnsiedade.getAttribute('visible') === true
-                     || avisoAbertura.getAttribute('visible') === true;
+                     || escalaAnsiedade.getAttribute('visible') === true;
     consoleCena.setAttribute('visible', !algumAberto);
     marcarAlvos(consoleCena, !algumAberto);
   }
 
-  /* O aviso de abertura segue a mesma regra, e por isso o console
-     só aparece quando ele sai. Não é só evitar a sobreposição:
-     nos primeiros segundos a pessoa tem uma coisa para ler, e
-     duas seriam uma a mais. */
-  avisoAbertura.addEventListener('aviso-encerrado', ajustarConsoleAosPaineis);
+  /* A mensagem do nível não entra nesta regra: ela fica no alto
+     da visão o tempo todo (aviso-flutuante, em console.js), sem
+     ocupar o lugar do console. */
   ajustarConsoleAosPaineis();
 
   /* Um de cada vez: dois painéis abertos no mesmo lugar ficariam
@@ -1622,39 +1619,41 @@ function iniciarExperiencia() {
      (WebXR e VR Box) a cabeça está reta, e a faixa sobe mais. */
   function posicionarAvisoNoAlto() {
     const noOculos = MODO_VRBOX || cena.is('vr-mode');
-    const altura = noOculos ? 1.95 : 1.62;
-    const distanciaAviso = 1.3;
-    avisoAbertura.object3D.position.set(0, altura, -distanciaAviso);
-    avisoAbertura.object3D.rotation.set(Math.atan2(altura - 1.6, distanciaAviso), 0, 0);
+    /* graus acima do horizonte. Na tela, a câmera começa inclinada
+       28 graus para baixo e o campo vertical tem 80: o alto da
+       visão fica a uns 12 graus acima do horizonte */
+    avisoAbertura.setAttribute('aviso-flutuante', 'alto', noOculos ? 24 : 4);
   }
 
   posicionarAvisoNoAlto();
 
   /* Um aviso curto, no mesmo painel do aviso de abertura (por
      exemplo: "chegue mais perto para tocar"). Some sozinho. */
-  function reabrirAviso(titulo, texto, duracao) {
-    const aviso = avisoAbertura.components['aviso-abertura'];
-    if (!aviso) {
-      return;
+  /* A mensagem do nível (no alto, com um pulso para ser notada) */
+  function mostrarMensagemDoNivel() {
+    const aviso = avisoAbertura.components['aviso-flutuante'];
+    if (aviso) {
+      aviso.mostrarPrincipal(tituloDoAviso(), textoDoAviso());
+    } else {
+      avisoAbertura.setAttribute('painel-texto', {
+        titulo: tituloDoAviso(), texto: textoDoAviso(), destacado: true
+      });
     }
-    posicionarAvisoNoAlto();
-    aviso.decorrido = 0;
-    aviso.saindoDesde = 0;
-    aviso.encerrado = false;
-    aviso.sumiu = false;
-    avisoAbertura.setAttribute('visible', true);
-    avisoAbertura.setAttribute('painel-texto', { titulo: titulo, texto: texto, destacado: true });
-    const malha = avisoAbertura.getObject3D('mesh');
-    if (malha && malha.material) {
-      malha.material.opacity = 1;
-    }
-    avisoAbertura.setAttribute('aviso-abertura', 'duracao', duracao);
-    ajustarConsoleAosPaineis();
   }
 
+  /* Um aviso curto, em resposta a uma ação da pessoa (por exemplo:
+     "chegue mais perto para tocar"): desce por 3 s e volta. */
   function avisarRapido(texto) {
-    reabrirAviso('', texto, 2500);
+    const aviso = avisoAbertura.components['aviso-flutuante'];
+    if (aviso) {
+      aviso.mostrarTemporaria(texto, 3000);
+    }
   }
+
+  /* cada mensagem lida (apontada) vira um evento da sessão */
+  avisoAbertura.addEventListener('aviso-lido', function (evento) {
+    marcar('aviso-lido', { titulo: evento.detail.titulo });
+  });
 
   function tituloDoAviso() {
     return `Nível ${nivel.numero} de ${NIVEIS.length}: ${nivel.nome}`;
@@ -1787,7 +1786,7 @@ function iniciarExperiencia() {
   cena.addEventListener('exit-vr', function () {
     escolherLayout();
     posicionarAvisoNoAlto();
-    mira.setAttribute('raycaster', 'objects', '.clicavel, .clicavel *');
+    mira.setAttribute('raycaster', 'objects', '.clicavel, .clicavel *, .aviso-alvo');
     mira.setAttribute('fuse', ehMobile);
     console.log('Saiu do modo VR.');
   });
@@ -1949,8 +1948,12 @@ function iniciarExperiencia() {
        olhar um pouco acima já fazia o botão não fazer nada. */
     cena.addEventListener('vrbox-botao', terminarPreparacaoVrbox);
 
-    /* o aviso não some sozinho enquanto a pessoa se prepara */
-    avisoAbertura.setAttribute('aviso-abertura', 'duracao', 3600000);
+    /* enquanto a pessoa se prepara, quem posiciona o quadro é
+       esta página, e não o aviso-flutuante */
+    const aviso = avisoAbertura.components['aviso-flutuante'];
+    if (aviso) {
+      aviso.fixar(true);
+    }
 
     /* e passa a ser clicável pela mira. Sem controle, o olhar
        precisa ficar nele um pouco mais que o normal: 2,5 s. */
@@ -1978,24 +1981,18 @@ function iniciarExperiencia() {
       modo.recentralizar();
     }
 
-    posicionarAvisoNoAlto();
     avisoAbertura.classList.remove('interface', 'alvo');
     refrescarApontadores();
     mira.setAttribute('cursor', 'fuseTimeout', 1500);
 
-    avisoAbertura.setAttribute('painel-texto', {
-      titulo: tituloDoAviso(),
-      texto: textoDoAviso(),
-      altura: 0.34,
-      destacado: true
-    });
-
-    /* o aviso recomeça a contagem normal, do zero */
-    const aviso = avisoAbertura.components['aviso-abertura'];
+    /* o quadro volta a ser a mensagem do nível, no alto */
+    avisoAbertura.setAttribute('painel-texto', 'altura', 0.34);
+    posicionarAvisoNoAlto();
+    const aviso = avisoAbertura.components['aviso-flutuante'];
     if (aviso) {
-      aviso.decorrido = 0;
+      aviso.fixar(false);
     }
-    avisoAbertura.setAttribute('aviso-abertura', 'duracao', 6500);
+    mostrarMensagemDoNivel();
 
     marcar('vrbox-pronto', {});
     ligarMedidor();
@@ -2186,7 +2183,7 @@ function iniciarExperiencia() {
     montarTextoDaAjuda();
     rotularBotaoProximo();
     atualizarConsole();
-    reabrirAviso(tituloDoAviso(), textoDoAviso(), 6500);
+    mostrarMensagemDoNivel();
 
     try {
       window.history.replaceState(null, '', enderecoDoNivel(nivel.numero));

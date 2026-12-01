@@ -341,101 +341,232 @@ AFRAME.registerComponent('console-cena', {
 });
 
 /* =========================================================
-   COMPONENTE "aviso-abertura"
+   COMPONENTE "aviso-flutuante"
    ---------------------------------------------------------
-   O painel que aparece à frente de quem entra, mostra o nível
-   e a instrução, e some sozinho depois de alguns segundos.
+   O painel com o nível e a instrução.
 
-   POR QUE ELE EXISTE
+   A primeira versão aparecia no centro da visão e sumia sozinha
+   depois de alguns segundos; a segunda ficava parada no alto.
+   Nas duas, ou a mensagem tapava a cena, ou não dava para lê-la
+   de novo. Agora (pedido na revisão da experiência):
 
-   O console fica à esquerda, fora do caminho do cenário. Isso
-   resolve a sobreposição, mas cria outro risco: alguém pode
-   entrar, olhar só para a frente e nunca descobrir que existe
-   um painel ao lado.
+   ESTACIONADA  no alto do campo de visão, pequena e um pouco
+                transparente, longe dos animais, que estão no
+                chão, nos móveis e nas paredes baixas;
+   LENDO        quando a mira (ou o cursor, ou o raio do
+                controle) aponta para ela, desce suavemente, chega
+                mais perto e cresce, para ser lida; quando deixa de
+                ser apontada, volta para o alto.
 
-   Este aviso cobre esse buraco. Ele aparece no centro, garante
-   que a instrução seja lida, e então se afasta — devolvendo a
-   cena inteira para a pessoa. Dura o suficiente para ler duas
-   linhas sem pressa, e não exige clique nenhum: exigir uma
-   ação para começar atrapalharia quem está de óculos.
+   Tudo se move por suavização exponencial, quadro a quadro: nada
+   aparece nem some de uma vez.
+
+   CUIDADOS
+
+   - Ao descer, a mensagem sai de baixo da mira, e a mira
+     "sairia" dela, que subiria, e desceria de novo... Para não
+     haver esse vaivém, a área que reconhece o apontar é maior que
+     o painel e se estende para cima, e a volta só começa depois
+     de meio segundo sem ninguém apontando.
+   - A mensagem acompanha a pessoa sem grudar no olhar: só muda de
+     direção quando ela se vira mais de 35 graus, e não enquanto
+     está sendo lida.
+   - Uma mensagem nova (outro nível) dá um pulso no alto, para ser
+     notada, mas não desce sozinha. Os avisos curtos que respondem
+     a uma ação da pessoa ("chegue mais perto para tocar") descem
+     por alguns segundos, porque ela acabou de interagir.
+   - Na preparação do VR Box o painel é o quadro de "pronto?", e
+     quem o posiciona é experiencia.js (fixar).
+
+   Usa: painel-texto (no mesmo elemento) e a câmera da cena.
    ========================================================= */
-
-AFRAME.registerComponent('aviso-abertura', {
+AFRAME.registerComponent('aviso-flutuante', {
 
   schema: {
-    duracao: { type: 'number', default: 6500 },   // milissegundos
-    sumir: { type: 'number', default: 900 }
+    alto: { type: 'number', default: 4 },        // graus acima do horizonte, estacionada
+    descida: { type: 'number', default: 7 },     // quantos graus desce para leitura
+    distanciaAlto: { type: 'number', default: 1.45 },
+    distanciaLer: { type: 'number', default: 1.1 },
+    escala: { type: 'number', default: 1 }       // o VR Box aumenta tudo
   },
 
-  /* TUDO É CONTADO NO TICK, E NÃO NUM setTimeout
-
-     A primeira versão marcava o tempo com setTimeout, disparado
-     quando a cena avisasse que terminou de carregar. Funcionava
-     no computador e não funcionava no celular: ali o A-Frame
-     emite "loaded" mais de uma vez, por causa da caixa de
-     permissão dos sensores de movimento, e cada emissão criava
-     um relógio novo que reiniciava a contagem. O aviso ficava
-     na tela para sempre.
-
-     O tick é chamado pelo próprio laço de desenho do A-Frame,
-     uma vez por quadro, com o tempo decorrido desde o quadro
-     anterior. Ele só começa quando a cena está rodando — o que
-     também resolve o motivo de esperar pelo "loaded", que era
-     não gastar tempo de leitura enquanto os modelos carregam.
-     E não há o que reiniciar: a contagem vive numa variável. */
   init: function () {
-    this.decorrido = 0;
-    this.saindoDesde = 0;
-    this.encerrado = false;
-    this.sumiu = false;
+    const T = AFRAME.THREE;
+    this.posCamera = new T.Vector3();
+    this.frente = new T.Vector3();
+    this.alvoOlhar = new T.Vector3();
+
+    this.fixo = false;
+    this.apontando = new Set();
+    this.semApontarDesde = -Infinity;
+    this.forcarAte = 0;
+    this.pulso = 0;
+
+    /* estado atual (suavizado) */
+    this.giro = null;
+    this.giroAlvo = 0;
+    this.elev = this.data.alto;
+    this.dist = this.data.distanciaAlto;
+    this.tam = 0.72;
+    this.opac = 0.8;
+
+    const d = this.el.getAttribute('painel-texto') || {};
+    this.principal = { titulo: d.titulo || '', texto: d.texto || '' };
+    this.lidas = new Set();
+
+    /* a área que reconhece o apontar: invisível, maior que o painel
+       e esticada para cima (ver CUIDADOS) */
+    const area = document.createElement('a-plane');
+    area.classList.add('aviso-alvo', 'alvo');
+    area.setAttribute('material', { visible: false });
+    this.el.appendChild(area);
+    this.area = area;
+    this.medidaDaArea = '';
+
+    this.aoEntrar = (evento) => {
+      this.apontando.add((evento.detail && evento.detail.cursorEl) || 'algum');
+      const chave = this.principal.titulo + '|' + this.principal.texto;
+      if (!this.fixo && !this.lidas.has(chave)) {
+        this.lidas.add(chave);
+        this.el.emit('aviso-lido', { titulo: this.principal.titulo }, false);
+      }
+    };
+    this.aoSair = (evento) => {
+      this.apontando.delete((evento.detail && evento.detail.cursorEl) || 'algum');
+      if (!this.apontando.size) {
+        this.semApontarDesde = performance.now();
+      }
+    };
+    this.el.addEventListener('mouseenter', this.aoEntrar);
+    this.el.addEventListener('mouseleave', this.aoSair);
+    this.el.classList.add('aviso-alvo');
   },
 
-  /* Permite encerrar antes da hora, se algum dia for útil. */
-  encerrar: function () {
-    if (!this.encerrado) {
-      this.encerrado = true;
-      this.alturaInicial = this.el.object3D.position.y;
+  remove: function () {
+    this.el.removeEventListener('mouseenter', this.aoEntrar);
+    this.el.removeEventListener('mouseleave', this.aoSair);
+    if (this.area.parentNode) {
+      this.area.parentNode.removeChild(this.area);
     }
+  },
+
+  /* a mensagem do nível: fica no alto, com um pulso para ser
+     notada */
+  mostrarPrincipal: function (titulo, texto) {
+    this.principal = { titulo: titulo, texto: texto };
+    this.temporaria = null;
+    this.el.setAttribute('painel-texto', { titulo: titulo, texto: texto, destacado: true });
+    this.pulso = 1;
+  },
+
+  /* um aviso curto, em resposta a uma ação da pessoa: desce por
+     "ms" milissegundos e depois volta a mensagem do nível */
+  mostrarTemporaria: function (texto, ms) {
+    this.el.setAttribute('painel-texto', { titulo: '', texto: texto, destacado: true });
+    this.forcarAte = performance.now() + ms;
+    clearTimeout(this.relogio);
+    this.relogio = setTimeout(() => {
+      this.el.setAttribute('painel-texto', {
+        titulo: this.principal.titulo, texto: this.principal.texto, destacado: true
+      });
+    }, ms);
+  },
+
+  /* na preparação do VR Box, quem posiciona é experiencia.js */
+  fixar: function (sim) {
+    this.fixo = Boolean(sim);
+    if (sim) {
+      this.el.object3D.scale.setScalar(this.data.escala);
+      const malha = this.el.getObject3D('mesh');
+      if (malha && malha.material) {
+        malha.material.opacity = 1;
+      }
+    } else {
+      this.giro = null;   // recomeça à frente de onde a pessoa olha
+    }
+  },
+
+  lendo: function () {
+    const agora = performance.now();
+    return this.apontando.size > 0 || agora - this.semApontarDesde < 500 || agora < this.forcarAte;
+  },
+
+  ajustarArea: function () {
+    const d = this.el.getAttribute('painel-texto') || {};
+    const medida = d.largura + 'x' + d.altura;
+    if (medida === this.medidaDaArea) {
+      return;
+    }
+    this.medidaDaArea = medida;
+    this.area.setAttribute('width', d.largura * 1.15);
+    this.area.setAttribute('height', d.altura * 1.9);
+    this.area.setAttribute('position', '0 ' + (d.altura * 0.35) + ' -0.002');
+    /* os apontadores precisam saber que a área existe */
+    this.el.sceneEl.querySelectorAll('[raycaster]').forEach(function (r) {
+      if (r.components.raycaster) {
+        r.components.raycaster.refreshObjects();
+      }
+    });
   },
 
   tick: function (tempo, intervalo) {
-    if (this.sumiu) {
+    this.ajustarArea();
+    /* a câmera ativa da cena, buscada na hora: na inicialização
+       ela pode ainda não existir */
+    const camera3D = this.el.sceneEl.camera;
+    this.camera = camera3D && camera3D.el;
+    if (this.fixo || !this.camera) {
       return;
     }
+    const dt = Math.min(intervalo || 16, 100) / 1000;
+    const k = 1 - Math.exp(-dt * 5);
+    const cam = this.camera.object3D;
 
-    if (!this.encerrado) {
-      this.decorrido = this.decorrido + intervalo;
-      if (this.decorrido >= this.data.duracao) {
-        this.encerrar();
-      }
-      return;
+    /* para onde a pessoa está virada (só o giro horizontal) */
+    this.frente.set(0, 0, -1).applyQuaternion(cam.quaternion);
+    const giroAgora = Math.atan2(-this.frente.x, -this.frente.z);
+    if (this.giro === null) {
+      this.giro = this.giroAlvo = giroAgora;
     }
+    const lendo = this.lendo();
+    const diferenca = Math.atan2(Math.sin(giroAgora - this.giroAlvo), Math.cos(giroAgora - this.giroAlvo));
+    if (!lendo && Math.abs(diferenca) > 35 * Math.PI / 180) {
+      this.giroAlvo = giroAgora;
+    }
+    const falta = Math.atan2(Math.sin(this.giroAlvo - this.giro), Math.cos(this.giroAlvo - this.giro));
+    this.giro += falta * k;
 
-    /* O desaparecimento é feito à mão, e não com o componente
-       "animation" do A-Frame, porque "animation" mexe em
-       propriedades de componentes — e a transparência daqui não
-       é de um componente: o painel cria o próprio material e o
-       entrega pronto ao Three.js.
+    /* alvo de cada grandeza, conforme o estado */
+    const elevAlvo = lendo ? this.data.alto - this.data.descida : this.data.alto;
+    const distAlvo = lendo ? this.data.distanciaLer : this.data.distanciaAlto;
+    const tamAlvo = lendo ? 1 : 0.72;
+    const opacAlvo = lendo ? 1 : 0.8;
+    this.elev += (elevAlvo - this.elev) * k;
+    this.dist += (distAlvo - this.dist) * k;
+    this.tam += (tamAlvo - this.tam) * k;
+    this.opac += (opacAlvo - this.opac) * k;
+    this.pulso = Math.max(0, this.pulso - dt * 1.2);
 
-       Subir enquanto some lê-se como "saindo da frente"; só
-       sumir, parado, parece falha de carregamento. */
-    this.saindoDesde = this.saindoDesde + intervalo;
-    const andamento = Math.min(this.saindoDesde / this.data.sumir, 1);
+    /* posição: à frente (no giro suavizado), na elevação e na
+       distância atuais, a partir de onde está a cabeça */
+    const e = this.elev * Math.PI / 180;
+    const p = this.el.object3D.position;
+    p.set(cam.position.x - Math.sin(this.giro) * Math.cos(e) * this.dist,
+          cam.position.y + Math.sin(e) * this.dist,
+          cam.position.z - Math.cos(this.giro) * Math.cos(e) * this.dist);
+
+    /* virada para os olhos */
+    cam.getWorldPosition(this.alvoOlhar);
+    this.el.object3D.lookAt(this.alvoOlhar);
+
+    const bump = 1 + 0.12 * Math.sin(this.pulso * Math.PI) * (lendo ? 0 : 1);
+    this.el.object3D.scale.setScalar(this.tam * this.data.escala * bump);
 
     const malha = this.el.getObject3D('mesh');
     if (malha && malha.material) {
-      malha.material.opacity = 1 - andamento;
-    }
-
-    this.el.object3D.position.y = this.alturaInicial + andamento * 0.12;
-
-    if (andamento === 1) {
-      this.sumiu = true;
-      this.el.setAttribute('visible', false);
-      this.el.emit('aviso-encerrado', null, false);
+      malha.material.opacity = this.opac;
     }
   }
-
 });
 
 /* =========================================================
@@ -475,7 +606,17 @@ AFRAME.registerComponent('anel-tempo', {
     this.arco = arco;
     this.desde = null;
 
-    this.aoComecar = () => { this.desde = performance.now(); this.arco.setAttribute('visible', true); };
+    this.aoComecar = () => {
+      /* a mensagem não é um botão: apontar para ela não seleciona
+         nada, e o arco não deve sugerir o contrário */
+      const cursor = this.el.components.cursor;
+      const alvo = cursor && cursor.intersectedEl;
+      if (alvo && alvo.classList.contains('aviso-alvo')) {
+        return;
+      }
+      this.desde = performance.now();
+      this.arco.setAttribute('visible', true);
+    };
     this.aoParar = () => { this.desde = null; this.arco.setAttribute('visible', false); };
     this.el.addEventListener('fusing', this.aoComecar);
     this.el.addEventListener('mouseleave', this.aoParar);

@@ -253,6 +253,13 @@ logo fora da distancia do nivel.
 A troca de nivel acontece na mesma pagina (`trocarNivel`, em
 `experiencia.js`): o modo VR (WebXR ou VR Box) e o som continuam.
 
+A mensagem do nivel (`aviso-flutuante`, em `console.js`) fica
+estacionada no alto do campo de visao, pequena. Apontada pela mira, pelo
+cursor ou pelo raio do controle, desce suavemente, chega mais perto e
+cresce; deixando de ser apontada, volta ao alto. A area que reconhece o
+apontar e maior que o painel e a volta espera meio segundo, para nao
+haver vaivem.
+
 ### Comportamento de cada copia
 
 Todos os animais se movem, em todos os niveis, pelo componente
