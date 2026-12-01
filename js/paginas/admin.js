@@ -69,29 +69,46 @@
   /* os momentos-chave medidos pelo medidor (metricas.js) */
   const TIPOS_DE_REACAO = [
     { id: 'pes', nome: 'Chegou aos pés' },
-    { id: 'pes-aproximacao', nome: 'Vindo até os pés' },
     { id: 'bote', nome: 'Bote' },
     { id: 'rosto', nome: 'Passou perto do rosto' },
     { id: 'armario', nome: 'Abriu o armário' }
   ];
+  /* o dispositivo muda o sentido de algumas medidas: no computador a
+     cabeça gira pelo mouse e recuar é apertar uma tecla; no celular e
+     no VR Box o giro é o da cabeça e recuar é usar o controle; só nos
+     óculos o recuo é um passo. Agitação, sobressalto e recuos se
+     comparam DENTRO de cada dispositivo. */
+  const DISPOSITIVOS = [
+    { id: 'computador', nome: 'Computador' },
+    { id: 'celular', nome: 'Celular' },
+    { id: 'vrbox', nome: 'VR Box' },
+    { id: 'oculos', nome: 'Óculos de RV' }
+  ];
+  function nomeDispositivo(id) {
+    const d = DISPOSITIVOS.find(function (x) { return x.id === id; });
+    return d ? d.nome : (id || 'não informado');
+  }
+
   const NOME_DA_REACAO = { recuou: 'recuou', desviou: 'desviou o olhar', permaneceu: 'permaneceu' };
   const COR_DA_REACAO = { recuou: '#e76624', desviou: '#d28e05', permaneceu: '#338ced' };
 
   /* ÍNDICE DE PERMANÊNCIA AOS PÉS (0 a 100), por ida do animal aos pés.
-     Média simples dos componentes que existirem:
+     Média simples de três componentes, todos medidos em toda janela:
        ficou     1 - recuo/0,5 m   (não se afastar = 1; 50 cm ou mais = 0)
        olhou     fração da janela olhando o animal (0 a 1)
        calma     1 sem sobressalto, 0 com sobressalto
-       conforto  1 - desconforto/10 (só se relatou na janela)
-     Descritivo, sem validação clínica: resume o que a pessoa fez
-     com o animal nos pés, para comparar níveis, sessões e grupos. */
+     O desconforto NÃO entra: só existe quando a pessoa relata, e o
+     índice de quem relatou e de quem não relatou deixaria de ser
+     comparável. Ele é mostrado ao lado. Os pesos iguais, o limite de
+     0,5 m e contar o olhar como permanência são escolhas deste
+     trabalho: o índice é descritivo, sem validação clínica, e só se
+     compara dentro do mesmo dispositivo. */
   function indicePes(r) {
     if (!r || r.tipo !== 'pes') { return null; }
     const partes = [];
     if (numero(r.recuo_m)) { partes.push(1 - Math.min(Math.max(r.recuo_m, 0) / 0.5, 1)); }
     if (numero(r.olhando)) { partes.push(Math.min(Math.max(r.olhando, 0), 1)); }
     if (typeof r.sobressalto === 'boolean') { partes.push(r.sobressalto ? 0 : 1); }
-    if (numero(r.desconforto)) { partes.push(1 - Math.min(r.desconforto, 10) / 10); }
     return partes.length ? Math.round(100 * media(partes)) : null;
   }
 
@@ -459,7 +476,8 @@
      5. FILTROS (valem para tudo: indicadores, gráficos, tabelas)
      --------------------------------------------------------- */
   const filtros = { periodo: $('#filtroPeriodo'), participante: $('#filtroParticipante'),
-                    animal: $('#filtroAnimal'), nivel: $('#filtroNivel'), faixa: $('#filtroFaixa') };
+                    animal: $('#filtroAnimal'), nivel: $('#filtroNivel'), faixa: $('#filtroFaixa'),
+                    dispositivo: $('#filtroDispositivo') };
 
   function preencherFiltros() {
     const manter = function (select, opcoes) {
@@ -474,6 +492,7 @@
       manter(filtros.animal, ANIMAIS.map(function (a) { return { valor: a.id, rotulo: a.nome }; }));
       manter(filtros.nivel, NIVEIS.map(function (n) { return { valor: String(n.numero), rotulo: n.numero + ' · ' + n.nome }; }));
       manter(filtros.faixa, FAIXAS.concat([SEM_IDADE]).map(function (f) { return { valor: f.id, rotulo: f.nome }; }));
+      manter(filtros.dispositivo, DISPOSITIVOS.map(function (d) { return { valor: d.id, rotulo: d.nome }; }));
     }
   }
 
@@ -499,6 +518,7 @@
         && (!filtros.animal.value || s.animal === filtros.animal.value)
         && (!filtros.nivel.value || String(s.nivel) === filtros.nivel.value)
         && (!filtros.faixa.value || (s.participante && s.participante.faixa.id === filtros.faixa.value))
+        && (!filtros.dispositivo.value || s.dispositivo === filtros.dispositivo.value)
         && dentroDoPeriodo(s.inicio);
     });
   }
@@ -818,7 +838,7 @@
                  sobressaltos: l.filter(function (r) { return r.sobressalto; }).length };
       }).filter(function (x) { return x.n > 0; });
       cartoes.push(cartaoDeGrafico('Reação nos momentos-chave',
-        'O que a pessoa fez quando o animal veio até ela (janelas de reação, metricas.js)',
+        'O que a pessoa fez quando o animal veio até ela. Recuar e sobressaltar dependem do dispositivo: compare dentro do mesmo (filtro acima).',
         linhas.length ? barrasEmpilhadas(linhas) : vazio('Nenhuma reação registrada neste recorte.'),
         legendaSimples(['recuou', 'desviou', 'permaneceu'].map(function (k) { return { nome: NOME_DA_REACAO[k], cor: COR_DA_REACAO[k] }; })),
         tabelaSimples(['Momento', 'Vezes', 'Recuou', 'Desviou o olhar', 'Permaneceu', 'Recuo médio (m)', 'Latência do recuo (s)', 'Olhando (média)', 'Sobressaltos'],
@@ -840,6 +860,33 @@
           grupos.map(function (g) { return [g.faixa.nome, g.n, fmt(g.medo, 1), fmt(g.maiorNivel, 1), fmt(g.distMin, 2), duracao(g.exposto),
             fmt(g.recuos, 1), numero(g.costas) ? Math.round(g.costas * 100) + '%' : '–', g.pesN ? Math.round(100 * g.pesRecuou / g.pesN) + '% de ' + g.pesN : '–',
             numero(g.pesIndice) ? Math.round(g.pesIndice) + '/100' : '–', fmt(g.desconforto, 1)]; }))));
+    }
+
+    /* 8.9 por dispositivo: onde agitação e recuo têm sentidos diferentes */
+    {
+      const grupos = DISPOSITIVOS.map(function (d) {
+        const ss = sessoes.filter(function (s) { return s.dispositivo === d.id; });
+        const pes = [].concat.apply([], ss.map(function (s) { return s.reacoes; })).filter(function (r) { return r.tipo === 'pes'; });
+        return { d: d, n: ss.length, ss: ss, pes: pes };
+      }).filter(function (g) { return g.n > 0; });
+      cartoes.push(cartaoDeGrafico('Por dispositivo',
+        'No computador a cabeça gira pelo mouse e recuar é apertar uma tecla; no celular e no VR Box o giro é o da cabeça e recuar é usar o controle; nos óculos, recuar é dar um passo.',
+        grupos.length ? barrasHorizontais(grupos.map(function (g) {
+          return { rotulo: g.d.nome, valor: g.n, nota: g.n + ' sessões' };
+        }), { titulo: 'Sessões por dispositivo', margemEsquerda: 130, formato: function (v) { return String(v); } }) : vazio(),
+        null,
+        tabelaSimples(['Dispositivo', 'Sessões', 'Agitação (°/s)', 'Recuos/nível', 'Dist. mínima (m)', 'Tempo olhando', 'Recuou com animal aos pés', 'Índice aos pés', 'Sobressaltos'],
+          grupos.map(function (g) {
+            const ind = media(g.pes.map(indicePes));
+            const todas = [].concat.apply([], g.ss.map(function (s) { return s.reacoes; }));
+            return [g.d.nome, g.n, fmt(media(g.ss.map(function (s) { return s.m.agitacao_media; })), 1),
+              fmt(media(g.ss.map(function (s) { return s.m.recuos; })), 1),
+              fmt(media(g.ss.map(function (s) { return s.m.distancia_minima; })), 2),
+              (function (v) { return numero(v) ? Math.round(v * 100) + '%' : '–'; })(media(g.ss.map(function (s) { return s.m.tempo_olhando; }))),
+              g.pes.length ? Math.round(100 * g.pes.filter(function (r) { return r.reacao === 'recuou'; }).length / g.pes.length) + '% de ' + g.pes.length : '–',
+              numero(ind) ? Math.round(ind) + '/100' : '–',
+              todas.filter(function (r) { return r.sobressalto; }).length];
+          }))));
     }
 
     $('#graficos').replaceChildren.apply($('#graficos'), cartoes);
@@ -971,7 +1018,7 @@
     ['Participante', function (s) { return s.participante ? s.participante.codigo : '–'; }],
     ['Animal', function (s) { return nomeAnimal(s.animal); }],
     ['Nível', function (s) { return s.nivel || '–'; }],
-    ['Dispositivo', function (s) { return s.dispositivo || '–'; }],
+    ['Dispositivo', function (s) { return s.dispositivo ? nomeDispositivo(s.dispositivo) : '–'; }],
     ['Duração', function (s) { return duracao(s.m.duracao); }],
     ['Exposto', function (s) { return duracao(s.m.tempo_exposto); }],
     ['Dist. mín.', function (s) { return fmt(s.m.distancia_minima, 2, 'm'); }],
@@ -981,6 +1028,10 @@
     ['Olhando', function (s) { return numero(s.m.tempo_olhando) ? Math.round(s.m.tempo_olhando * 100) + '%' : '–'; }],
     ['Desconf. máx.', function (s) { return numero(s.m.desconforto_maximo) ? s.m.desconforto_maximo + '/10' : '–'; }],
     ['Toques', function (s) { return numero(s.m.toques) ? s.m.toques : '–'; }],
+    ['Δ desconforto', function (s) {
+      const v = s.extra && s.extra.desconforto_variacao;
+      return numero(v) ? (v > 0 ? 'caiu ' + v : v < 0 ? 'subiu ' + (-v) : 'igual') : '–';
+    }],
     ['De costas', function (s) { return s.extra && numero(s.extra.tempo_de_costas) ? Math.round(s.extra.tempo_de_costas * 100) + '%' : '–'; }],
     ['Aos pés', function (s) {
       const l = s.reacoes.filter(function (r) { return r.tipo === 'pes'; });
@@ -1107,7 +1158,9 @@
         }
         f += ', desviou o olhar em ' + des + ' e permaneceu em ' + l.filter(function (r) { return r.reacao === 'permaneceu'; }).length;
         const ind = media(l.map(indicePes));
-        f += numero(ind) ? '; índice de permanência aos pés ' + Math.round(ind) + '/100.' : '.';
+        f += numero(ind) ? '; índice de permanência aos pés ' + Math.round(ind) + '/100' : '';
+        const desc = media(l.map(function (r) { return r.desconforto; }));
+        f += numero(desc) ? '; desconforto relatado nesses momentos ' + fmt(desc, 1) + '/10.' : '.';
         frases.push(f);
       });
       const encarado = p.sessoes.reduce(function (t, s) { t.percebeu += s.encarado.percebeu; t.desistiu += s.encarado.desistiu; return t; }, { percebeu: 0, desistiu: 0 });
@@ -1271,7 +1324,6 @@
     metricas: {
       duracao: 's: tempo de medição (só conta com a cena rodando)',
       tempo_exposto: 's: parte do tempo com pelo menos um animal visível',
-      distancia_nivel: 'm: distância de referência do nível',
       distancia_minima: 'm: menor distância, no chão, entre a cabeça e o animal visível mais próximo (só a movida pela pessoa)',
       distancia_media: 'm: média dessa distância no tempo exposto',
       aproximacao: 'm: quanto a pessoa andou em direção ao animal mais próximo',
@@ -1280,32 +1332,39 @@
       agitacao_media: '°/s: giro médio da cabeça',
       tempo_olhando: '0-1: fração do tempo exposto com algum animal num cone de 30° à frente do olhar',
       deslocamento: 'm: caminho total percorrido',
-      aparicoes: 'nº: animais que surgiram durante o nível',
       aparicoes_vistas: 'nº: quantos deles a pessoa chegou a olhar',
       latencia_media: 's: tempo médio entre o animal surgir e a pessoa olhar',
-      tocou: 'se tocou algum animal (Nível 5)', toques: 'nº de toques',
-      desconforto: '0-10: último autorrelato', desconforto_maximo: '0-10: maior autorrelato',
-      relatos_desconforto: 'nº de autorrelatos', som_ligado: '0-1: fração do tempo com som',
-      encerramento: 'como o nível terminou'
+      toques: 'nº de toques (Nível 5)',
+      desconforto_maximo: '0-10: maior autorrelato', relatos_desconforto: 'nº de autorrelatos'
+    },
+    contexto: {
+      dispositivo: 'computador (giro pelo mouse, recuo por tecla), celular e vrbox (giro da cabeça, recuo pelo controle), oculos (recuo é um passo). Compare agitação, sobressalto e recuos dentro do mesmo dispositivo.',
+      distancia_nivel: 'm: distância de referência do nível (fixa por nível)',
+      aparicoes: 'nº de animais que surgiram (decidido pelo sistema)',
+      som_ligado: '0-1: fração do tempo com som', encerramento: 'como o nível terminou'
     },
     extras: {
       tempo_de_costas: '0-1: fração do tempo exposto com o animal mais próximo a mais de 100° da frente do olhar',
       tempo_alem_do_nivel: '0-1: fração do tempo mais perto de um animal do que a distância do nível',
-      agitacao_base: '°/s: giro da cabeça fora das janelas de reação (média móvel de 5 s)'
+      desconforto_primeiro: '0-10: primeiro autorrelato do nível', desconforto_ultimo: '0-10: último autorrelato do nível',
+      desconforto_variacao: 'primeiro - último (positivo = diminuiu ao longo do nível); só com 2 relatos ou mais',
+      rastreio_posicional: 'se o aparelho acompanhou a posição da cabeça (altura variou > 2 cm); sem isso, deslocamento_m e abaixou_m das reações ficam null'
     },
     reacoes: {
-      tipos: { 'pes-aproximacao': 'do animal partir rumo aos pés até chegar', pes: 'do animal chegar aos pés até sair (até 8 s)',
-               bote: '4 s desde o início do bote', rosto: 'passagem perto do rosto, até 1 s depois (até 7 s)', armario: '4 s desde a abertura de um armário com baratas' },
+      tipos: { pes: 'do animal chegar aos pés até sair (até 8 s)',
+               bote: '4 s desde o início do bote', rosto: 'passagem perto do rosto, até 1 s depois (até 7 s)',
+               armario: '4 s desde a abertura de um armário com baratas, só com a pessoa a até 2 m da porta' },
       recuo_m: 'maior afastamento da pessoa em relação ao animal na janela',
       latencia_recuo_s: 'tempo até se afastar 15 cm (null se não se afastou)',
-      deslocamento_m: 'maior deslocamento 3D da cabeça', abaixou_m: 'quanto a cabeça desceu',
+      deslocamento_m: 'maior afastamento 3D da cabeça em relação ao ponto onde o animal estava (só com rastreio posicional)',
+      abaixou_m: 'quanto a cabeça desceu (só com rastreio posicional)',
       olhando: '0-1: fração da janela com o animal a menos de 30° do olhar',
       agitacao: '°/s na janela', agitacao_base: '°/s antes da janela',
       sobressalto: 'agitacao >= 60°/s e >= 2 x agitacao_base',
       distancia_min_m: 'menor distância ao animal na janela',
       desconforto: 'maior autorrelato na janela ou até 10 s depois',
-      reacao: 'recuou (recuo >= 0,15 m; no rosto também cabeça >= 0,10 m ou abaixar >= 0,08 m), desviou (olhou < 30% da janela), permaneceu (nenhum dos dois)',
-      indice_pes: '0-100, só nos pés: média de (1 - recuo/0,5 m), olhando, (sem sobressalto = 1) e (1 - desconforto/10, se relatou). Descritivo, sem validação clínica.'
+      reacao: 'recuou (recuo >= 0,15 m; no rosto, com rastreio posicional, também cabeça >= 0,10 m ou abaixar >= 0,08 m), desviou (olhou < 30% da janela), permaneceu (nenhum dos dois)',
+      indice_pes: '0-100, só nos pés: média de (1 - recuo/0,5 m), olhando e (sem sobressalto = 1). O desconforto fica de fora (só existe quando relatado) e vem ao lado. Descritivo, sem validação clínica; compare dentro do mesmo dispositivo.'
     },
     faixas_etarias: FAIXAS.map(function (f) { return f.nome; }).concat([SEM_IDADE.nome + ' (data de nascimento não informada)']),
     idade: 'anos completos na data do consentimento'
@@ -1351,9 +1410,22 @@
       tempo_de_costas_medio: m(function (s) { return s.extra && s.extra.tempo_de_costas; }, 3),
       tempo_alem_do_nivel_medio: m(function (s) { return s.extra && s.extra.tempo_alem_do_nivel; }, 3),
       desconforto_maximo_medio: m(function (s) { return s.m.desconforto_maximo; }, 1),
-      tocaram: ss.filter(function (s) { return s.m.tocou; }).length,
+      tocaram: ss.filter(function (s) { return numero(s.m.toques) && s.m.toques > 0; }).length,
+      desconforto_variacao_media: m(function (s) { return s.extra && s.extra.desconforto_variacao; }, 2),
       reacoes: resumoDeReacoes([].concat.apply([], ss.map(function (s) { return s.reacoes; })))
     };
+  }
+
+  /* as métricas da pessoa, sem as colunas de contexto (vão em
+     "contexto"), sem "tocou" (é toques > 0) e sem o último relato
+     (vai, com o primeiro e a variação, em "extras") */
+  const METRICAS_DA_PESSOA = ['duracao', 'tempo_exposto', 'distancia_minima', 'distancia_media', 'aproximacao', 'afastamento',
+    'recuos', 'agitacao_media', 'tempo_olhando', 'deslocamento', 'aparicoes_vistas', 'latencia_media', 'toques',
+    'desconforto_maximo', 'relatos_desconforto'];
+  function metricasDaSessao(m) {
+    const saida = {};
+    METRICAS_DA_PESSOA.forEach(function (c) { saida[c] = m[c] === undefined ? null : m[c]; });
+    return saida;
   }
 
   async function exportarJSON(botao, comPessoais) {
@@ -1390,8 +1462,15 @@
               id: s.id, animal: s.animal, nivel: s.nivel, dispositivo: s.dispositivo || null,
               inicio: s.inicio, fim: s.fim, concluida: s.concluida,
               medo_declarado_do_animal: numero(p.medo[s.animal]) ? p.medo[s.animal] : null,
-              metricas: s.temMetricas ? s.m : null,
-              extras: s.extra ? { tempo_de_costas: s.extra.tempo_de_costas, tempo_alem_do_nivel: s.extra.tempo_alem_do_nivel, agitacao_base: s.extra.agitacao_base } : null,
+              contexto: s.temMetricas ? { distancia_nivel: s.m.distancia_nivel, aparicoes: s.m.aparicoes, som_ligado: s.m.som_ligado, encerramento: s.m.encerramento } : null,
+              metricas: s.temMetricas ? metricasDaSessao(s.m) : null,
+              extras: s.extra ? {
+                tempo_de_costas: s.extra.tempo_de_costas, tempo_alem_do_nivel: s.extra.tempo_alem_do_nivel,
+                desconforto_primeiro: s.extra.desconforto_primeiro === undefined ? null : s.extra.desconforto_primeiro,
+                desconforto_ultimo: s.extra.desconforto_ultimo === undefined ? null : s.extra.desconforto_ultimo,
+                desconforto_variacao: s.extra.desconforto_variacao === undefined ? null : s.extra.desconforto_variacao,
+                rastreio_posicional: s.extra.rastreio_posicional === undefined ? null : s.extra.rastreio_posicional
+              } : null,
               encarado: s.encarado,
               reacoes: s.reacoes.map(function (r) { return Object.assign({}, r, { indice_pes: indicePes(r) }); }),
               eventos: eventosDa.get(s.id) || []
@@ -1414,6 +1493,9 @@
           }),
           por_animal: ANIMAIS.map(function (a) {
             return Object.assign({ animal: a.id }, agregarSessoes(sessoes.filter(function (s) { return s.animal === a.id; })));
+          }),
+          por_dispositivo: DISPOSITIVOS.map(function (d) {
+            return Object.assign({ dispositivo: d.id }, agregarSessoes(sessoes.filter(function (s) { return s.dispositivo === d.id; })));
           }),
           por_faixa_etaria: porFaixa(dados.participantes, sessoes).map(function (g) {
             const ids = new Set(dados.participantes.filter(function (p) { return p.faixa.id === g.faixa.id; }).map(function (p) { return p.linha.id; }));
@@ -1449,7 +1531,7 @@
       botao.addEventListener('click', function () { exportarJSON(botao, pessoais.checked); });
       lista.append(el('div', { classe: 'adm-cartao adm-exportar__item adm-exportar__item--destaque' },
         el('div', null, el('h3', { texto: 'Tudo, em um arquivo' }),
-          el('p', { classe: 'adm-texto-suave', texto: 'Participantes com perfil, idade e faixa etária, medo declarado, rastreio, questionário final e, dentro de cada um, as sessões com métricas, medidas extras, reações (com o índice aos pés) e todos os eventos. Traz também as definições de cada medida e os agregados por nível, animal, faixa etária e momento-chave.' }),
+          el('p', { classe: 'adm-texto-suave', texto: 'Participantes com perfil, idade e faixa etária, medo declarado, rastreio, questionário final e, dentro de cada um, as sessões com métricas, medidas extras, reações (com o índice aos pés) e todos os eventos. Traz também as definições de cada medida e os agregados por nível, animal, dispositivo, faixa etária e momento-chave.' }),
           el('label', { classe: 'adm-checagem' }, pessoais, ' incluir e-mail e data de nascimento'),
           el('code', { texto: 'exposicao_vr_tudo_AAAA-MM-DD.json' })), botao));
     }

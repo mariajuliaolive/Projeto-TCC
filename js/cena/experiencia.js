@@ -147,6 +147,7 @@ function iniciarExperiencia() {
   }
 
   let tocouNoAnimal = false;
+  let primeiroDesconforto = null;
   let ultimoDesconforto = null;
   let maiorDesconforto = null;
   let relatosDeDesconforto = 0;
@@ -1596,6 +1597,9 @@ function iniciarExperiencia() {
     if (medidorAgora) {
       medidorAgora.registrarDesconforto(valor);
     }
+    if (primeiroDesconforto === null) {
+      primeiroDesconforto = valor;
+    }
     ultimoDesconforto = valor;
     maiorDesconforto = maiorDesconforto === null ? valor : Math.max(maiorDesconforto, valor);
     relatosDeDesconforto = relatosDeDesconforto + 1;
@@ -2457,7 +2461,13 @@ function iniciarExperiencia() {
 
     const resumo = resumoDoNivel(encerramento);
     /* o que não tem coluna na tabela "metricas" vai como evento */
-    marcar('resumo-do-nivel', medidor.resumoExtra());
+    /* a variação do desconforto no nível (primeiro − último relato):
+       positiva quando diminuiu. Só existe com dois relatos ou mais. */
+    marcar('resumo-do-nivel', Object.assign(medidor.resumoExtra(), {
+      desconforto_primeiro: primeiroDesconforto,
+      desconforto_ultimo: ultimoDesconforto,
+      desconforto_variacao: relatosDeDesconforto >= 2 ? primeiroDesconforto - ultimoDesconforto : null
+    }));
     Armazenamento.registrarMetricas(sessao, resumo, encerramento === 'proximo');
 
     console.log('Sessão encerrada (' + encerramento + '):', resumo);
@@ -2532,6 +2542,7 @@ function iniciarExperiencia() {
     inicioSessao = performance.now();
     tocouNoAnimal = false;
     toques = 0;
+    primeiroDesconforto = null;
     ultimoDesconforto = null;
     maiorDesconforto = null;
     relatosDeDesconforto = 0;

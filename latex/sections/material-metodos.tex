@@ -166,13 +166,13 @@ níveis (\texttt{dados.js}), os textos dos questionários
 configuração do banco, a leitura do controle e funções gerais & 1.804 \\
 \texttt{js/paginas} & o comportamento de cada página fora da cena:
 página inicial, cadastro, seleção, preparo do VR Box, finalização,
-regras da tela de resultados e área do pesquisador & 3.484 \\
+regras da tela de resultados e área do pesquisador & 3.566 \\
 \texttt{js/cena} & a cena tridimensional: montagem e condução da sessão
 (\texttt{experiencia.js}), cenários, comportamento dos animais,
 métricas, sons, painel de interface, modo VR Box, controle por toque,
-animações e portas dos móveis & 9.497 \\
+animações e portas dos móveis & 9.538 \\
 \midrule
-\multicolumn{2}{l}{Total} & 14.785 \\
+\multicolumn{2}{l}{Total} & 14.908 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1059,13 +1059,11 @@ Afastamento (m) & idem, na direção \emph{oposta} & quanto a pessoa se afastou 
 Recuos (n.º) & episódios de afastamento de ao menos 15~cm (definição abaixo) & frequência de afastamentos \\
 Agitação (°/s) & ângulo total girado pela cabeça $\div$ duração & inquietação do olhar \\
 Tempo olhando (0-1) & fração do tempo exposto com algum animal a menos de 30° da direção do olhar & o quanto a pessoa olhou para os animais \\
-Aparições e aparições vistas (n.º) & animais que surgiram no nível, e quantos deles entraram no cone de 30° & quantos estímulos novos foram notados \\
+Aparições vistas (n.º) & animais que surgiram no nível e entraram no cone de 30° & quantos estímulos novos foram notados \\
 Latência de detecção (s) & média, sobre as aparições vistas, do tempo entre surgir e entrar no cone de 30° & rapidez em notar um estímulo novo \\
 Deslocamento (m) & comprimento do caminho percorrido & exploração do ambiente \\
-Interação & ocorrência e número de toques (Nível~5) & aproximação máxima, por escolha \\
-Desconforto (0-10) & último e maior autorrelato do nível, e número de relatos & percepção declarada durante a exposição \\
-Som ligado (0-1) & fração da duração com o som ativado & condição do estímulo sonoro \\
-Proximidade relativa & distância média $\div$ distância do nível & comparação entre níveis \\
+Toques (n.º) & número de toques em um animal (Nível~5) & aproximação máxima, por escolha \\
+Desconforto (0-10) & maior autorrelato do nível e número de relatos; primeiro e último relato e a variação entre eles (medidas extras, abaixo) & percepção declarada e se ela diminuiu ao longo do nível \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1102,18 +1100,28 @@ contagem. Animais que surgem e não chegam a ser olhados até o fim do
 nível são contados nas aparições, mas não nas aparições vistas, em vez
 de distorcer a média.
 
-\paragraph{Proximidade relativa.} Como, fora do bote e da passagem perto
-do rosto (que não entram nas distâncias), os animais nunca chegam, por
-conta própria, mais perto do que a distância do nível, a razão entre a
-distância média e essa distância normaliza os níveis: valores próximos
-de 1, ou maiores, indicam que a pessoa permaneceu onde os animais a
-deixavam; valores menores que 1 indicam que ela foi até eles.
+\paragraph{Contexto do nível.} A distância do nível, o número de animais
+que surgiram, a fração do tempo com som e a forma de encerramento também
+são gravados, mas como \emph{contexto}: são decididos pelo sistema ou
+descrevem a condição do estímulo, e não o comportamento do participante.
+Por isso não aparecem na Tabela~\ref{tab:variaveis} e, na exportação,
+ficam separados das métricas. O registro de que houve toque também foi
+retirado das métricas, por ser redundante com o número de toques.
+
+\paragraph{O dispositivo muda o sentido de algumas medidas.} No
+computador, a cabeça gira pelo mouse e recuar é apertar uma tecla; no
+celular e no VR Box, o giro é o da própria cabeça (giroscópio) e recuar
+é usar o controle; só nos óculos de Realidade Virtual com rastreio de
+posição o recuo é um passo. Assim, agitação, sobressalto, recuos,
+aproximação e afastamento não são comparados entre dispositivos, apenas
+dentro de cada um; a área do pesquisador oferece o filtro e o agregado
+por dispositivo para isso.
 
 \paragraph{Interação.} O modo de seleção usado em cada toque (botão,
 olhar ou clique) é registrado com ele, e as tentativas fora de alcance
 são registradas à parte.
 
-\paragraph{Medidas extras do nível.} Duas medidas completam a tabela e
+\paragraph{Medidas extras do nível.} Quatro medidas completam a tabela e
 são gravadas, ao fim de cada nível, num evento de resumo (o que dispensa
 alterar as colunas da tabela de métricas):
 \begin{itemize}
@@ -1125,6 +1133,15 @@ alterar as colunas da tabela de métricas):
   \item \textbf{Tempo além do nível (0-1)}: fração do tempo em que a
   pessoa esteve mais perto de um animal do que a distância do nível. Como
   os animais param nessa distância, só a própria pessoa chega mais perto.
+  \item \textbf{Variação do desconforto}: primeiro relato menos o último
+  do nível (positiva quando o desconforto diminuiu), só quando houve dois
+  relatos ou mais. Substitui, na análise, o último relato isolado, que
+  depende de quando a pessoa resolveu relatar; a diminuição ao longo da
+  exposição é o que interessa numa exposição gradual.
+  \item \textbf{Rastreio posicional}: se o aparelho acompanhou a posição
+  da cabeça, detectado pelos próprios dados (a altura da cabeça variou
+  mais de 2~cm no nível). No computador, no celular e no VR Box a altura
+  é fixa.
 \end{itemize}
 
 \paragraph{Reações nos momentos-chave.} As médias de um nível inteiro
@@ -1142,11 +1159,10 @@ reação}, ancorada na posição do animal (ou da porta) no início da janela
 \toprule
 \textbf{Momento} & \textbf{Janela} \\
 \midrule
-Vindo até os pés & do instante em que o animal parte em direção aos pés até chegar \\
 Chegou aos pés & da chegada até o animal ir embora, no máximo 8~s \\
 Bote & 4~s a partir do início do bote \\
 Passou perto do rosto & da passagem até 1~s depois do fim, no máximo 7~s \\
-Abriu o armário & 4~s a partir da abertura de uma porta com baratas \\
+Abriu o armário & 4~s a partir da abertura de uma porta com baratas, só com a pessoa a até 2~m dela \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1155,33 +1171,44 @@ Em cada janela são registrados: o \textbf{recuo}, maior afastamento da
 pessoa em relação ao ponto de onde o animal partiu (a componente do
 deslocamento da cabeça, no chão, na direção contrária a ele); a
 \textbf{latência do recuo}, tempo até esse afastamento atingir 15~cm
-(vazia se não atingiu); o maior \textbf{deslocamento} da cabeça em três
-dimensões e o quanto ela \textbf{abaixou}; a fração da janela
+(vazia se não atingiu); o maior afastamento da cabeça em três dimensões
+(\textbf{deslocamento}) e o quanto ela \textbf{abaixou}, ambos apenas
+quando há rastreio posicional (sem ele, ficam vazios, e não zero, porque
+não foram medidos); a fração da janela
 \textbf{olhando} o animal (cone de 30°); a \textbf{agitação} na janela e
 a agitação de \textbf{base}, média móvel de 5~s calculada apenas fora das
 janelas; o \textbf{sobressalto}, quando a agitação da janela chega a
 60°/s e ao dobro da base; a menor distância ao animal; e o maior
 \textbf{desconforto} relatado durante a janela ou até 10~s depois dela.
 A reação é então classificada em três categorias, nesta ordem:
-\emph{recuou} (recuo de ao menos 15~cm; na passagem perto do rosto,
-também afastar a cabeça 10~cm ou abaixá-la 8~cm), \emph{desviou o
+\emph{recuou} (recuo de ao menos 15~cm; na passagem perto do rosto, com
+rastreio posicional, também afastar a cabeça 10~cm ou abaixá-la 8~cm),
+\emph{desviou o
 olhar} (não recuou e olhou o animal menos de 30\% da janela) ou
 \emph{permaneceu} (nenhum dos dois). A classificação descreve o que a
 pessoa fez, com os números que a decidiram, e não é um escore clínico.
+Duas restrições evitam medidas sem sentido: a aproximação do animal até
+os pés não tem janela própria, porque pode durar até 30~s e misturaria
+situações muito diferentes (conta apenas a chegada); e a abertura de um
+armário só abre janela com a pessoa a até 2~m da porta, pois de longe
+não há reação a medir.
 
 \paragraph{Índice de permanência aos pés.} Para resumir, num único
 número, a reação ao momento em que o animal chega aos pés, a área do
-pesquisador calcula, para cada ida aos pés, a média dos componentes
-disponíveis, multiplicada por 100:
+pesquisador calcula, para cada ida aos pés, a média de três componentes
+medidos em toda janela, multiplicada por 100:
 \[
-I = 100 \cdot \mbox{média}\Big( 1 - \min\big(\frac{\mbox{recuo}}{0{,}5\,\mbox{m}}, 1\big),\;
-\mbox{olhando},\; s,\; 1 - \frac{\mbox{desconforto}}{10} \Big),
+I = 100 \cdot \frac{1}{3}\Big( 1 - \min\big(\frac{\mbox{recuo}}{0{,}5\,\mbox{m}}, 1\big)
++ \mbox{olhando} + s \Big),
 \]
-em que $s$ vale 1 sem sobressalto e 0 com sobressalto, e o termo do
-desconforto só entra quando houve relato na janela. O índice vai de 0
-(recuou meio metro ou mais, sem olhar, com sobressalto e desconforto
-máximo) a 100 (ficou, olhando o animal, sem sobressalto e sem
-desconforto). É calculado na área do pesquisador a partir das medidas
+em que $s$ vale 1 sem sobressalto e 0 com sobressalto. O índice vai de 0
+(recuou meio metro ou mais, sem olhar e com sobressalto) a 100 (ficou,
+olhando o animal, sem sobressalto). O desconforto não entra no índice:
+como só existe quando a pessoa relata, o índice de quem relatou e o de
+quem não relatou seriam calculados de formas diferentes. Ele é
+apresentado ao lado. Os pesos iguais, o limite de 0,5~m e contar o olhar
+como permanência são escolhas deste trabalho, e o índice só é comparado
+dentro do mesmo dispositivo. É calculado na área do pesquisador a partir das medidas
 brutas gravadas, o que permite revisá-lo sem alterar os registros. Não
 foi validado como medida de medo: serve para comparar níveis, sessões e
 grupos dentro deste protótipo, sempre ao lado das medidas que o compõem
@@ -1324,14 +1351,14 @@ da conta administradora é feito pela pesquisadora no próprio painel do
 Supabase.
 
 \paragraph{O que a página mostra.} Os dados podem ser filtrados por
-período, participante, animal, nível e faixa etária, e o filtro vale
-para todos os quadros. A página é organizada em quatro partes:
+período, participante, animal, nível, faixa etária e dispositivo, e o
+filtro vale para todos os quadros. A página é organizada em quatro partes:
 \begin{itemize}
   \item \textbf{Visão geral}: indicadores (participantes cadastrados,
   quantos fizeram ao menos um nível, quantos concluíram o Nível~5,
   sessões, tempo total de exposição, média do desconforto máximo
   relatado, questionários finais respondidos e índice médio de
-  permanência aos pés) e oito gráficos: participantes que chegaram a
+  permanência aos pés) e nove gráficos: participantes que chegaram a
   cada nível; distância mínima média por nível e animal; tempo de
   exposição médio por nível; desconforto máximo médio por nível; medo
   declarado médio por animal; média de cada pergunta do questionário
@@ -1340,7 +1367,10 @@ para todos os quadros. A página é organizada em quatro partes:
   concluído por faixa etária, com uma tabela que traz, para cada faixa,
   o medo declarado, a distância mínima, o tempo exposto, os recuos, o
   tempo de costas, a proporção de recuos com o animal aos pés, o índice
-  aos pés e o desconforto. Cada gráfico mostra o valor ao
+  aos pés e o desconforto; e sessões por dispositivo, com a agitação, os
+  recuos, a distância mínima, o tempo olhando, as reações aos pés e os
+  sobressaltos de cada dispositivo, lado a lado, para que não sejam
+  somados. Cada gráfico mostra o valor ao
   passar o cursor ou o foco do teclado sobre a barra e traz os mesmos
   números em forma de tabela, para que a leitura não dependa de cor nem
   de mouse. Os gráficos são desenhados em SVG pela própria página, sem
@@ -1350,15 +1380,16 @@ para todos os quadros. A página é organizada em quatro partes:
   não realizou cada etapa: cadastro, questionário de rastreio, cada um
   dos cinco níveis e questionário final.
   \item \textbf{Histórico de sessões}: todas as sessões, da mais recente
-  para a mais antiga, com as métricas gravadas, o tempo de costas, as
-  reações aos pés e a forma de encerramento.
+  para a mais antiga, com as métricas gravadas, a variação do
+  desconforto, o tempo de costas, as reações aos pés e a forma de
+  encerramento.
   \item \textbf{Exportar}: um único arquivo JSON com tudo, e três
   planilhas em CSV. O JSON é organizado por participante (perfil, idade
   e faixa etária, medo declarado, rastreio, questionário final e um
-  resumo) e, dentro de cada um, por sessão (métricas, medidas extras,
-  reações com o índice aos pés e todos os eventos). Traz também a
-  definição de cada medida e os agregados por nível, por animal, por
-  faixa etária e por momento-chave, de modo que o arquivo possa ser
+  resumo) e, dentro de cada um, por sessão (contexto do nível, métricas,
+  medidas extras, reações com o índice aos pés e todos os eventos). Traz
+  também a definição de cada medida e os agregados por nível, por animal,
+  por dispositivo, por faixa etária e por momento-chave, de modo que o arquivo possa ser
   lido sem consultar o código. As planilhas trazem uma linha por sessão,
   uma por participante e uma por evento. Por padrão, nenhum arquivo leva
   o e-mail, e o JSON também não leva a data de nascimento (apenas a
@@ -1525,14 +1556,18 @@ obstáculo são permitidos.
 
 \paragraph{Verificação das janelas de reação.} Em teste automatizado na
 cena, um rato foi levado aos pés da câmera e a câmera foi recuada 0,6~m
-logo após a chegada, com um relato de desconforto 7 em seguida. Abriram-se
-as duas janelas (aproximação e chegada); a da chegada registrou recuo de
-0,60~m, latência de 0,67~s, desconforto 7 e a reação \emph{recuou}, e foi
-enviada como evento. Nos dois botes do mesmo teste, com a câmera parada e
+logo após a chegada, com um relato de desconforto 7 em seguida. Abriu-se
+uma janela, a da chegada, que registrou recuo de 0,60~m, latência de
+0,68~s, desconforto 7 e a reação \emph{recuou}, e foi enviada como
+evento; como o teste roda no computador, a cabeça e o abaixar ficaram
+vazios e o resumo do nível indicou ausência de rastreio posicional, com
+o primeiro relato 7 e a variação vazia (um relato só). Nos dois botes do mesmo teste, com a câmera parada e
 voltada para o animal, a reação foi \emph{permaneceu}. Numa passagem de
 barata perto do rosto (0,23~m no chão), com a câmera parada e olhando para
-outro lado, a reação foi \emph{desviou o olhar}, e não recuo; e a abertura
-de um armário com baratas abriu uma janela de 4~s. Ao fechar o nível, o
+outro lado, a reação foi \emph{desviou o olhar}, e não recuo. A abertura
+de um armário com baratas a 6,5~m da câmera não abriu janela; com a
+câmera levada a 1,2~m de outro armário, a abertura abriu a janela de
+4~s. Ao fechar o nível, o
 evento de resumo trouxe o tempo de costas, o tempo além do nível e as
 reações agrupadas por tipo, e a linha da tabela de métricas manteve as
 mesmas colunas, sem exigir mudança no banco.
@@ -1552,10 +1587,14 @@ quadros, assim como o filtro por faixa etária; uma resposta aberta
 contendo código HTML foi exibida como texto, sem ser executada; as
 reações de teste apareceram no gráfico e no detalhe com as proporções e
 os valores do conjunto (um participante que recuou 0,60~m aos pés, com
-índice 35, e outro que ficou, com índice 93, dando média 64), e cada
+índice 40, e outro que ficou, com índice 93, dando média 67), o filtro
+por dispositivo restringiu os quadros às sessões daquele dispositivo, o
+histórico mostrou a variação do desconforto, e cada
 participante caiu na faixa etária correspondente à sua data de
 nascimento; o JSON trouxe os seis participantes, com as sessões, as
-reações e os eventos de cada uma, as definições e os agregados, sem
+reações e os eventos de cada uma, o contexto separado das métricas, a
+variação do desconforto, as definições e os agregados (também por
+dispositivo), sem
 e-mail nem data de nascimento, que só apareceram com a opção marcada;
 as planilhas exportadas não continham e-mail; a exportação de eventos
 leu os 4.524 registros em páginas de 1.000, o limite por pedido do

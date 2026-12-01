@@ -40,6 +40,13 @@
 
    MEDIDAS EXTRAS DO NÍVEL (evento "resumo-do-nivel")
 
+   rastreio_posicional  sim/não  se o aparelho acompanha a POSIÇÃO
+                              da cabeça (óculos de RV de seis graus
+                              de liberdade). Detectado pelos dados:
+                              a altura da cabeça variou mais de 2 cm
+                              no nível. No computador, no celular e
+                              no VR Box ela é fixa.
+
    tempo_de_costas      0–1   fração do tempo, com algum animal à
                               vista na cena, em que o animal mais
                               próximo estava às costas da pessoa
@@ -57,15 +64,14 @@
    abre-se uma JANELA DE REAÇÃO, ancorada no animal (ou na porta do
    armário):
 
-     pes-aproximacao  do instante em que o animal parte em direção
-                      aos pés até chegar
      pes              do instante em que ele chega aos pés até ir
                       embora (no máximo 8 s)
      bote             4 s a partir do início do bote
      rosto            da passagem perto do rosto até 1 s depois de
                       ela terminar (no máximo 7 s)
      armario          4 s a partir da abertura de um armário com
-                      baratas
+                      baratas, só se a pessoa estiver a até 2 m da
+                      porta (de longe, não há o que medir)
 
    Em cada janela:
 
@@ -75,9 +81,11 @@
                         máximo alcançado
      latencia_recuo_s   quanto tempo levou para se afastar 15 cm
                         (null se não se afastou)
-     deslocamento_m     maior deslocamento da cabeça (3D) desde o
-                        início: no rosto, afastar a cabeça
+     deslocamento_m     maior afastamento da cabeça (3D) em relação
+                        ao ponto onde o animal estava no início
      abaixou_m          o quanto a cabeça desceu (agachar, desviar)
+                        Os dois só existem com rastreio posicional;
+                        sem ele, saem null (não medidos), e não 0.
      olhando            fração da janela com o animal a menos de 30°
                         do centro do olhar
      agitacao           giro da cabeça na janela (°/s)
@@ -87,15 +95,21 @@
      distancia_min_m    a menor distância (no chão) ao animal
      desconforto        o maior autorrelato feito durante a janela
                         ou até 10 s depois dela (null se nenhum)
-     reacao             "recuou"   recuo_m ≥ 0,15 (no rosto, também
-                                   afastar a cabeça 10 cm ou abaixar
-                                   8 cm)
+     reacao             "recuou"   recuo_m ≥ 0,15 (no rosto, com
+                                   rastreio posicional, também afastar
+                                   a cabeça 10 cm ou abaixar 8 cm)
                         "desviou"  não recuou e olhou o animal menos
                                    de 30% da janela
                         "permaneceu"  nenhum dos dois
 
    A classificação é DESCRITIVA: diz o que a pessoa fez, com os
    números que a decidiram. Não é escore clínico.
+
+   ATENÇÃO AO DISPOSITIVO: no computador a cabeça gira pelo mouse,
+   e recuar é apertar uma tecla; no VR Box e no celular o giro é o
+   da cabeça, e recuar é usar o controle; só nos óculos o recuo é
+   um passo. Agitação, sobressalto e recuo devem ser comparados
+   DENTRO de cada dispositivo.
 
    POR QUE A APROXIMAÇÃO NÃO É "A DISTÂNCIA DIMINUIU"
 
@@ -128,6 +142,8 @@ const REACAO_OLHAR = 0.3;           // abaixo disto, desviou o olhar
 const REACAO_SOBRESSALTO = 60;      // °/s
 const REACAO_DESCONFORTO_DEPOIS = 10;  // s depois da janela que ainda contam
 const REACAO_BASE = 5;              // s da média móvel do giro "de base"
+const ARMARIO_PERTO = 2;            // m: mais longe que isso, a porta não conta
+const RASTREIO_POSICIONAL = 0.02;   // m de variação da altura da cabeça
 const DE_COSTAS = 100;              // ° entre o olhar e o animal
 
 AFRAME.registerComponent('medidor', {
@@ -224,6 +240,8 @@ AFRAME.registerComponent('medidor', {
     this.tempoDeCostas = 0;       // s com o animal mais próximo às costas
     this.tempoAlemDoNivel = 0;    // s mais perto que a distância do nível
     this.agitacaoBase = null;     // °/s, média móvel antes das janelas
+    this.alturaMin = Infinity;    // m, para detectar rastreio posicional
+    this.alturaMax = -Infinity;
     this.janelas = [];            // reações em andamento
     this.aguardando = [];         // fechadas, esperando um relato tardio
     this.reacoesFeitas = [];      // resumos já emitidos
@@ -257,13 +275,9 @@ AFRAME.registerComponent('medidor', {
       };
       ouvir('animal-pes', function (e) {
         const fase = e.detail && e.detail.fase;
-        if (fase === 'inicio') {
-          medidor.abrirReacao('pes-aproximacao', raiz.object3D, 30);
-        } else if (fase === 'chegou') {
-          medidor.fecharReacao('pes-aproximacao', raiz.object3D);
+        if (fase === 'chegou') {
           medidor.abrirReacao('pes', raiz.object3D, 8);
         } else if (fase === 'fim') {
-          medidor.fecharReacao('pes-aproximacao', raiz.object3D);
           medidor.fecharReacao('pes', raiz.object3D);
         }
       });
@@ -373,6 +387,8 @@ AFRAME.registerComponent('medidor', {
     const camera3D = this.camera.object3D;
     camera3D.getWorldPosition(this.posCamera);
     camera3D.getWorldQuaternion(this.giroCamera);
+    this.alturaMin = Math.min(this.alturaMin, this.posCamera.y);
+    this.alturaMax = Math.max(this.alturaMax, this.posCamera.y);
 
     /* ---------- agitação da cabeça ----------
        O ângulo entre a orientação de agora e a da amostra
@@ -583,11 +599,16 @@ AFRAME.registerComponent('medidor', {
     alvo.getWorldPosition(ani);
     let ux = cam.x - ani.x, uz = cam.z - ani.z;
     const n = Math.hypot(ux, uz);
+    const dist0 = cam.distanceTo(ani);
     if (n > 0.001) { ux /= n; uz /= n; } else { ux = 0; uz = 0; }
+    /* a porta do armário só conta com a pessoa perto dela */
+    if (tipo === 'armario' && n > ARMARIO_PERTO) {
+      return;
+    }
     this.janelas.push({
       tipo: tipo, alvo: alvo, extra: extra || null,
       inicio: this.tempoAtivo, ate: this.tempoAtivo + duracaoMaxima,
-      cam0: cam, y0: cam.y, ux: ux, uz: uz,
+      cam0: cam, y0: cam.y, ux: ux, uz: uz, ani0: ani, dist0: dist0,
       t: 0, olhando: 0, giro: 0, recuo: 0, latencia: null, desloc: 0, abaixou: 0,
       distMin: Infinity, desconforto: null,
       base: this.agitacaoBase
@@ -613,10 +634,13 @@ AFRAME.registerComponent('medidor', {
          animal (na direção de onde ele estava, no início) */
       const dx = this.posCamera.x - j.cam0.x;
       const dz = this.posCamera.z - j.cam0.z;
+      /* deslocamento_m: o quanto a cabeça se afastou, em 3D, do
+         ponto onde o animal estava no início (só com rastreio
+         posicional é movimento do corpo) */
       const recuo = dx * j.ux + dz * j.uz;
       if (recuo > j.recuo) { j.recuo = recuo; }
       if (j.latencia === null && recuo >= REACAO_RECUO) { j.latencia = this.tempoAtivo - j.inicio; }
-      j.desloc = Math.max(j.desloc, this.posCamera.distanceTo(j.cam0));
+      j.desloc = Math.max(j.desloc, this.posCamera.distanceTo(j.ani0) - j.dist0);
       j.abaixou = Math.max(j.abaixou, j.y0 - this.posCamera.y);
       /* olhando para ESTE animal */
       j.alvo.getWorldPosition(ani);
@@ -664,8 +688,9 @@ AFRAME.registerComponent('medidor', {
     const t = Math.max(j.t, 0.001);
     const olhando = j.olhando / t;
     const agitacao = j.giro / t;
+    const posicional = this.temRastreioPosicional();
     const recuou = j.recuo >= REACAO_RECUO
-      || (j.tipo === 'rosto' && (j.desloc >= REACAO_CABECA || j.abaixou >= REACAO_ABAIXOU));
+      || (posicional && j.tipo === 'rosto' && (j.desloc >= REACAO_CABECA || j.abaixou >= REACAO_ABAIXOU));
     const indice = this.animais.findIndex(function (raiz) { return raiz.object3D === j.alvo; });
     const resumo = {
       tipo: j.tipo,
@@ -675,8 +700,8 @@ AFRAME.registerComponent('medidor', {
       duracao_s: r(j.t, 1),
       recuo_m: r(Math.max(0, j.recuo), 2),
       latencia_recuo_s: r(j.latencia, 2),
-      deslocamento_m: r(j.desloc, 2),
-      abaixou_m: r(Math.max(0, j.abaixou), 2),
+      deslocamento_m: posicional ? r(j.desloc, 2) : null,
+      abaixou_m: posicional ? r(Math.max(0, j.abaixou), 2) : null,
       olhando: r(olhando, 2),
       agitacao: r(agitacao, 1),
       agitacao_base: r(j.base, 1),
@@ -687,6 +712,11 @@ AFRAME.registerComponent('medidor', {
     };
     this.reacoesFeitas.push(resumo);
     this.el.emit('reacao', resumo, false);
+  },
+
+  /* o aparelho acompanha a posição da cabeça? (ver o cabeçalho) */
+  temRastreioPosicional: function () {
+    return this.alturaMax - this.alturaMin > RASTREIO_POSICIONAL;
   },
 
   /* as reações do nível, por tipo */
@@ -726,7 +756,7 @@ AFRAME.registerComponent('medidor', {
       tempo_de_costas: this.tempoComDistancia > 0 ? r(this.tempoDeCostas / this.tempoComDistancia, 3) : null,
       tempo_alem_do_nivel: this.tempoComDistancia > 0 && this.distanciaNivel
         ? r(this.tempoAlemDoNivel / this.tempoComDistancia, 3) : null,
-      agitacao_base: this.agitacaoBase === null ? null : r(this.agitacaoBase, 1),
+      rastreio_posicional: this.temRastreioPosicional(),
       reacoes: this.resumoReacoes()
     };
   },

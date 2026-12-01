@@ -460,22 +460,37 @@ a tabela `metricas` nao mudou):
 |--------|---------|
 | tempo_de_costas | fracao do tempo com o animal mais proximo a mais de 100 graus da frente do olhar (de costas para ele) |
 | tempo_alem_do_nivel | fracao do tempo mais perto de um animal do que a distancia do nivel (so a pessoa consegue) |
-| agitacao_base | giro medio da cabeca fora das janelas de reacao |
+| desconforto_primeiro, desconforto_ultimo, desconforto_variacao | primeiro e ultimo relato do nivel; variacao = primeiro - ultimo (positiva = diminuiu), so com 2 relatos ou mais |
+| rastreio_posicional | se o aparelho acompanha a posicao da cabeca (a altura variou mais de 2 cm); no computador, celular e VR Box nao |
+
+**Contexto, nao comportamento**: `distancia_nivel`, `aparicoes`,
+`som_ligado` e `encerramento` continuam gravados, mas sao decididos pelo
+sistema; no JSON ficam em `contexto`, separados das metricas. `tocou` saiu
+da analise (e `toques > 0`).
+
+**Dispositivo**: no computador a cabeca gira pelo mouse e recuar e
+apertar uma tecla; no celular e no VR Box o giro e o da cabeca e recuar e
+usar o controle; so nos oculos o recuo e um passo. Agitacao, sobressalto,
+recuos, aproximacao e afastamento se comparam DENTRO de cada dispositivo
+(filtro e agregado por dispositivo no admin).
 
 **Reacoes nos momentos-chave** (evento `reacao`, um por janela): quando
-o animal vem ate os pes (`pes-aproximacao`, `pes`), da o bote (`bote`),
-passa perto do rosto (`rosto`) ou a porta de um armario com baratas abre
-(`armario`), o `metricas.js` mede `recuo_m`, `latencia_recuo_s`,
+o animal chega aos pes (`pes`), da o bote (`bote`), passa perto do rosto
+(`rosto`) ou a porta de um armario com baratas abre com a pessoa a ate
+2 m dela (`armario`), o `metricas.js` mede `recuo_m`, `latencia_recuo_s`,
 `deslocamento_m`, `abaixou_m`, `olhando`, `agitacao`, `agitacao_base`,
 `sobressalto`, `distancia_min_m` e `desconforto` (relato ate 10 s
-depois) e classifica: `recuou` (recuo >= 15 cm; no rosto tambem cabeca
-10 cm ou abaixar 8 cm), `desviou` (olhou menos de 30% da janela) ou
-`permaneceu`. E descritivo, nao escore clinico.
+depois) e classifica: `recuou` (recuo >= 15 cm; no rosto, com rastreio
+posicional, tambem cabeca 10 cm ou abaixar 8 cm), `desviou` (olhou menos de 30% da janela) ou
+`permaneceu`. E descritivo, nao escore clinico. Sem rastreio posicional,
+`deslocamento_m` e `abaixou_m` saem `null` (nao medidos), e nao 0.
 
 **Indice de permanencia aos pes** (0 a 100, calculado no `admin.js`):
-media de `1 - min(recuo/0,5 m, 1)`, `olhando`, `1` sem sobressalto (0
-com) e `1 - desconforto/10` (so se relatou). 100 = ficou, olhando, sem
-sobressalto e sem desconforto. Sem validacao clinica.
+media de `1 - min(recuo/0,5 m, 1)`, `olhando` e `1` sem sobressalto (0
+com). 100 = ficou, olhando, sem sobressalto. O desconforto fica de fora
+(so existe quando relatado, o que tornaria os indices incomparaveis) e e
+mostrado ao lado. Sem validacao clinica; compare dentro do mesmo
+dispositivo.
 
 **Faixa etaria**: idade em anos completos na data do consentimento, em
 ate 19, 20 a 24, 25 a 29, 30 a 39, 40 ou mais, e "sem data".
@@ -603,17 +618,18 @@ de leitura), entao alterar a pagina no navegador nao da acesso a nada. A
 pagina nao altera nem apaga dados. A sessao fica so na aba
 (sessionStorage) e acaba ao fechar a aba ou clicar em Sair.
 
-**O que mostra** (com filtros de periodo, participante, animal, nivel e
-faixa etaria):
+**O que mostra** (com filtros de periodo, participante, animal, nivel,
+faixa etaria e dispositivo):
 
-- Visao geral: indicadores (inclusive o indice medio aos pes) e oito
+- Visao geral: indicadores (inclusive o indice medio aos pes) e nove
   graficos (participantes por nivel, distancia minima, tempo de
   exposicao, desconforto, medo declarado, questionario final, reacoes
-  nos momentos-chave e por faixa etaria), cada um com "Ver tabela".
+  nos momentos-chave, por faixa etaria e por dispositivo), cada um com
+  "Ver tabela".
 - Participantes e etapas: cadastro, rastreio, niveis 1 a 5 (concluido,
   iniciado ou nao feito) e questionario final de cada participante.
-- Historico de sessoes, com as metricas gravadas, tempo de costas e
-  reacoes aos pes.
+- Historico de sessoes, com as metricas gravadas, variacao do
+  desconforto, tempo de costas e reacoes aos pes.
 - Detalhe de um participante (clique na linha): perfil, rastreio,
   metricas por nivel, reacoes nos momentos-chave (tabela e frase
   descritiva, com o indice aos pes), relatos de desconforto,
@@ -621,9 +637,10 @@ faixa etaria):
   frases da tela de resultados. O e-mail fica oculto ate ser pedido.
 - Exportar tudo (JSON): `exposicao_vr_tudo_AAAA-MM-DD.json`, um arquivo
   so, por participante (perfil, idade, faixa, medo, rastreio,
-  questionario final, resumo) e, dentro, por sessao (metricas, extras,
-  reacoes com indice aos pes, eventos); mais `definicoes` de cada medida
-  e `agregados` por nivel, animal, faixa etaria e momento-chave. Sem
+  questionario final, resumo) e, dentro, por sessao (contexto, metricas,
+  extras, reacoes com indice aos pes, eventos); mais `definicoes` de cada
+  medida e `agregados` por nivel, animal, dispositivo, faixa etaria e
+  momento-chave. Sem
   e-mail e sem data de nascimento, a menos que a caixa seja marcada.
 - Planilhas: `sessoes_e_metricas.csv`, `participantes.csv` e `eventos.csv`
   (separador `;`, virgula decimal, sem e-mail).
