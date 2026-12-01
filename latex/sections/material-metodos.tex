@@ -532,13 +532,13 @@ ambiente ou surgem de pontos do cenário (Seção~\ref{sec:aparicao}).
   anterior, mas os animais passam a se mover no ritmo natural da
   espécie: correm, sobem, pulam.
   \item[Nível 4: Proximidade Elevada.] A distância a que os animais chegam diminui, e a
-  quantidade de exemplares volta a crescer. Passam a existir o bote e,
-  com baratas e aranhas, a passagem perto do rosto
-  (Seção~\ref{sec:bote}).
+  quantidade de exemplares volta a crescer. Passam a existir a ida de
+  animais até os pés da pessoa, o bote e, com baratas e aranhas, a
+  passagem perto do rosto (Seção~\ref{sec:bote}).
   \item[Nível 5: Proximidade e Interação.] A menor distância, o maior
   número de exemplares e a possibilidade de tocar um animal
-  (Seção~\ref{sec:toque}); continuam o bote e a passagem perto do
-  rosto.
+  (Seção~\ref{sec:toque}); continuam, mais frequentes, as idas até os
+  pés, e continuam o bote e a passagem perto do rosto.
 \end{description}
 
 Os animais se movem em todos os níveis; o que se gradua é o ritmo desse
@@ -556,7 +556,11 @@ a que um animal chega do participante por conta própria: ao escolher
 para onde ir, nenhum animal escolhe um ponto dentro desse raio, e quem
 estiver prestes a entrar nele interrompe o passo e muda de rumo. O
 participante, por sua vez, pode aproximar-se quanto quiser, e é essa
-aproximação voluntária que as métricas registram. Como os tamanhos
+aproximação voluntária que as métricas registram. Nos Níveis~4 e~5 há
+três exceções deliberadas, em que o animal chega mais perto do que a
+distância do nível: a ida até os pés, o bote e a passagem perto do
+rosto (Seção~\ref{sec:bote}). Nos Níveis~1 a~3 a regra vale sem
+exceção, e é isso que mantém a exposição gradual. Como os tamanhos
 variam em uma ordem de grandeza, cada animal declara a distância do
 Nível~1 e a do Nível~5, e os intermediários são interpolados por uma
 proporção declarada no nível (Tabela~\ref{tab:distancias}).
@@ -638,16 +642,44 @@ exemplares iam e voltavam em linha reta entre dois pontos, o que
 produzia um movimento reconhecivelmente mecânico; a versão atual
 substituiu esse movimento pelo da Tabela~\ref{tab:especies}.
 
-Dois exemplares da mesma espécie também não se movem igual. Ao surgir,
-cada um sorteia o seu \emph{jeito}: um fator de velocidade (de 0,75 a
-1,3), um fator para a duração das pausas (de 0,7 a 1,5), um quanto o
-caminho oscila e, no sapo, um fator para a distância dos saltos. Sorteia
-também uma \emph{curiosidade} (de 10\% a 50\%): a chance de que o próximo
-destino, para quem anda no chão, seja um ponto na direção da pessoa,
-logo fora da distância do nível. Os curiosos vêm na direção de quem
-observa com mais frequência, e param ali. Como os demais sorteios, este
-parte de uma semente derivada do nível e do exemplar, e o mesmo nível
-monta sempre igual.
+Dois exemplares da mesma espécie também não se movem igual. Cada
+exemplar recebe um \emph{papel} (Tabela~\ref{tab:papeis}). Os seis
+papéis são distribuídos entre as cópias do nível em ordem embaralhada,
+repetida quando há mais de seis cópias, de modo que, nos níveis com seis
+ou mais animais, há exemplares de todos os papéis ao mesmo tempo. Dentro
+do papel, cada um sorteia ainda o seu \emph{jeito}: um fator de
+velocidade, um fator para a duração das pausas, quanto o caminho oscila,
+no sapo um fator para a distância dos saltos, e uma \emph{curiosidade},
+que é a chance de que o próximo destino, para quem anda no chão, seja um
+ponto na direção da pessoa, logo fora da distância do nível. Como os
+demais sorteios, estes partem de uma semente derivada do nível e do
+exemplar, e o mesmo nível monta sempre igual.
+
+\begin{table}[htbp]
+\centering
+\caption{Papéis dos exemplares de uma mesma espécie.}
+\label{tab:papeis}
+\small
+\begin{tabular}{p{2.2cm}p{10.4cm}}
+\toprule
+\textbf{Papel} & \textbf{Comportamento} \\
+\midrule
+lento & anda devagar (velocidade de 0,5 a 0,7 do padrão) e para por mais
+tempo \\
+rápido & anda depressa (de 1,4 a 1,8 do padrão), corre com mais
+frequência e para pouco \\
+hesitante & fica parado de 3 a 8~s no começo e faz pausas longas entre
+os trechos, depois arranca \\
+errante & percorre trechos curtos, oscila mais o rumo e muda de destino
+no meio do caminho \\
+aproximador & escolhe com mais frequência (de 60\% a 85\% das vezes) ir
+na direção da pessoa e é o primeiro chamado a ir até os pés dela
+(Níveis~4 e~5) \\
+atento & percebe mais cedo que está sendo encarado: depois de 1~s de
+olhar, para e vira para a pessoa (Seção~\ref{sec:bote}) \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{table}[htbp]
 \centering
@@ -730,20 +762,48 @@ introduzida depois que os testes mostraram que, por uma fração de
 segundo, a caixa provisória de um exemplar destinado à parede ficava no
 ponto inicial do piso e era registrada como estímulo presente.
 
-\subsubsection{Bote e passagem perto do rosto (Níveis 4 e 5)}
+\subsubsection{Ida até os pés, bote e passagem perto do rosto (Níveis 4 e 5)}
 \label{sec:bote}
 
-\paragraph{Bote.} Cada animal no chão acompanha, a cada quadro, para onde
-a cabeça da pessoa aponta. Se ele estiver a menos de 15° da direção do
-olhar e a menos de 4,5~m, conta-se o tempo em que ela o encara; desviar o
-olhar desfaz essa contagem aos poucos. Ao completar o tempo de
-observação, definido em \texttt{dados.js} (5~s nos Níveis~4 e~5), o
-animal dá um bote: vira-se para a pessoa, avança rápido (0,2~s), segura
-(0,4~s) e recua (0,8~s). O avanço depende da espécie (de 0,30~m na
-aranha a 0,55~m na cobra) e nunca chega a menos de 30~cm da pessoa. Os
-modelos que têm animação de ataque a reproduzem; a cobra, cujo arquivo
-traz uma animação só, faz o avanço sem ela, com o sibilo. Há no máximo um
-bote a cada 8~s na cena e um a cada 15~s por animal.
+\paragraph{Ida até os pés.} Nos Níveis~4 e~5, de tempos em tempos, um
+animal que está no chão vai até os pés da pessoa (a primeira vez aos 6~s
+de cena no Nível~4 e aos 5~s no Nível~5; as seguintes, a intervalos
+sorteados de 9 a 15~s e de 6 a 11~s, respectivamente; no máximo um
+animal por vez no Nível~4 e dois no Nível~5). A escolha favorece o
+exemplar de papel \emph{aproximador} e, entre os demais, os que estão à
+frente da pessoa, a até 7~m, para que ela o veja chegar. O destino é um
+ponto a 35~cm (Nível~4) ou 30~cm (Nível~5) dos pés, isto é, da posição
+da câmera projetada no chão, do lado de onde o animal vem, com um
+pequeno desvio próprio de cada exemplar. Esse ponto é recalculado quatro
+vezes por segundo a partir da posição real da câmera, de modo que, se a
+pessoa anda, o animal a segue. Ele se desloca do modo da sua espécie
+(o rato e a barata às vezes correndo, a cobra rastejando, o sapo aos
+pulos, cada pulo limitado para não passar do ponto), contorna os móveis
+que encontra e, ao chegar, vira-se de frente para a pessoa e fica ali
+de 2,5 a 5~s; depois, vai embora para fora da distância do nível. Se a
+pessoa se afastar enquanto ele está parado, ele volta a segui-la. Para
+que os animais possam chegar aos pés, o chão por onde andam foi
+estendido até 1,4~m atrás do ponto de partida, o que o piso dos cômodos
+comporta; no passeio comum, o chão continua começando 60~cm à frente
+desse ponto.
+
+\paragraph{Bote.} O bote depende do olhar, e não do tempo. Cada animal
+no chão acompanha, a cada quadro, para onde a cabeça da pessoa aponta. Se
+ele estiver a menos de 15° da direção do olhar e a menos de 4,5~m,
+conta-se o tempo em que ela o encara; desviar o olhar faz a contagem cair
+duas vezes mais depressa do que sobe. Na metade do tempo de observação
+(no papel \emph{atento}, depois de 1~s), o animal para o que estava
+fazendo e vira-se para a pessoa, e a cobra sibila: é o sinal de que
+percebeu. Se a contagem cair abaixo de 40\% desse ponto, ele volta ao
+que fazia. Ao completar o tempo de observação, definido em
+\texttt{dados.js} (5~s nos Níveis~4 e~5), o animal dá o bote: avança na
+direção da câmera, percorrendo a distância até parar a 40~cm dos pés da
+pessoa, limitada a um máximo por espécie (de 1,6~m na cobra a 2,4~m no
+rato e na barata), na velocidade da espécie (de 3,5 a 5~m/s); segura
+meio segundo; recua parte do caminho; e sai de perto andando. Os modelos
+que têm animação de ataque a reproduzem; a cobra, cujo arquivo traz uma
+animação só, faz o avanço sem ela, com o sibilo. Há no máximo um bote a
+cada 8~s na cena e um a cada 15~s por animal.
 
 \paragraph{Passagem perto do rosto.} Com baratas e aranhas, de tempos em
 tempos (a primeira entre 10 e 12~s de cena; as seguintes, a intervalos
@@ -753,22 +813,34 @@ do rosto e segue o seu caminho, uma passagem de cada vez:
 \begin{itemize}
   \item a \textbf{barata voa}: sai de onde está, com a animação de voo
   do modelo e o zumbido das asas, e percorre uma curva suave (Catmull-Rom)
-  que passa por um lado do campo de visão, à frente dos olhos, a cerca
-  de 36~cm, e pelo outro lado, terminando pousada no chão, fora da
-  distância do nível. O lado e a inclinação da travessia são sorteados:
-  da esquerda para a direita, ao contrário ou na diagonal;
-  \item a \textbf{aranha desce pelo fio}: anda pelo teto até um ponto ao
-  lado e à frente da pessoa e desce pelo fio enquanto o ponto onde ele
-  está preso corre pelo teto até o outro lado; o corpo passa na altura
-  dos olhos quando está à frente do rosto e sobe do outro lado, onde
-  continua andando. Se em 15~s ela não chegar ao ponto de descida, a
-  passagem é cancelada.
+  que entra por uma borda do campo de visão, passa à frente dos olhos e
+  sai pela borda oposta, terminando pousada no chão. A direção da
+  travessia é sorteada em qualquer ângulo da imagem (da esquerda para a
+  direita, da direita para a esquerda, de cima para baixo, de baixo para
+  cima ou na diagonal), assim como a distância dos olhos no meio da
+  travessia (de 22 a 42~cm), a curvatura, a altura e a velocidade (de
+  1,8 a 3~m/s). Depois de passar, ela segue no sentido em que ia: quem
+  desce pousa à frente; quem sobe passa por cima da cabeça e pousa atrás
+  da pessoa, fora da vista;
+  \item a \textbf{aranha usa o fio}, de três maneiras. Do teto, anda até
+  um ponto ao lado e à frente da pessoa e desce pelo fio enquanto o ponto
+  onde ele está preso corre pelo teto até o outro lado, de modo que o
+  corpo atravessa o rosto de lado, na altura dos olhos, e volta ao teto
+  do outro lado (pêndulo); ou desce em linha reta à frente do rosto, de
+  cima para baixo, até o chão, e sai andando (descida). Do chão, anda até
+  a frente da pessoa e sobe pelo fio até o teto, de baixo para cima,
+  passando na frente do rosto (subida). A distância do rosto, a
+  inclinação e a velocidade também são sorteadas. Se em 15~s ela não
+  chegar ao ponto de partida, a passagem é cancelada.
 \end{itemize}
 
-Durante o bote e a passagem, o animal fica, de propósito, mais perto do
-que a distância do nível. Esses instantes são marcados e ficam fora das
-medidas de distância (Seção~\ref{sec:variaveis}); cada bote e cada
-passagem viram eventos da sessão, com a menor distância alcançada.
+Durante a ida até os pés, o bote e a passagem, e enquanto o animal sai
+de perto depois deles, ele fica, de propósito, mais perto do que a
+distância do nível. Esses instantes são marcados e ficam fora das
+medidas de distância (Seção~\ref{sec:variaveis}); cada ida até os pés
+(início, chegada e fim), cada bote, cada passagem e cada momento em que
+um animal percebe que está sendo encarado viram eventos da sessão, com
+a distância alcançada.
 
 \subsubsection{Tocar um animal}
 \label{sec:toque}

@@ -236,23 +236,40 @@ O componente `animador` (arquivo `animador.js`) toca as animacoes que ja
 vem dentro do `.glb`. Basta um pedaco do nome: o modelo pode chamar de
 `SnakeArmature|Snake_Idle`, e `Idle` encontra.
 
-A animacao de ataque (`Attack`) so e usada no **bote**, nos niveis 4 e 5:
-quando a pessoa encara um animal no chao por 5 s (`nivel.bote.observacao`,
-em `dados.js`), ele avanca rapido na direcao dela, segura e recua. E um
-susto anunciado na instrucao do nivel e evitavel desviando o olhar. Nos
-niveis 1 a 3 nao ha ataque. Modelos sem animacao recebem um movimento
-gerado por codigo.
+A animacao de ataque (`Attack`) so e usada no **bote**, nos niveis 4 e 5.
+O bote depende do OLHAR: so conta enquanto a pessoa encara o animal (a
+menos de 15 graus do centro da visao, a ate 4,5 m). Na metade do tempo
+(`nivel.bote.observacao`, 5 s; no papel "atento", em 1 s) ele para e vira
+para a pessoa (evento `encarado`); se ela desviar, a contagem cai e ele
+volta ao que fazia. Completado o tempo, ele AVANCA de verdade na direcao
+da camera, ate 40 cm dos pes (no maximo `perfil.bote` m: cobra 1,6;
+aranha 1,8; sapo 2,2; rato e barata 2,4), segura, recua parte e sai de
+perto. Nos niveis 1 a 3 nao ha ataque.
 
-Tambem nos niveis 4 e 5 (`nivel.passagemRosto`), a barata voa (clipe
-`flying`, som `barata-voo.wav`) atravessando o campo de visao a cerca de
-35 cm dos olhos, e a aranha desce pelo fio, com o ponto de apoio correndo
-pelo teto, passando na altura dos olhos. Uma passagem por vez. Durante o
-bote e a passagem o animal fica marcado (`__foraDaRegra`) e sai das
-medidas de distancia (metricas.js); os dois viram eventos da sessao.
+**Ate os pes** (niveis 4 e 5, `nivel.aosPes` em `dados.js`): de tempos
+em tempos, `experiencia.js` (agendarIdasAosPes) manda um animal do chao
+ate os pes da pessoa, preferindo o papel "aproximador" e quem esta a
+frente dela. O destino e recalculado 4 vezes por segundo pela posicao
+REAL da camera (se a pessoa anda, ele segue); ele para a `chegada` (35 cm
+no nivel 4, 30 cm no 5), vira para ela, fica 2,5 a 5 s e vai embora.
 
-Cada copia sorteia o seu jeito (velocidade, pausas, curiosidade): as
-curiosas escolhem com mais frequencia um destino na direcao da pessoa,
-logo fora da distancia do nivel.
+**Passagem perto do rosto** (`nivel.passagemRosto`): a barata voa (clipe
+`flying`, som `barata-voo.wav`) entrando por uma borda da imagem, passando
+a 22-42 cm dos olhos e saindo pela outra, em direcao sorteada (esquerda,
+direita, cima, baixo, diagonal), com curva, altura e velocidade variadas,
+e pousa no chao adiante (ou atras da pessoa, se subiu). A aranha: do
+teto, atravessa de lado no fio (pendulo) ou desce reto ate o chao; do
+chao, sobe pelo fio ate o teto. Uma passagem por vez.
+
+Durante a ida aos pes, o bote e a passagem, e enquanto o animal sai de
+perto depois deles, ele fica marcado (`__foraDaRegra`) e sai das medidas
+de distancia (metricas.js); tudo vira evento da sessao (`aos-pes`,
+`bote`, `passagem-rosto`, `encarado`).
+
+**Papeis**: cada copia recebe um papel (lento, rapido, hesitante,
+errante, aproximador, atento; `PAPEIS` em `comportamentos.js`),
+distribuidos em ordem embaralhada entre as copias, e ainda sorteia o seu
+jeito (velocidade, pausas, curiosidade).
 
 A troca de nivel acontece na mesma pagina (`trocarNivel`, em
 `experiencia.js`): o modo VR (WebXR ou VR Box) e o som continuam.

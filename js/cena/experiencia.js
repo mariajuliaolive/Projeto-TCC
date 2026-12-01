@@ -532,6 +532,23 @@ function iniciarExperiencia() {
      aranha não tem som próprio (ver sons.js). */
   const SOM_DO_BOTE = { cobra: 'alerta', rato: 'chamado', sapo: 'chamado', barata: 'corrida' };
 
+  /* O PAPEL de cada cópia (comportamentos.js, PAPEIS): os seis
+     papéis em ordem embaralhada (com a semente do nível), repetidos
+     se houver mais cópias. Assim, num nível com seis ou mais
+     animais, há de todos, e nenhum par de vizinhos é igual. */
+  function papelDa(indice) {
+    if (!papelDa.ordem) {
+      const embaralha = sorteador(nivel.numero * 2917 + animal.id.length * 53);
+      const ordem = ORDEM_DOS_PAPEIS.slice();
+      for (let i = ordem.length - 1; i > 0; i--) {
+        const j = Math.floor(embaralha(0, i + 1)) % (i + 1);
+        const t = ordem[i]; ordem[i] = ordem[j]; ordem[j] = t;
+      }
+      papelDa.ordem = ordem;
+    }
+    return papelDa.ordem[indice % papelDa.ordem.length];
+  }
+
   function ligarVida(copia, indice, opcoes) {
     copia.raiz.__vida = Object.assign({
       especie: animal.id,
@@ -547,6 +564,9 @@ function iniciarExperiencia() {
       raioPessoa: distancia,
       /* segundos encarando até o bote; 0 = sem bote neste nível */
       bote: nivel.bote ? nivel.bote.observacao : 0,
+      /* ir até os pés (Níveis 4 e 5); null = não vai */
+      aosPes: nivel.aosPes || null,
+      papel: papelDa(indice),
       sorteia: sorteador(nivel.numero * 4111 + indice * 977 + 13)
     }, opcoes);
     copia.raiz.setAttribute('vida-animal', '');
@@ -659,6 +679,14 @@ function iniciarExperiencia() {
     });
     raiz.addEventListener('animal-passagem', function (evento) {
       marcar('passagem-rosto', Object.assign({ indice: indice }, evento.detail));
+    });
+    /* ida até os pés (início, chegada e fim) e o momento em que o
+       animal percebe que está sendo encarado */
+    raiz.addEventListener('animal-pes', function (evento) {
+      marcar('aos-pes', Object.assign({ indice: indice }, evento.detail));
+    });
+    raiz.addEventListener('animal-encarado', function (evento) {
+      marcar('encarado', Object.assign({ indice: indice }, evento.detail));
     });
 
     /* ---------- tocar no animal (Nível 5) ---------- */
@@ -871,7 +899,52 @@ function iniciarExperiencia() {
       }
     });
     agendarPassagens(agenda);
+    agendarIdasAosPes(agenda);
     agenda.ligar();
+  }
+
+  /* IDAS ATÉ OS PÉS (Níveis 4 e 5, todos os animais)
+
+     Na hora marcada (dados.js, nível.aosPes), um animal no chão,
+     livre, vai até os pés da pessoa (comportamentos.js). A
+     preferência é de quem tem o papel "aproximador" e, entre os
+     demais, de quem a pessoa consegue ver chegando (à frente dela,
+     a até 7 m). No máximo "aoMesmoTempo" animais ao mesmo tempo.
+     Se nenhum puder agora, tenta de novo em 2 s. */
+  function agendarIdasAosPes(agenda) {
+    const regra = nivel.aosPes;
+    if (!regra) {
+      return;
+    }
+    const sorteiaIda = sorteador(nivel.numero * 541 + 29);
+    const frente = new AFRAME.THREE.Vector3();
+    const ate = new AFRAME.THREE.Vector3();
+
+    function tentar() {
+      const vidas = copias.map(function (c) { return c.raiz.components['vida-animal']; })
+        .filter(Boolean);
+      const indo = vidas.filter(function (v) { return v.pes; }).length;
+      if (indo >= (regra.aoMesmoTempo || 1)) {
+        agenda.agendar(agenda.tempo + 2, tentar);
+        return;
+      }
+      camera.object3D.getWorldPosition(posCameraAgora);
+      camera.object3D.getWorldDirection(frente);   // aponta para TRÁS da câmera
+      frente.set(-frente.x, 0, -frente.z).normalize();
+      const nota = function (v) {
+        v.el.object3D.getWorldPosition(ate);
+        ate.sub(posCameraAgora).setY(0);
+        const d = ate.length();
+        const aFrente = d > 0 ? ate.dot(frente) / d : 0;
+        return (v.papel === 'aproximador' ? 10 : 0) + (aFrente > 0.5 ? 4 : 0) + (d < 7 ? 2 : 0) - d * 0.1;
+      };
+      const candidatos = vidas.filter(function (v) { return v.podeIrAosPes(); })
+        .sort(function (a, b) { return nota(b) - nota(a); });
+      const foi = candidatos.some(function (v) { return v.irAosPes(); });
+      agenda.agendar(agenda.tempo + (foi ? sorteiaIda(regra.intervalo[0], regra.intervalo[1]) : 2), tentar);
+    }
+
+    agenda.agendar(regra.primeira, tentar);
   }
 
   /* PASSAGENS PERTO DO ROSTO (Níveis 4 e 5, barata e aranha)

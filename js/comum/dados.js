@@ -260,6 +260,15 @@ const ANIMAIS = [
    As distâncias cabem dentro do cenário fechado (um quarto de
    9 m de profundidade) e mantêm o animal no campo de visão.
    --------------------------------------------------------- */
+/* aosPes (Níveis 4 e 5): de tempos em tempos, um animal no chão
+   vem até os pés da pessoa, seguindo a posição real dela, e fica
+   ali alguns segundos antes de ir embora.
+     chegada       a que distância dos pés ele para (m, no chão)
+     primeira      quando acontece a primeira vez (s de cena)
+     intervalo     espera entre uma e outra (s, sorteada)
+     aoMesmoTempo  quantos animais podem estar vindo/parados aos pés
+   Nos Níveis 1 a 3 os animais vêm na direção da pessoa, mas param
+   na distância do nível: é isso que torna a exposição gradual. */
 const NIVEIS = [
   {
     numero: 1,
@@ -297,10 +306,10 @@ const NIVEIS = [
   {
     numero: 4,
     nome: 'Proximidade Elevada',
-    descricao: 'Os animais chegam perto de você e às vezes vêm na sua direção; '
+    descricao: 'Os animais chegam perto de você, e alguns vêm até os seus pés; '
              + 'se você encarar um deles por alguns segundos, ele pode dar um bote. '
              + 'Baratas e aranhas podem passar perto do seu rosto.',
-    instrucao: 'Os animais vão chegar perto. Se você encarar um deles por alguns '
+    instrucao: 'Os animais vão chegar perto, alguns até os seus pés. Se você encarar um deles por alguns '
              + 'segundos, ele pode dar um bote; baratas e aranhas podem passar '
              + 'perto do rosto. Fique o tempo que precisar.',
     proporcao: 0.2,
@@ -308,22 +317,24 @@ const NIVEIS = [
     ritmo: 1,
     interacao: false,
     bote: { observacao: 5 },
-    passagemRosto: { primeira: 12, intervalo: [16, 26] }
+    passagemRosto: { primeira: 12, intervalo: [16, 26] },
+    aosPes: { chegada: 0.35, primeira: 6, intervalo: [9, 15], aoMesmoTempo: 1 }
   },
   {
     numero: 5,
     nome: 'Proximidade e Interação',
     descricao: 'Os animais chegam ao seu alcance, e você pode se aproximar e tocar um deles. '
-             + 'Continuam os botes e as passagens perto do rosto.',
+             + 'Continuam as idas até os seus pés, os botes e as passagens perto do rosto.',
     instrucao: 'Você pode tocar um animal (chegue a menos de 1 metro e '
-             + 'selecione-o). Encarar um deles pode provocar um bote. Avance '
+             + 'selecione-o). Alguns virão até os seus pés, e encarar um deles pode provocar um bote. Avance '
              + 'somente se estiver confortável.',
     proporcao: 0.0,
     quantidade: 15,
     ritmo: 1,
     interacao: true,
     bote: { observacao: 5 },
-    passagemRosto: { primeira: 10, intervalo: [14, 22] }
+    passagemRosto: { primeira: 10, intervalo: [14, 22] },
+    aosPes: { chegada: 0.3, primeira: 5, intervalo: [6, 11], aoMesmoTempo: 2 }
   }
 ];
 
