@@ -91,7 +91,8 @@ js/cena/           a cena 3D (carregados por experiencia.html)
 OUTRAS PASTAS
 assets/            modelos 3D (.glb) e sons (.wav); creditos em CREDITOS.md
 supabase/          esquema.sql (tabelas), visoes.sql (planilhas de analise),
-                   consultas.sql (consultas prontas e limpeza de testes)
+                   consultas.sql (consultas prontas e limpeza de testes),
+                   limpeza.sql (manter um participante e apagar o resto)
 ferramentas/       diagnostico e utilitarios (nao fazem parte do site):
                    teste-sistema.html, teste-banco.html, teste-sensor.html,
                    gerar-sons.py, reduzir-texturas.py, tcc-para-word.py
