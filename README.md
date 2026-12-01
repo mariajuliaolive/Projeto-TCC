@@ -266,6 +266,13 @@ Tudo e atualizado a cada troca de nivel. A mensagem do nivel mora nele; o painel
 avisos (`aviso-flutuante`) so aparece para avisos curtos (desce por 3 s)
 e para a preparacao do VR Box.
 
+**Textura do painel.** O painel e os botoes sao desenhados num canvas
+enviado a placa de video como textura. Quando o canvas muda de tamanho
+(troca de arranjo ao entrar no VR, girar o celular), `console-cena` e
+`painel-texto` criam uma textura nova: reaproveitar a antiga fazia a placa
+recusar os envios (GL_INVALID_VALUE) e o painel congelava em "Nivel 1 de 5"
+e "00:00", mesmo com os dados certos.
+
 **Versao.** `VERSAO_DO_SISTEMA` (em `dados.js`) aparece pequena no canto
 do painel. A cada publicacao, mude esse valor e o `?v=` dos arquivos nas
 paginas HTML: assim o navegador baixa a versao nova em vez de usar a

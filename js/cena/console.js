@@ -90,14 +90,13 @@ AFRAME.registerComponent('console-cena', {
     this.canvas = document.createElement('canvas');
     this.contexto = this.canvas.getContext('2d');
 
-    this.textura = new AFRAME.THREE.CanvasTexture(this.canvas);
-    this.textura.colorSpace = AFRAME.THREE.SRGBColorSpace;
+    /* a textura é criada em criarMalha, com o tamanho certo */
+    this.textura = null;
 
     /* MeshBasicMaterial ignora a iluminação da cena. É o certo
        para interface: o texto precisa continuar legível numa
        floresta escura ou numa cozinha clara. */
     this.material = new AFRAME.THREE.MeshBasicMaterial({
-      map: this.textura,
       transparent: true
     });
 
@@ -107,8 +106,29 @@ AFRAME.registerComponent('console-cena', {
   criarMalha: function () {
     const d = this.data;
 
-    this.canvas.width = Math.round(d.largura * this.PIXELS_POR_METRO);
-    this.canvas.height = Math.round(d.altura * this.PIXELS_POR_METRO);
+    const largura = Math.round(d.largura * this.PIXELS_POR_METRO);
+    const altura = Math.round(d.altura * this.PIXELS_POR_METRO);
+
+    /* MUDOU O TAMANHO: textura nova.
+       A placa de vídeo reserva o espaço da textura no primeiro
+       envio, com o tamanho que o canvas tinha. Se o canvas muda
+       de tamanho depois (troca de arranjo ao entrar no VR, ao
+       girar o celular), os envios seguintes não cabem nesse
+       espaço e são recusados (GL_INVALID_VALUE): a imagem fica
+       congelada no último desenho aceito, mesmo com os dados
+       certos. Era isso que prendia o painel em "Nível 1 de 5" e
+       "00:00". Uma textura nova reserva o espaço do tamanho novo. */
+    if (!this.textura || this.canvas.width !== largura || this.canvas.height !== altura) {
+      this.canvas.width = largura;
+      this.canvas.height = altura;
+      if (this.textura) {
+        this.textura.dispose();
+      }
+      this.textura = new AFRAME.THREE.CanvasTexture(this.canvas);
+      this.textura.colorSpace = AFRAME.THREE.SRGBColorSpace;
+      this.material.map = this.textura;
+      this.material.needsUpdate = true;
+    }
 
     const geometria = new AFRAME.THREE.PlaneGeometry(d.largura, d.altura);
 

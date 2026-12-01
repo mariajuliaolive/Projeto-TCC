@@ -165,9 +165,9 @@ regras da tela de resultados & 1.994 \\
 \texttt{js/cena} & a cena tridimensional: montagem e condução da sessão
 (\texttt{experiencia.js}), cenários, comportamento dos animais,
 métricas, sons, painel de interface, modo VR Box, controle por toque,
-animações e portas dos móveis & 7.987 \\
+animações e portas dos móveis & 8.033 \\
 \midrule
-\multicolumn{2}{l}{Total} & 11.765 \\
+\multicolumn{2}{l}{Total} & 11.811 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -210,8 +210,24 @@ o valor exibido é o tempo real decorrido mesmo que quadros sejam
 pulados ou o desenho da cena seja interrompido: ele zera e começa a
 contar quando o nível começa (no VR Box, depois de a pessoa confirmar
 que está pronta), e para quando a sessão é encerrada.
-Na primeira versão o tempo era contado por um temporizador do navegador,
-independente da cena, e o painel podia permanecer em 00:00. Como o
+O nível
+exibido vem da mesma variável que a experiência usa para montar o nível
+(o nível atual, alterado apenas pela função de troca de nível), lida de
+novo a cada atualização do painel, e não de uma cópia guardada no
+início.
+
+Na versão anterior, o painel ficava preso em ``Nível 1 de 5'' e
+``00:00'' no aparelho da autora, embora os dados estivessem certos. A
+causa estava no desenho, e não nos dados. O painel é escrito num
+\emph{canvas} (uma imagem desenhada pelo navegador), que é enviado à
+placa de vídeo como textura. No primeiro envio, a placa reserva espaço
+do tamanho que o \emph{canvas} tem naquele momento. Quando o arranjo da
+interface muda (ao entrar no modo VR pelo celular, por exemplo), o
+\emph{canvas} muda de tamanho, os envios seguintes deixam de caber no
+espaço reservado e são recusados pela placa (erro
+\texttt{GL\_INVALID\_VALUE}): a imagem fica congelada no último desenho
+aceito. A correção foi criar uma textura nova sempre que o tamanho do
+\emph{canvas} muda, no painel e nos botões. Como o
 navegador guarda cópias dos arquivos, as páginas passaram a pedir cada
 arquivo com o número da versão, e o painel mostra essa versão no canto,
 o que permite conferir, no aparelho, se a versão em uso é a atual. A letra do
@@ -1112,7 +1128,17 @@ cada troca e avançou cerca de 3~s em 3~s de espera; o desconforto
 relatado num nível não permaneceu no seguinte. No VR Box, o cronômetro
 ficou parado em 00:00 até a confirmação de que a pessoa estava pronta e
 passou a contar em seguida. Com o laço de desenho da cena pausado por
-2,6~s, o tempo exibido continuou avançando.
+2,6~s, o tempo exibido continuou avançando. Como os testes anteriores
+conferiam apenas os dados do painel, e não a imagem exibida, eles não
+detectaram o congelamento descrito acima. O teste passou, por isso, a
+ler de volta a textura que está na placa de vídeo e a compará-la, ponto
+a ponto, com o desenho atual. Sem a correção, depois da entrada no modo
+VR, a imagem na placa continuou mostrando o Nível~1 enquanto a
+experiência estava no Nível~2 (diferença média de 135 numa escala de
+0 a 255 por canal de cor). Com a correção, a diferença foi zero
+em todos os níveis, do~1 ao~5, no celular entrando no modo VR, no
+computador e no VR Box, para o painel e para o botão de avançar, e
+nenhum envio de textura foi recusado.
 
 \paragraph{Desempenho.} A Tabela~\ref{tab:desempenho} compara a taxa de
 quadros antes e depois de um conjunto de otimizações
