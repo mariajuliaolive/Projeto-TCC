@@ -237,7 +237,7 @@ function iniciarExperiencia() {
     }
     const fracao = {
       aranha: nivel.numero >= 3 ? 0.3 : 0,
-      sapo: 0.34,
+      sapo: 0.5,
       rato: 0.5,
       barata: 0.5
     }[animal.id];
@@ -248,6 +248,9 @@ function iniciarExperiencia() {
      SEMPRE fora do raio do nível, dentro do cenário e sem se
      sobrepor. */
   function posicoesDosPresentes(quantos) {
+    if (animal.id === 'sapo') {
+      return posicoesEspalhadas(quantos);
+    }
     const posicoes = [];
     for (let i = 0; i < quantos; i++) {
       let melhor = null;
@@ -268,6 +271,41 @@ function iniciarExperiencia() {
         });
         if (!colide) { melhor = { x: x, z: z }; break; }
         if (!melhor) { melhor = { x: x, z: z }; }
+      }
+      if (melhor) { posicoes.push(melhor); }
+    }
+    return posicoes;
+  }
+
+  /* SAPOS: espalhados pelo quintal todo, e não num arco à frente.
+     Cada novo sapo vai para o ponto, entre 30 sorteados, mais
+     longe dos que já foram postos (amostragem do "ponto mais
+     distante"): ficam em regiões diferentes do gramado, à esquerda,
+     à direita, perto e no fundo, sempre fora da distância do nível
+     e longe do tanque e do varal. */
+  function posicoesEspalhadas(quantos) {
+    const posicoes = [];
+    const obstaculos = cenario.obstaculos || [];
+    for (let i = 0; i < quantos; i++) {
+      let melhor = null;
+      let maiorFolga = -1;
+      for (let tentativa = 0; tentativa < 30; tentativa++) {
+        const x = sorteia(-limites.x, limites.x);
+        const z = sorteia(limites.zMin + 0.4, -distancia * 1.05 - 0.3);
+        if (Math.hypot(x, z) < distancia * 1.05) {
+          continue;
+        }
+        if (obstaculos.some(function (o) { return Math.hypot(o.x - x, o.z - z) < o.raio + 0.3; })) {
+          continue;
+        }
+        /* o primeiro fica à frente, à vista */
+        const folga = i === 0
+          ? -Math.abs(x)
+          : Math.min.apply(null, posicoes.map(function (p) { return Math.hypot(p.x - x, p.z - z); }));
+        if (folga > maiorFolga) {
+          maiorFolga = folga;
+          melhor = { x: x, z: z };
+        }
       }
       if (melhor) { posicoes.push(melhor); }
     }
@@ -336,6 +374,14 @@ function iniciarExperiencia() {
     let maior = -1;
     for (let i = 0; i < ordemDasEntradas.length; i++) {
       const entrada = ordemDasEntradas[(proximaEntrada + i) % ordemDasEntradas.length];
+      /* a barata não sai atravessando uma porta de armário fechada:
+         os armários são dela só quando a pessoa abre a porta */
+      if (animal.id === 'barata' && entrada.porta) {
+        const componente = entrada.porta.components['porta-armario'];
+        if (!componente || !componente.aberta) {
+          continue;
+        }
+      }
       const ponto = pontoDaEntrada(entrada);
       const d = distanciaAteAPessoa(ponto.x, ponto.z);
       if (d >= distancia) {
@@ -346,6 +392,127 @@ function iniciarExperiencia() {
     }
     return maisDistante;
   }
+
+  /* =========================================================
+     BARATAS NOS ARMÁRIOS (cozinha, Níveis 2 a 5)
+
+     Cerca de 30% das baratas do nível (no máximo 8) ficam nos
+     armários de baixo: em até 3 portas sorteadas, a primeira de
+     cada porta pousada NA FRENTE da porta, à vista, e as outras
+     DENTRO, ocultas. Ficam paradas, esperando (comportamentos.js,
+     estado "espreita"). Quando a pessoa abre a porta (evento
+     "porta-aberta" de descoberta.js), as daquela porta reagem: a
+     da frente pula no chão e sai correndo quase na hora; as de
+     dentro saem pela abertura uma a uma, cada uma com o seu
+     atraso, a sua direção (num leque à frente do armário), a sua
+     distância e a sua pressa, que depende do papel (a "rapida"
+     dispara, a "lenta" sai andando). Depois seguem a vida; algumas
+     mudam de rumo logo ao sair.
+
+     O Nível 1 fica de fora: é o primeiro contato, com um animal
+     só, igual para todos.
+     ========================================================= */
+  function baratasDosArmarios() {
+    if (animal.id !== 'barata' || nivel.numero < 2) {
+      return [];
+    }
+    const portas = [];
+    entradas.forEach(function (e) {
+      if (e.porta && e.posicao && portas.every(function (p) { return p.porta !== e.porta; })) {
+        portas.push({ porta: e.porta, x: e.posicao.x, z: e.posicao.z });
+      }
+    });
+    if (!portas.length) {
+      return [];
+    }
+    /* as portas, em ordem sorteada */
+    for (let i = portas.length - 1; i > 0; i--) {
+      const j = Math.floor(sorteia(0, i + 1)) % (i + 1);
+      const t = portas[i]; portas[i] = portas[j]; portas[j] = t;
+    }
+    const quantas = Math.min(8, Math.max(1, Math.round(quantidade * 0.3)));
+    const usadas = portas.slice(0, Math.min(3, Math.ceil(quantas / 2), portas.length));
+    const lista = [];
+    for (let k = 0; k < quantas; k++) {
+      const p = usadas[k % usadas.length];
+      const naPorta = k < usadas.length;
+      lista.push({
+        porta: p.porta, x: p.x, z: p.z + sorteia(-0.3, 0.3),
+        modo: naPorta ? 'porta' : 'dentro',
+        /* na frente da porta: u ao longo do armário, v na altura */
+        u: -(p.z + sorteia(-0.3, 0.3)), v: sorteia(0.25, 0.7)
+      });
+    }
+    return lista;
+  }
+
+  /* um ponto de chegada, à frente do armário, num leque */
+  function saidaDoArmario(z) {
+    const obstaculos = cenario.obstaculos || [];
+    for (let tentativa = 0; tentativa < 20; tentativa++) {
+      const angulo = sorteia(-1.2, 1.2);
+      const longe = sorteia(0.7, 2.4);
+      const x = Math.min(limites.x + 0.6, -1.7 + Math.cos(angulo) * longe);
+      const zz = Math.max(limites.zMin, Math.min(-0.7, z + Math.sin(angulo) * longe));
+      if (!obstaculos.some(function (o) { return Math.hypot(o.x - x, o.z - zz) < o.raio + 0.2; })) {
+        return { x: x, z: zz };
+      }
+    }
+    return { x: -1.0, z: z };
+  }
+
+  /* a porta abriu: reagem as baratas dela */
+  function portaAbriu(porta) {
+    const daPorta = copias.filter(function (c) {
+      const vida = c.raiz.components['vida-animal'];
+      return c.plano.armario && c.plano.armario.porta === porta && vida && vida.estado === 'espreita';
+    });
+    if (!daPorta.length) {
+      return;
+    }
+    marcar('armario-aberto', { baratas: daPorta.length });
+    let espera = 0;
+    daPorta.forEach(function (copia) {
+      const indice = copias.indexOf(copia);
+      const naPorta = copia.plano.armario.modo === 'porta';
+      const vida = copia.raiz.components['vida-animal'];
+      /* a da frente reage logo; as de dentro, uma depois da outra */
+      espera += naPorta ? sorteia(0.05, 0.3) : sorteia(0.35, 1.1);
+      const pressa = { rapido: sorteia(1.5, 1.9), lento: sorteia(0.6, 0.85), hesitante: sorteia(0.8, 1.0) }[vida.papel]
+        || sorteia(1.0, 1.4);
+      const correndo = pressa > 0.95 && sorteia(0, 1) < 0.85;
+      const alvo = saidaDoArmario(copia.plano.armario.z);
+      const quando = espera;
+      setTimeout(function () {
+        if (copias.indexOf(copia) === -1) {
+          return;   // o nível mudou nesse meio-tempo
+        }
+        const ok = naPorta ? vida.pularDaPorta(alvo, pressa, correndo) : vida.sairDeDentro(alvo, pressa, correndo);
+        if (!ok) {
+          return;
+        }
+        if (!naPorta) {
+          const medidor = oMedidor();
+          if (medidor) {
+            medidor.registrarAparicao(copia.raiz);
+          }
+          marcar('animal-apareceu', { indice: indice, de: 'armario-aberto',
+            distancia: +distanciaAteAPessoa(copia.raiz.object3D.position.x, copia.raiz.object3D.position.z).toFixed(2) });
+        }
+        marcar('saiu-do-armario', { indice: indice, de: naPorta ? 'porta' : 'dentro',
+          atraso: +quando.toFixed(2), pressa: +pressa.toFixed(2), correndo: correndo });
+      }, quando * 1000);
+    });
+  }
+
+  /* cada porta é ouvida uma vez só (elas ficam na cena entre os
+     níveis; quem reage é decidido na hora, pelas cópias atuais) */
+  document.querySelectorAll('[porta-armario]').forEach(function (porta) {
+    if (!porta.__ouvindoBaratas) {
+      porta.__ouvindoBaratas = true;
+      porta.addEventListener('porta-aberta', function () { portaAbriu(porta); });
+    }
+  });
 
   /* =========================================================
      5. AJUSTAR UM MODELO 3D CARREGADO
@@ -463,6 +630,40 @@ function iniciarExperiencia() {
      balanço lento de respiração, para não deslizarem como
      estátuas. Cada um com uma defasagem própria.
      ========================================================= */
+  /* A COR DO ANIMAL (dados.js, animal.recolorir)
+
+     O sapo do arquivo é verde como a grama do quintal e quase
+     some nela. O material do corpo ("Green") recebe uma das cores
+     de sapo-cururu da lista, uma por cópia, e perde o brilho
+     metálico, que o escurecia. As outras partes (barriga, olhos,
+     boca) ficam como estão. O material é CLONADO: o A-Frame
+     reaproveita o mesmo modelo entre as cópias, e mudar o original
+     pintaria todas iguais. */
+  function recolorir(modelo, indice) {
+    const regra = animal.recolorir;
+    const objeto = modelo.getObject3D('mesh');
+    if (!regra || !objeto) {
+      return;
+    }
+    const cor = regra.cores[indice % regra.cores.length];
+    objeto.traverse(function (no) {
+      if (!no.isMesh) {
+        return;
+      }
+      const trocar = function (material) {
+        if (!material || material.name !== regra.material) {
+          return material;
+        }
+        const novo = material.clone();
+        novo.color.set(cor);
+        if (regra.metalico !== undefined) { novo.metalness = regra.metalico; }
+        if (regra.aspereza !== undefined) { novo.roughness = regra.aspereza; }
+        return novo;
+      };
+      no.material = Array.isArray(no.material) ? no.material.map(trocar) : trocar(no.material);
+    });
+  }
+
   function aplicarRespiracao(giro, indice) {
     giro.setAttribute('animation__respirar', {
       property: 'position',
@@ -615,7 +816,9 @@ function iniciarExperiencia() {
 
     const usaAnimacao = Boolean(animal.animacoes) && indice < LIMITE_ANIMADOS;
     if (usaAnimacao) {
-      modelo.setAttribute('animador', { clipe: animal.animacoes.parado });
+      /* cada cópia começa a animação num ponto diferente do ciclo:
+         sem isso, todas ondulam em compasso, como clones */
+      modelo.setAttribute('animador', { clipe: animal.animacoes.parado, fase: (indice * 0.618034) % 1 });
     }
 
     const copia = { raiz: raiz, giro: giro, reacao: reacao, modelo: modelo, apoio: apoio,
@@ -625,7 +828,18 @@ function iniciarExperiencia() {
       if (!usaAnimacao) {
         aplicarRespiracao(giro, indice);
       }
-      if (plano.presente) {
+      if (plano.armario) {
+        /* barata do armário: na porta (à vista) ou dentro (oculta),
+           esperando a porta abrir */
+        const a = plano.armario;
+        if (a.modo === 'porta') {
+          ligarVida(copia, indice, { inicio: { sup: 'armario', u: a.u, v: a.v },
+                                     rumoInicial: sorteia(-Math.PI, Math.PI), noArmario: a });
+          raiz.object3D.visible = true;
+        } else {
+          ligarVida(copia, indice, { oculto: true, rumoInicial: sorteia(-0.6, 0.6), noArmario: a });
+        }
+      } else if (plano.presente) {
         /* parte das aranhas e baratas já está na parede ou no teto */
         const sobeParede = (animal.id === 'aranha' || animal.id === 'barata')
           && sorteia(0, 1) < (animal.id === 'aranha' ? 0.6 : 0.35);
@@ -642,6 +856,7 @@ function iniciarExperiencia() {
 
     modelo.addEventListener('model-loaded', function () {
       ajustarModelo(modelo, tamanho);
+      recolorir(modelo, indice);
       apoio.setAttribute('visible', false);
       darVida();
     });
@@ -864,8 +1079,18 @@ function iniciarExperiencia() {
   let instantes = [];
 
   function montarAnimais() {
-    posicoesPresentes = posicoesDosPresentes(quantosPresentes());
-    instantes = instantesDeAparicao(quantidade - posicoesPresentes.length);
+    const noArmario = baratasDosArmarios();
+    const presentes = Math.max(0, Math.min(quantosPresentes(), quantidade - noArmario.length));
+    posicoesPresentes = posicoesDosPresentes(presentes);
+    instantes = instantesDeAparicao(Math.max(0, quantidade - noArmario.length - posicoesPresentes.length));
+
+    noArmario.forEach(function (a) {
+      if (a.modo === 'porta') {
+        copias.push(criarAnimal({ presente: true, armario: a, x: -1.7, z: a.z }, copias.length));
+      } else {
+        copias.push(criarAnimal({ presente: false, armario: a, x: a.x, z: a.z }, copias.length));
+      }
+    });
 
     posicoesPresentes.forEach(function (p) {
       copias.push(criarAnimal({ presente: true, x: p.x, z: p.z }, copias.length));
@@ -892,7 +1117,7 @@ function iniciarExperiencia() {
   function agendarAparicoes() {
     const agenda = rig.components.agenda;
     copias.forEach(function (copia, indice) {
-      if (!copia.plano.presente) {
+      if (!copia.plano.presente && !copia.plano.armario) {
         agenda.agendar(copia.plano.quando, function () {
           horaDeAparecer(copia, indice);
         });
@@ -2278,6 +2503,7 @@ function iniciarExperiencia() {
     sorteia = sorteador(nivel.numero * 7919 + animal.id.length * 131);
     ordemDasEntradas = ordenarEntradas();
     proximaEntrada = 0;
+    papelDa.ordem = null;
 
     sessao = Armazenamento.abrirSessao(animal.id, nivel.numero, comoEstouUsando);
     inicioSessao = performance.now();

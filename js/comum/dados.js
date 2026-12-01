@@ -219,7 +219,15 @@ const ANIMAIS = [
     tamanhoReal: 0.10,
     escalaVisual: 3.0,
     medida: 'maior',
-    rotacao: '0 0 0'
+    rotacao: '0 0 0',
+    /* O corpo do modelo vem verde, da cor da grama do quintal, e o
+       sapo sumia nela. O material "Green" passa a ter tons de
+       sapo-cururu (marrom-ocre), um por cópia, sem o brilho
+       metálico que o escurecia (ver recolorir, em experiencia.js) */
+    recolorir: { material: 'Green', cores: ['#C2843F', '#B07034', '#CF9550', '#A86A33', '#BB7B3A'],
+                 metalico: 0, aspereza: 0.6 },
+    /* mais sapos por nível (o Nível 1 continua com um só) */
+    fatorQuantidade: 1.6
   }
 ];
 

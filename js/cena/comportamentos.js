@@ -100,6 +100,26 @@
      param por mais tempo;
    - a QUANTIDADE de animais.
 
+   BARATAS NOS ARMÁRIOS (cozinha, Níveis 2 a 5)
+
+   Algumas baratas começam paradas na frente das portas dos
+   armários, e outras escondidas dentro deles (estado "espreita").
+   Quando a pessoa abre a porta, experiencia.js chama, em cada uma,
+   com atraso, direção e pressa próprios: as que estavam na porta
+   pulam para o chão (pularDaPorta) e saem correndo; as de dentro
+   aparecem na abertura e saem andando ou correndo (sairDeDentro).
+   Depois, seguem a vida no ambiente; algumas mudam de rumo logo ao
+   sair.
+
+   COBRAS: CADA PAPEL, UM MOVIMENTO
+
+   Na cobra, o papel muda o próprio jeito de rastejar
+   (MOVIMENTO_DA_COBRA): a frequência e a amplitude do serpenteio,
+   a velocidade, a curvatura do caminho, a duração das pausas e a
+   velocidade da animação. A "atenta" entra em ALERTA: para, vira
+   para a pessoa e ergue a cabeça, quando a pessoa chega perto ou
+   de tempos em tempos; nos Níveis 4 e 5, encarada, ela dá o bote.
+
    APARECER
 
    Quase nenhum animal "está lá esperando". Cada um pode começar
@@ -194,6 +214,41 @@ const PAPEIS = {
                  reageEm: 1.0 }
 };
 const ORDEM_DOS_PAPEIS = ['aproximador', 'rapido', 'lento', 'hesitante', 'errante', 'atento'];
+
+/* ---------------------------------------------------------
+   A COBRA, POR PAPEL (substitui as faixas gerais acima)
+
+     velocidade  fator sobre perfil.anda (0,16 m/s)
+     serpFreq    oscilações do rumo por segundo (o "S" do corpo)
+     serpAmp     amplitude do serpenteio
+     curva       curvatura própria do caminho (rad/s; o sinal é
+                 sorteado): a errante anda em arcos
+     calma       fator das pausas
+     trecho      fator do tamanho de cada trecho
+     anima       velocidade da animação do modelo
+     alerta      [a cada quantos s] entra em alerta sozinha
+   --------------------------------------------------------- */
+const MOVIMENTO_DA_COBRA = {
+  lento:       { velocidade: [0.45, 0.6], serpFreq: [0.8, 1.1], serpAmp: [1.2, 1.5], curva: [0, 0.05],
+                 calma: [1.3, 1.8], trecho: 1.2, anima: [0.5, 0.65] },
+  rapido:      { velocidade: [2.2, 2.8], serpFreq: [2.6, 3.3], serpAmp: [0.55, 0.75], curva: [0, 0.1],
+                 calma: [0.3, 0.5], trecho: 1.4, anima: [1.6, 2.0] },
+  hesitante:   { velocidade: [0.9, 1.2], serpFreq: [1.4, 1.8], serpAmp: [0.9, 1.1], curva: [0, 0.1],
+                 calma: [2.5, 3.5], trecho: 0.7, anima: [0.9, 1.1], esperaInicial: [5, 10] },
+  errante:     { velocidade: [1.0, 1.3], serpFreq: [1.6, 2.0], serpAmp: [1.0, 1.3], curva: [0.35, 0.6],
+                 calma: [0.5, 0.8], trecho: 0.6, mudaRumo: 0.35, anima: [1.0, 1.25] },
+  aproximador: { velocidade: [1.1, 1.4], serpFreq: [1.3, 1.7], serpAmp: [0.8, 1.0], curva: [0, 0.05],
+                 calma: [0.6, 0.9], trecho: 1.0, curiosidade: [0.75, 0.9], anima: [1.0, 1.2] },
+  atento:      { velocidade: [0.7, 0.95], serpFreq: [1.1, 1.4], serpAmp: [0.9, 1.1], curva: [0, 0.08],
+                 calma: [1.0, 1.4], trecho: 0.9, anima: [0.8, 1.0], reageEm: 1.0, alerta: [9, 16] }
+};
+/* em alerta: quanto tempo fica (s) e a que distância da pessoa,
+   além da distância do nível, a "atenta" entra em alerta (m) */
+const ALERTA_DURA = [3, 6];
+const ALERTA_PERTO = 1.0;
+/* depois de um alerta, quanto tempo vive normalmente antes de
+   poder entrar em outro (s) */
+const ALERTA_INTERVALO = [7, 12];
 
 /* aos pés: quanto tempo fica parado ali (s) e quanto tempo, no
    mínimo, tenta chegar antes de desistir (s); quem está longe e é
@@ -303,7 +358,9 @@ AFRAME.registerComponent('vida-animal', {
 
     /* o papel e o jeito deste exemplar (ver o cabeçalho) */
     this.papel = PAPEIS[c.papel] ? c.papel : null;
-    const papel = PAPEIS[this.papel] || {};
+    /* a cobra tem o seu próprio quadro de movimento por papel */
+    const papel = Object.assign({}, PAPEIS[this.papel] || {},
+      c.especie === 'cobra' ? (MOVIMENTO_DA_COBRA[this.papel] || {}) : {});
     const faixa = function (nome, padrao) {
       const f = papel[nome] || padrao;
       return this.sorteia(f[0], f[1]);
@@ -318,8 +375,15 @@ AFRAME.registerComponent('vida-animal', {
       mudaRumo: papel.mudaRumo || 0,
       correr: papel.correr || 0,
       reageEm: papel.reageEm || 0,
-      esperaInicial: papel.esperaInicial || null
+      esperaInicial: papel.esperaInicial || null,
+      /* serpenteio, curva e animação (só a cobra usa os três) */
+      serpFreq: faixa('serpFreq', [1.4, 1.8]),
+      serpAmp: faixa('serpAmp', [0.9, 1.1]),
+      curva: faixa('curva', [0, 0]) * (this.sorteia(0, 1) < 0.5 ? -1 : 1),
+      anima: faixa('anima', [0.9, 1.1]),
+      alerta: papel.alerta || null
     };
+    this.proximoAlerta = this.jeito.alerta ? this.sorteia(this.jeito.alerta[0], this.jeito.alerta[1]) : Infinity;
     this.margem = Math.max(c.tamanho * 0.5, 0.05);
     this.sups = prepararSuperficies(c.superficies, this.margem,
       this.perfil.paredes ? c.especie : '__so-chao__');
@@ -355,7 +419,13 @@ AFRAME.registerComponent('vida-animal', {
       this.sup = this.sups[inicio.sup];
       this.U = inicio.u;
       this.V = inicio.v;
-      this.h = this.sorteia(-Math.PI, Math.PI);
+      this.h = c.rumoInicial !== undefined ? c.rumoInicial : this.sorteia(-Math.PI, Math.PI);
+    } else if (c.rumoInicial !== undefined) {
+      const p = this.el.object3D.position;
+      this.sup = this.sups.chao;
+      this.U = p.x;
+      this.V = -p.z;
+      this.h = c.rumoInicial;
     } else {
       const p = this.el.object3D.position;
       this.sup = this.sups.chao;
@@ -398,6 +468,13 @@ AFRAME.registerComponent('vida-animal', {
     this.paraEle = new AFRAME.THREE.Vector3();
     this.noMundo = new AFRAME.THREE.Vector3();
     this.olhado = 0;
+
+    /* no armário: espera a porta abrir */
+    if (c.noArmario) {
+      this.estado = 'espreita';
+      this.tempo = this.sorteia(1.5, 4);
+      this.rumoDeEspera = this.h;
+    }
 
     this.aplicarPose(1, true);
     this.trocarClipe('parado');
@@ -502,7 +579,9 @@ AFRAME.registerComponent('vida-animal', {
       return;
     }
     this.clipe = nome;
-    this.c.modelo.setAttribute('animador', 'clipe', nome);
+    /* cada exemplar com a sua velocidade de animação: a cobra
+       rápida ondula depressa, a lenta devagar */
+    this.c.modelo.setAttribute('animador', { clipe: nome, velocidade: this.jeito.anima });
   },
 
   /* =========================================================
@@ -620,6 +699,19 @@ AFRAME.registerComponent('vida-animal', {
       this.vigiarOlhar(Math.min(intervalo || 16, 250) / 1000);
     }
 
+    /* a cobra "atenta" entra em alerta, parando o que faz: quando a
+       pessoa chega perto, ou de tempos em tempos */
+    if (this.jeito.alerta) {
+      this.proximoAlerta -= dt;
+      this.esperaPostura = (this.esperaPostura || 0) - dt;
+      if ((this.estado === 'parado' || this.estado === 'andando') && this.esperaPostura <= 0
+          && !this.encarado && !this.pes && !this.saindo && !this.entrando && this.sup.chao
+          && (this.proximoAlerta <= 0
+              || this.distanciaDaPessoa(this.el.object3D.position) < this.raio + ALERTA_PERTO)) {
+        this.entrarEmAlerta();
+      }
+    }
+
     /* encarado: vira para quem olha (ver vigiarOlhar) */
     if (this.encarado) {
       this.virarParaAPessoa(dt);
@@ -651,9 +743,18 @@ AFRAME.registerComponent('vida-animal', {
       case 'bote':        this.darBote(dt); break;
       case 'voando':      this.voar(dt); break;
       case 'pendulo':     this.atravessarNoFio(dt); break;
+      case 'espreita':    this.espreitar(dt); break;
+      case 'pulandoDaPorta': this.cairDaPorta(dt); break;
+      case 'alerta':      this.ficarEmAlerta(dt); break;
     }
 
-    const noAr = ['descendo', 'pendurada', 'subindo', 'voando', 'pendulo'];
+    /* a postura de alerta da cobra (cabeça erguida) entra e sai
+       suavemente */
+    if (this.c.especie === 'cobra') {
+      this.posturaDeAlerta(dt);
+    }
+
+    const noAr = ['descendo', 'pendurada', 'subindo', 'voando', 'pendulo', 'pulandoDaPorta'];
     if (noAr.indexOf(this.estado) === -1) {
       this.aplicarPose(dt, false);
     }
@@ -796,12 +897,17 @@ AFRAME.registerComponent('vida-animal', {
     /* o rumo oscila um pouco: ninguém anda em linha de régua */
     this.fase += dt;
     const zigue = p.serpenteia
-      ? Math.sin(this.fase * 1.6) * 0.9
+      ? Math.sin(this.fase * this.jeito.serpFreq) * 0.9 * this.jeito.serpAmp
       : Math.sin(this.fase * 3.1) * Math.sin(this.fase * 1.3);
     this.h += zigue * (p.zigue || 0) * this.jeito.zigue * dt;
+    /* curvatura própria: quem a tem anda em arcos */
+    if (!this.pes && !this.vaiPassar && !this.entrando) {
+      this.h += this.jeito.curva * dt;
+    }
 
     let velocidade = p.anda * (this.correndo ? 2.0 : 1) * (0.6 + 0.4 * this.ritmo)
-      * this.jeito.velocidade * (this.vaiPassar ? 2 : 1) * (this.pes ? 1.6 : 1) * (this.saindo ? 1.4 : 1);
+      * this.jeito.velocidade * (this.vaiPassar ? 2 : 1) * (this.pes ? 1.6 : 1) * (this.saindo ? 1.4 : 1)
+      * (this.entrando && this.pressa ? this.pressa : 1);
 
     /* a caminho da descida pelo fio: se em 15 s não chegou (a
        pessoa andou, o caminho é longo), desiste e segue a vida */
@@ -825,7 +931,11 @@ AFRAME.registerComponent('vida-animal', {
        sai (o armário, o sofá). Os demais desviam. */
     if (!this.entrando) {
       /* esbarrou num móvel? para e escolhe outro rumo */
-      if (this.sup.chao && !this.vaiSeEsconder && this.dentroDeObstaculo(novo.x, novo.z)) {
+      /* (quem já está dentro do raio de um móvel ou de uma árvore,
+         porque nasceu ali ou foi empurrado, pode sair dele: senão
+         ficaria preso para sempre) */
+      if (this.sup.chao && !this.vaiSeEsconder && this.dentroDeObstaculo(novo.x, novo.z)
+          && !this.dentroDeObstaculo(this.posicao.copy(this.el.object3D.position).x, this.posicao.z)) {
         if (this.pes) {
           /* indo aos pés: contorna, mirando um ponto ao lado */
           const lado = this.pes.lado >= 0 ? 1 : -1;
@@ -867,6 +977,23 @@ AFRAME.registerComponent('vida-animal', {
 
   chegou: function () {
     this.entrando = false;
+    if (this.doArmario) {
+      /* acabou de sair do armário: se ficou perto da pessoa, sai de
+         perto; algumas mudam de rumo na hora, sem parar */
+      this.doArmario = false;
+      this.pressa = null;
+      this.el.emit('animal-armario', { fase: 'saiu' }, false);
+      if (this.raio && this.distanciaDaPessoa(this.el.object3D.position) < this.raio) {
+        this.sairDoRaio();
+        return;
+      }
+      this.el.__foraDaRegra = false;
+      if (this.sorteia(0, 1) < 0.5) {
+        this.escolherAlvo();
+        this.estado = 'andando';
+        return;
+      }
+    }
     if (this.pes) {
       /* chegou ao ponto, mas a pessoa andou: segue */
       this.seguirParaOsPes();
@@ -1245,6 +1372,143 @@ AFRAME.registerComponent('vida-animal', {
   },
 
   /* =========================================================
+     BARATAS NOS ARMÁRIOS
+     ========================================================= */
+
+  /* esperando a porta abrir: quase parada, só ajeita o corpo de
+     vez em quando (as antenas da animação de parada continuam) */
+  espreitar: function (dt) {
+    this.tempo -= dt;
+    if (this.tempo <= 0) {
+      this.rumoDeEspera = this.h + this.sorteia(-0.5, 0.5);
+      this.tempo = this.sorteia(2, 5);
+    }
+    const giro = 2 * dt;
+    this.h += Math.max(-giro, Math.min(giro, anguloEntre(this.rumoDeEspera - this.h)));
+  },
+
+  /* o ponto do chão em coordenadas de superfície */
+  noChao: function (x, z) {
+    const s = this.sups.chao;
+    this.aux.set(x, 0, z).sub(s.o);
+    return { u: this.aux.dot(s.u), v: this.aux.dot(s.v) };
+  },
+
+  /* sai andando ou correndo até "alvo" ({x, z}), atravessando o
+     armário de onde sai; "pressa" multiplica a velocidade */
+  sairDoArmario: function (alvo, pressa, correndo) {
+    const a = this.noChao(alvo.x, alvo.z);
+    this.alvo = { u: a.u, v: a.v };
+    this.entrando = true;
+    this.doArmario = true;
+    this.pressa = pressa;
+    this.correndo = correndo;
+    this.estado = 'andando';
+    this.el.__foraDaRegra = true;
+    this.trocarClipe(correndo ? 'correr' : 'movendo');
+    this.avisarSom('corrida');
+  },
+
+  /* a que estava dentro: aparece na abertura e sai */
+  sairDeDentro: function (alvo, pressa, correndo) {
+    if (this.estado !== 'espreita') {
+      return false;
+    }
+    this.oculto = false;
+    this.ativo = true;
+    this.el.object3D.visible = true;
+    this.el.emit('animal-apareceu', { entrada: 'armario-aberto' }, false);
+    this.sairDoArmario(alvo, pressa, correndo);
+    return true;
+  },
+
+  /* a que estava na porta: a porta gira, e ela salta para o chão
+     logo à frente e sai correndo */
+  pularDaPorta: function (alvo, pressa, correndo) {
+    if (this.estado !== 'espreita' || this.sup.chao) {
+      return false;
+    }
+    const de = this.el.object3D.position.clone();
+    const queda = this.noChao(de.x + this.sorteia(0.25, 0.45), de.z + this.sorteia(-0.2, 0.2));
+    this.queda = { de: de, para: pontoDaSuperficie(this.sups.chao, queda.u, queda.v, new AFRAME.THREE.Vector3()),
+                   t: 0, duracao: this.sorteia(0.28, 0.4), alvo: alvo, pressa: pressa, correndo: correndo,
+                   chao: queda };
+    this.estado = 'pulandoDaPorta';
+    this.el.__foraDaRegra = true;
+    this.avisarSom('corrida');
+    return true;
+  },
+
+  cairDaPorta: function (dt) {
+    const q = this.queda;
+    q.t += dt;
+    const x = Math.min(q.t / q.duracao, 1);
+    this.el.object3D.position.lerpVectors(q.de, q.para, x);
+    this.el.object3D.position.y += Math.sin(Math.PI * x) * 0.12 * (1 - x * 0.5);
+    /* gira para ficar de barriga para baixo enquanto cai */
+    this.frente.set(1, 0, 0);
+    this.lado.set(0, 0, -1);
+    this.matriz.makeBasis(this.lado, this.aux.set(0, 1, 0), this.frente);
+    this.qAlvo.setFromRotationMatrix(this.matriz);
+    this.el.object3D.quaternion.slerp(this.qAlvo, 1 - Math.exp(-dt * 16));
+    if (x < 1) {
+      return;
+    }
+    this.sup = this.sups.chao;
+    this.U = q.chao.u;
+    this.V = q.chao.v;
+    this.h = 0;
+    this.queda = null;
+    this.prenderNaSuperficie();
+    this.aplicarPose(1, true);
+    this.sairDoArmario(q.alvo, q.pressa, q.correndo);
+  },
+
+  /* =========================================================
+     ALERTA (cobra "atenta")
+     ========================================================= */
+  entrarEmAlerta: function () {
+    this.estado = 'alerta';
+    this.tempo = this.sorteia(ALERTA_DURA[0], ALERTA_DURA[1]);
+    this.proximoAlerta = this.jeito.alerta ? this.sorteia(this.jeito.alerta[0], this.jeito.alerta[1]) : Infinity;
+    this.trocarClipe('parado');
+    this.avisarSom('alerta');
+    this.el.emit('animal-alerta', { fase: 'inicio' }, false);
+  },
+
+  ficarEmAlerta: function (dt) {
+    this.virarParaAPessoa(dt);
+    this.tempo -= dt;
+    if (this.tempo <= 0) {
+      this.estado = 'parado';
+      this.tempo = this.sorteia(0.5, 1.5);
+      this.esperaPostura = this.sorteia(ALERTA_INTERVALO[0], ALERTA_INTERVALO[1]);
+      this.el.emit('animal-alerta', { fase: 'fim' }, false);
+    }
+  },
+
+  /* ergue a frente do corpo (cabeça para cima) e balança de leve,
+     em alerta ou encarada; volta suavemente ao normal depois */
+  posturaDeAlerta: function (dt) {
+    const giro = this.c.giro && this.c.giro.object3D;
+    if (!giro) {
+      return;
+    }
+    const alvo = (this.estado === 'alerta' || this.encarado) ? 1 : 0;
+    if (alvo === 0 && !this.ergue) {
+      return;   // nada a fazer: não mexe no giro (a respiração usa)
+    }
+    this.ergue = (this.ergue || 0) + (alvo - (this.ergue || 0)) * (1 - Math.exp(-dt * 4));
+    if (alvo === 0 && this.ergue < 0.01) {
+      this.ergue = 0;
+    }
+    const e = this.ergue;
+    giro.rotation.x = -0.22 * e;
+    giro.rotation.y = Math.sin(performance.now() / 400) * 0.08 * e;
+    giro.position.y = 0.025 * e;
+  },
+
+  /* =========================================================
      BOTE (Níveis 4 e 5) — ligado ao OLHAR
      ========================================================= */
 
@@ -1261,7 +1525,7 @@ AFRAME.registerComponent('vida-animal', {
   vigiarOlhar: function (dt) {
     const pode = this.el.object3D.visible && this.sup.chao && !this.entrando
       && !this.vaiSeEsconder && !this.vaiPassar && !this.pes && !this.saindo
-      && (this.estado === 'parado' || this.estado === 'andando');
+      && (this.estado === 'parado' || this.estado === 'andando' || this.estado === 'alerta');
     const camera = this.el.sceneEl.camera;
     if (!pode || !camera) {
       this.olhado = 0;

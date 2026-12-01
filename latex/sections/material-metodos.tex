@@ -432,8 +432,9 @@ que ocupam o piso e que os animais contornam.
 \subsubsection{Modelos tridimensionais e escala}
 
 Os animais são modelos tridimensionais animados no formato glTF binário
-(Tabela~\ref{tab:modelos}). As animações de ataque e de morte que eles
-trazem não são utilizadas (Seção~\ref{sec:niveis}).
+(Tabela~\ref{tab:modelos}). As animações de morte que eles trazem não
+são utilizadas; a de ataque, só no bote (Seção~\ref{sec:bote}), e a de
+voo da barata, só na passagem perto do rosto.
 
 \begin{table}[htbp]
 \centering
@@ -444,10 +445,10 @@ trazem não são utilizadas (Seção~\ref{sec:niveis}).
 \textbf{Arquivo} & \textbf{Tamanho} & \textbf{Triângulos} & \textbf{Usadas} & \textbf{Descartadas} \\
 \midrule
 cobra.glb  & 3,82 MB & 4.380 & Animation   & nenhuma \\
-aranha.glb & 0,43 MB & 2.712 & Idle, Walk, Jump & Attack, Death \\
-sapo.glb   & 0,56 MB & 4.920 & Idle, Jump  & Attack, Death \\
-rato.glb   & 0,53 MB & 4.004 & Idle, Walk, Jump & Run, Attack, Death \\
-barata.glb & 0,52 MB & 576   & idle, walking & Attack, death, flying \\
+aranha.glb & 0,43 MB & 2.712 & Idle, Walk, Jump, Attack & Death \\
+sapo.glb   & 0,56 MB & 4.920 & Idle, Jump, Attack & Death \\
+rato.glb   & 0,53 MB & 4.004 & Idle, Walk, Run, Jump, Attack & Death \\
+barata.glb & 0,52 MB & 576   & idle, walking, Attack, flying & death \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -457,7 +458,17 @@ A reprodução das animações exigiu um componente próprio
 não as reproduz. O componente faz a ponte com o reprodutor do Three.js e
 localiza o clipe por correspondência parcial de nome: um modelo pode
 nomear a sua animação de repouso como \texttt{SnakeArmature|Snake\_Idle},
-e procurar por \texttt{Idle} já a encontra.
+e procurar por \texttt{Idle} já a encontra. Como todas as cópias de um
+animal usam o mesmo arquivo, cada cópia começa a animação num ponto
+diferente do ciclo e a reproduz numa velocidade própria; sem isso,
+movem-se em compasso, como clones.
+
+O modelo do sapo tem o corpo verde, quase da mesma cor da grama do
+quintal, e o animal se confundia com o chão. O material do corpo passou a
+receber tons de sapo-cururu (marrom-ocre, cinco variações, uma por
+cópia), sem o brilho metálico que o escurecia; a barriga, os olhos e a
+boca mantêm as cores do arquivo. O material é duplicado por cópia, porque
+o A-Frame reaproveita o mesmo modelo carregado entre elas.
 
 Modelos de repositórios públicos chegam em unidades arbitrárias e com a
 origem em ponto imprevisível. O sistema mede a caixa envolvente do
@@ -588,8 +599,9 @@ A quantidade de exemplares cresce de um até quinze, ajustada por um fator
 próprio de cada espécie (Tabela~\ref{tab:quantidades}). A necessidade do
 fator veio da observação: uma cozinha com vinte e quatro baratas é uma
 cena reconhecível; uma mata com quinze cobras de 1,40~m lê-se como
-exagero, e não como intensificação do estímulo. O Nível~1 ignora o fator:
-o primeiro contato é sempre com um único exemplar.
+exagero, e não como intensificação do estímulo. O quintal, amplo, também
+comporta mais sapos, e o fator do sapo passou de 1,0 para 1,6. O Nível~1
+ignora o fator: o primeiro contato é sempre com um único exemplar.
 
 \begin{table}[htbp]
 \centering
@@ -602,7 +614,7 @@ o primeiro contato é sempre com um único exemplar.
 Barata & 1,6 & 1 & 5 & 10 & 16 & 24 \\
 Rato   & 1,0 & 1 & 3 & 6  & 10 & 15 \\
 Aranha & 1,0 & 1 & 3 & 6  & 10 & 15 \\
-Sapo   & 1,0 & 1 & 3 & 6  & 10 & 15 \\
+Sapo   & 1,6 & 1 & 5 & 10 & 16 & 24 \\
 Cobra  & 0,5 & 1 & 2 & 3  & 5  & 8  \\
 \bottomrule
 \end{tabular}
@@ -681,6 +693,45 @@ olhar, para e vira para a pessoa (Seção~\ref{sec:bote}) \\
 \end{tabular}
 \end{table}
 
+Na cobra, os papéis gerais produziam pouca diferença visível: ela é
+lenta (0,16~m/s) e serpenteia, de modo que todas pareciam rastejar do
+mesmo jeito. Por isso, na cobra, o papel muda o próprio modo de rastejar
+(Tabela~\ref{tab:cobras}): a velocidade, a frequência e a amplitude do
+serpenteio, a curvatura do caminho, a duração das pausas, o tamanho de
+cada trecho e a velocidade da animação do modelo. A cobra \emph{atenta}
+tem ainda um comportamento próprio, o \emph{alerta}: interrompe o que
+está fazendo, vira-se para o participante e ergue a frente do corpo,
+balançando a cabeça de leve, por 3 a 6~s; isso acontece quando o
+participante está a menos de 1~m além da distância do nível ou, sem
+isso, a cada 9 a 16~s, com um intervalo mínimo de 7 a 12~s entre um
+alerta e outro. A mesma postura aparece em qualquer cobra encarada antes
+do bote.
+
+\begin{table}[htbp]
+\centering
+\caption{O modo de rastejar da cobra em cada papel.}
+\label{tab:cobras}
+\small
+\begin{tabular}{p{2.2cm}p{10.4cm}}
+\toprule
+\textbf{Papel} & \textbf{Movimento} \\
+\midrule
+lento & rasteja devagar (cerca de 0,08~m/s), em ondas largas e lentas, com
+pausas longas \\
+rápido & rasteja depressa (cerca de 0,35~m/s), em ondas curtas e
+rápidas, com a animação acelerada e pausas breves \\
+hesitante & fica imóvel de 5 a 10~s no início e faz pausas muito longas
+entre trechos curtos \\
+errante & anda em arcos (curvatura própria no caminho) e muda de destino
+no meio do trecho \\
+aproximador & vai mais vezes na direção do participante (de 75\% a 90\%
+dos trechos) e é a primeira chamada a ir até os pés (Níveis~4 e~5) \\
+atento & rasteja pouco e entra em alerta: para, vira-se para o
+participante e ergue a cabeça; nos Níveis~4 e~5, encarada, dá o bote \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \begin{table}[htbp]
 \centering
 \caption{Comportamento de deslocamento de cada espécie.}
@@ -738,9 +789,9 @@ perceberia num ambiente real.
 \midrule
 Cobra & todas & não aparece: está no chão da mata desde o início \\
 Aranha & nenhuma nos níveis 1-2; 30\% a partir do 3 (nas paredes e no teto) & sai de dentro do aparador, cuja porta se abre sozinha com um rangido (sempre a primeira aparição, inclusive no Nível~1); sai de trás dos quadros, da cortina e da televisão; desce do teto por um fio \\
-Barata & metade & sai de baixo dos armários, de trás da geladeira, do fogão e da lixeira, e sobe pela parede \\
+Barata & metade; nos níveis 2-5, cerca de 30\% nos armários & sai de trás da geladeira, do fogão e da lixeira, e sobe pela parede; as dos armários saem quando o participante abre a porta (ver abaixo) \\
 Rato & metade & sai de baixo do sofá, da mesa e da estante, e de trás da luminária e do vaso \\
-Sapo & um terço & vem pulando do fundo do quintal ou de dentro do tanque, na direção do participante (até a distância do nível) ou atravessando a cena \\
+Sapo & metade, espalhados pelo quintal & vem pulando do fundo do quintal ou de dentro do tanque, na direção do participante (até a distância do nível) ou atravessando a cena \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -754,6 +805,31 @@ cena: com a página em segundo plano, nenhum animal aparece sem que o
 participante esteja diante da cena. Cada aparição é registrada como
 evento, com o lugar de origem e a distância até o participante naquele
 instante.
+
+Os sapos que já estão na cena não ficam num arco à frente do
+participante, como os demais animais, mas espalhados pelo quintal todo:
+cada um vai para o ponto, entre trinta sorteados, mais distante dos que
+já foram posicionados, fora da distância do nível e longe do tanque e do
+varal. Assim ocupam regiões diferentes do gramado (à esquerda, à
+direita, perto e ao fundo), e não ficam agrupados.
+
+\paragraph{Baratas nos armários.} Na cozinha, nos Níveis~2 a~5, cerca de
+30\% das baratas do nível (no máximo oito) ficam nos armários de baixo,
+em até três portas sorteadas: a primeira de cada porta, pousada na frente
+da porta, à vista; as demais, escondidas dentro. Elas ficam quase
+paradas, apenas ajeitando o corpo de tempos em tempos. Quando o
+participante abre a porta (com um clique ou com a mira), as daquela
+porta reagem: a que estava na frente salta para o chão e sai correndo em
+menos de meio segundo; as de dentro saem pela abertura uma depois da
+outra, cada uma com o seu atraso, a sua direção (num leque à frente do
+armário), a sua distância e a sua pressa, que depende do papel do
+exemplar. Depois seguem pelo ambiente, e metade delas muda de rumo logo
+ao sair. As baratas que aparecem por conta própria não saem mais pelos
+armários com a porta fechada, o que antes as fazia atravessar a porta.
+As que saem de dentro contam como aparições, e as que saem para perto do
+participante ficam fora das medidas de distância até se afastarem, pela
+mesma regra da Seção~\ref{sec:bote}. O Nível~1, com um único exemplar,
+não tem baratas nos armários.
 
 Todo exemplar (inclusive os que já estão na cena) permanece
 invisível até estar de fato no lugar em que começa: o modelo carregado

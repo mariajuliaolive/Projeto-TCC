@@ -26,6 +26,9 @@ AFRAME.registerComponent('animador', {
   schema: {
     clipe: { type: 'string', default: '' },
     velocidade: { type: 'number', default: 1 },
+    /* em que ponto do ciclo a animação começa (0 a 1): cópias do
+       mesmo modelo com fases diferentes não se movem em compasso */
+    fase: { type: 'number', default: 0 },
     transicao: { type: 'number', default: 0.4 }   // segundos de troca suave
   },
 
@@ -103,6 +106,9 @@ AFRAME.registerComponent('animador', {
     }
 
     nova.reset().play();
+    if (this.data.fase) {
+      nova.time = (this.data.fase % 1) * clipe.duration;
+    }
 
     if (this.acaoAtual) {
       this.acaoAtual.crossFadeTo(nova, this.data.transicao, false);

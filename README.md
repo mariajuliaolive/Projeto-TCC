@@ -271,6 +271,28 @@ errante, aproximador, atento; `PAPEIS` em `comportamentos.js`),
 distribuidos em ordem embaralhada entre as copias, e ainda sorteia o seu
 jeito (velocidade, pausas, curiosidade).
 
+**Cobras**: na cobra, o papel muda o proprio modo de rastejar
+(`MOVIMENTO_DA_COBRA`): velocidade (a rapida ~0,35 m/s, a lenta ~0,08),
+frequencia e amplitude do serpenteio, curvatura do caminho (a errante
+anda em arcos), pausas (a hesitante fica parada 5-10 s no inicio),
+trecho e velocidade da animacao. A atenta entra em ALERTA (para, vira
+para a pessoa, ergue a cabeca) quando a pessoa chega perto ou a cada
+9-16 s. Cada copia comeca a animacao numa fase diferente (`animador`,
+`fase`), para nao ondularem em compasso.
+
+**Baratas nos armarios** (cozinha, niveis 2-5): ~30% das baratas (max. 8)
+em ate 3 portas sorteadas: a primeira na frente da porta, as outras dentro
+(estado `espreita`). Ao abrir a porta (evento `porta-aberta`), a da frente
+pula no chao e corre; as de dentro saem uma a uma, cada uma com atraso,
+direcao (leque a frente do armario), distancia e pressa proprios
+(`portaAbriu` em `experiencia.js`). Baratas agendadas nao saem mais por
+armario de porta fechada.
+
+**Sapos**: corpo recolorido (material `Green` do modelo -> tons de
+sapo-cururu, `animal.recolorir` em `dados.js`), fator de quantidade 1,6
+(5/10/16/24 nos niveis 2-5), metade ja na cena, espalhados pelo quintal
+todo (`posicoesEspalhadas`).
+
 A troca de nivel acontece na mesma pagina (`trocarNivel`, em
 `experiencia.js`): o modo VR (WebXR ou VR Box) e o som continuam.
 
