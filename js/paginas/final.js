@@ -243,6 +243,7 @@ const ENCERRAMENTOS = {
   proximo: 'avançou',
   sair: 'saiu',
   interrompida: 'interrompido',
+  reiniciou: 'reiniciou',
   fechou: 'fechou a página'
 };
 

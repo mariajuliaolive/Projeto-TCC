@@ -203,7 +203,7 @@ AFRAME.registerComponent('console-cena', {
 
     /* ---------- faixa de cima: qual animal, qual fobia ---------- */
     if (d.animal) {
-      const corpo = L * 0.032;
+      const corpo = L * 0.040;
       ctx.font = '600 ' + corpo + 'px ' + this.FONTE;
       ctx.fillStyle = this.COR.suave;
 
@@ -216,14 +216,14 @@ AFRAME.registerComponent('console-cena', {
     }
 
     /* ---------- nível ---------- */
-    const tamNivel = L * 0.064;
+    const tamNivel = L * 0.074;
     ctx.font = '700 ' + tamNivel + 'px ' + this.FONTE;
     ctx.fillStyle = this.COR.ciano;
     ctx.fillText(`NÍVEL ${d.nivel} DE ${d.total}`, margem, y);
     y += tamNivel * 1.25;
 
     if (d.nivelNome) {
-      const tamNome = L * 0.042;
+      const tamNome = L * 0.054;
       ctx.font = '400 ' + tamNome + 'px ' + this.FONTE;
       ctx.fillStyle = this.COR.texto;
       ctx.fillText(d.nivelNome, margem, y);
@@ -249,12 +249,22 @@ AFRAME.registerComponent('console-cena', {
 
     /* ---------- instrução do nível ---------- */
     if (d.instrucao) {
-      const tamTexto = L * 0.040;
+      /* Letra maior (pedido na revisão da experiência): 5% da largura. Se a
+         instrução não couber até o rodapé, a letra diminui aos
+         poucos, até 75% disso, em vez de invadir o rodapé. */
+      let tamTexto = L * 0.050;
       ctx.font = '400 ' + tamTexto + 'px ' + this.FONTE;
       ctx.fillStyle = this.COR.texto;
 
-      const linhas = this.quebrarEmLinhas(d.instrucao, L - margem * 2);
-      const alturaLinha = tamTexto * 1.4;
+      let linhas = this.quebrarEmLinhas(d.instrucao, L - margem * 2);
+      let alturaLinha = tamTexto * 1.35;
+      const ateORodape = A - margem - L * 0.044 - L * 0.05 - y;
+      while (linhas.length * alturaLinha > ateORodape && tamTexto > L * 0.0375) {
+        tamTexto = tamTexto * 0.95;
+        ctx.font = '400 ' + tamTexto + 'px ' + this.FONTE;
+        linhas = this.quebrarEmLinhas(d.instrucao, L - margem * 2);
+        alturaLinha = tamTexto * 1.35;
+      }
 
       linhas.forEach((linha) => {
         ctx.fillText(linha, margem, y);
@@ -269,8 +279,8 @@ AFRAME.registerComponent('console-cena', {
        São até duas medidas (tempo e desconforto), distribuídas no vão. As que não se
        aplicam ao nível simplesmente não aparecem — campo vazio
        em painel pequeno só ocupa espaço. */
-    const tamRodape = L * 0.034;
-    const tamRotulo = L * 0.026;
+    const tamRodape = L * 0.044;
+    const tamRotulo = L * 0.033;
     const yRodape = A - margem - tamRodape;
 
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.10)';
@@ -426,4 +436,72 @@ AFRAME.registerComponent('aviso-abertura', {
     }
   }
 
+});
+
+/* =========================================================
+   COMPONENTE "anel-tempo"
+   ---------------------------------------------------------
+   Fica na mira (o círculo no centro da visão). Quando a seleção
+   é pelo olhar demorado, um arco em volta do círculo vai se
+   fechando enquanto o olhar é mantido: quando ele completa a
+   volta, a seleção acontece.
+
+   Pedido na revisão da experiência: sem esse retorno, a pessoa
+   não sabe que algo vai acontecer, nem quanto falta. A versão
+   anterior só encolhia o círculo, o que não diz quanto falta.
+
+   O tempo total vem do próprio cursor (fuseTimeout), de modo
+   que o arco fecha exatamente quando o clique dispara, seja o
+   olhar normal (1,2 s), o do VR Box (1,5 s) ou o do quadro de
+   preparação (2,5 s).
+   ========================================================= */
+AFRAME.registerComponent('anel-tempo', {
+  schema: {
+    cor: { type: 'color', default: '#FFFFFF' }
+  },
+
+  init: function () {
+    const arco = document.createElement('a-entity');
+    arco.setAttribute('geometry', {
+      primitive: 'ring', radiusInner: 0.034, radiusOuter: 0.046,
+      thetaStart: 90, thetaLength: 0.01, segmentsTheta: 48
+    });
+    arco.setAttribute('material', {
+      color: this.data.cor, shader: 'flat', opacity: 0.95, transparent: true,
+      side: 'double'
+    });
+    arco.setAttribute('visible', false);
+    this.el.appendChild(arco);
+    this.arco = arco;
+    this.desde = null;
+
+    this.aoComecar = () => { this.desde = performance.now(); this.arco.setAttribute('visible', true); };
+    this.aoParar = () => { this.desde = null; this.arco.setAttribute('visible', false); };
+    this.el.addEventListener('fusing', this.aoComecar);
+    this.el.addEventListener('mouseleave', this.aoParar);
+    this.el.addEventListener('click', this.aoParar);
+  },
+
+  remove: function () {
+    this.el.removeEventListener('fusing', this.aoComecar);
+    this.el.removeEventListener('mouseleave', this.aoParar);
+    this.el.removeEventListener('click', this.aoParar);
+    if (this.arco.parentNode) {
+      this.arco.parentNode.removeChild(this.arco);
+    }
+  },
+
+  tick: function () {
+    if (this.desde === null) {
+      return;
+    }
+    const cursor = this.el.components.cursor;
+    const total = (cursor && cursor.data.fuseTimeout) || 1500;
+    const andamento = Math.min((performance.now() - this.desde) / total, 1);
+    /* sentido horário, a partir do topo */
+    this.arco.setAttribute('geometry', {
+      thetaStart: 90 - andamento * 360,
+      thetaLength: Math.max(andamento * 360, 0.01)
+    });
+  }
 });

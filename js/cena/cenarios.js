@@ -570,8 +570,11 @@ function montarSala(raiz) {
   superficie({ id: 'paredeDir', origem: [2.99, 0, 0], u: [0, 0, 1], v: [0, 1, 0],
     u0: -8.5, u1: -0.6, v0: 0, v1: 2.8, especies: ['aranha', 'barata'],
     ligacoes: { v0: 'chao', u0: 'paredeFundo', v1: 'teto' } });
+  /* o teto vai até a parede de trás (z = 1,5), por cima de quem
+     está na entrada: é por ali que a aranha passa para descer
+     pelo fio na frente do rosto (comportamentos.js) */
   superficie({ id: 'teto', origem: [0, 2.79, 0], u: [1, 0, 0], v: [0, 0, 1],
-    u0: -3, u1: 3, v0: -8.5, v1: -0.6, especies: ['aranha'],
+    u0: -3, u1: 3, v0: -8.5, v1: 1.4, especies: ['aranha'],
     ligacoes: { u0: 'paredeEsq', u1: 'paredeDir', v0: 'paredeFundo' } });
 
   /* os móveis que ocupam o chão (a mesa de centro não: dá para

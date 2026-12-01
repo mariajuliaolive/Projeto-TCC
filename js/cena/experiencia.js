@@ -49,7 +49,7 @@ const maoDireita = document.querySelector('#maoDireita');
 const parametros = new URLSearchParams(window.location.search);
 
 const animal = buscarAnimal(parametros.get('animal'));
-const nivel = buscarNivel(parametros.get('nivel'));
+let nivel = buscarNivel(parametros.get('nivel'));
 
 /* ---------------------------------------------------------
    Sem escolha válida não há experiência: volta para a seleção.
@@ -83,8 +83,9 @@ function iniciarExperiencia() {
      A SESSÃO DE PESQUISA
 
      Uma passagem por um nível é uma sessão. Quem percorre os
-     cinco níveis gera cinco sessões, porque cada troca de
-     nível é uma página nova.
+     cinco níveis gera cinco sessões. A troca de nível acontece
+     na mesma página (ver trocarNivel): fecha-se uma sessão e
+     abre-se outra, sem recarregar e sem sair do modo VR.
 
      A sessão é aberta mesmo sem cadastro. Sem participante ela
      não vai para o banco — o campo fica vazio e a linha seria
@@ -131,14 +132,14 @@ function iniciarExperiencia() {
     return endereco;
   }
 
-  const sessao = Armazenamento.abrirSessao(
+  let sessao = Armazenamento.abrirSessao(
     animal.id, nivel.numero, comoEstouUsando);
 
   /* O instante de cada evento é medido a partir daqui, e não
      pelo relógio da tela: o contador de segundos só é criado
      mais adiante no arquivo, e um evento disparado antes disso
      quebraria a página. Este também é mais preciso. */
-  const inicioSessao = performance.now();
+  let inicioSessao = performance.now();
 
   function marcar(tipo, dado) {
     Armazenamento.gravarEvento(sessao, tipo, dado,
@@ -196,8 +197,8 @@ function iniciarExperiencia() {
      semente: todos os participantes veem a mesma sequência no
      mesmo nível, e a comparação entre eles continua valendo.
      ========================================================= */
-  const distancia = distanciaDoNivel(animal, nivel);
-  const quantidade = quantidadeDoNivel(animal, nivel);
+  let distancia = distanciaDoNivel(animal, nivel);
+  let quantidade = quantidadeDoNivel(animal, nivel);
 
   /* O tamanho com que o animal aparece não é o tamanho real: é o
      real multiplicado pela escala de apresentação, declarada em
@@ -215,7 +216,7 @@ function iniciarExperiencia() {
     };
   }
 
-  const sorteia = sorteador(nivel.numero * 7919 + animal.id.length * 131);
+  let sorteia = sorteador(nivel.numero * 7919 + animal.id.length * 131);
   const separacao = Math.max(tamanho * 2.2, 0.35);
 
   /* Quantos já estão na cena quando o nível começa.
@@ -294,18 +295,22 @@ function iniciarExperiencia() {
   /* embaralhamento de Fisher-Yates com o sorteio de semente:
      "sort" com comparação aleatória daria ordens diferentes em
      navegadores diferentes */
-  const ordemDasEntradas = entradas.slice();
-  for (let i = ordemDasEntradas.length - 1; i > 0; i--) {
-    const j = Math.floor(sorteia(0, i + 1)) % (i + 1);
-    const troca = ordemDasEntradas[i];
-    ordemDasEntradas[i] = ordemDasEntradas[j];
-    ordemDasEntradas[j] = troca;
+  function ordenarEntradas() {
+    const ordem = entradas.slice();
+    for (let i = ordem.length - 1; i > 0; i--) {
+      const j = Math.floor(sorteia(0, i + 1)) % (i + 1);
+      const troca = ordem[i];
+      ordem[i] = ordem[j];
+      ordem[j] = troca;
+    }
+    if (animal.id === 'aranha') {
+      ordem.sort(function (a, b) {
+        return (b.porta ? 1 : 0) - (a.porta ? 1 : 0);
+      });
+    }
+    return ordem;
   }
-  if (animal.id === 'aranha') {
-    ordemDasEntradas.sort(function (a, b) {
-      return (b.porta ? 1 : 0) - (a.porta ? 1 : 0);
-    });
-  }
+  let ordemDasEntradas = ordenarEntradas();
   let proximaEntrada = 0;
 
   /* Escolhida NA HORA de aparecer: a primeira, na ordem, que
@@ -518,8 +523,14 @@ function iniciarExperiencia() {
        pulo é tocado uma vez a cada salto */
     movendo: animal.id === 'sapo' ? animal.animacoes.parado : animal.animacoes.movendo,
     correr: animal.id === 'rato' ? 'Run' : null,
-    pulo: animal.id === 'sapo' ? 'Jump' : null
+    pulo: animal.id === 'sapo' ? 'Jump' : null,
+    ataque: animal.animacoes.ataque || null,
+    voo: animal.animacoes.voo || null
   } : {};
+
+  /* O som do bote, por espécie: o que já existe de cada uma. A
+     aranha não tem som próprio (ver sons.js). */
+  const SOM_DO_BOTE = { cobra: 'alerta', rato: 'chamado', sapo: 'chamado', barata: 'corrida' };
 
   function ligarVida(copia, indice, opcoes) {
     copia.raiz.__vida = Object.assign({
@@ -534,6 +545,8 @@ function iniciarExperiencia() {
       clipes: clipesDaVida,
       ritmo: nivel.ritmo || 1,
       raioPessoa: distancia,
+      /* segundos encarando até o bote; 0 = sem bote neste nível */
+      bote: nivel.bote ? nivel.bote.observacao : 0,
       sorteia: sorteador(nivel.numero * 4111 + indice * 977 + 13)
     }, opcoes);
     copia.raiz.setAttribute('vida-animal', '');
@@ -627,7 +640,25 @@ function iniciarExperiencia() {
 
     /* ---------- o som do que o animal faz ---------- */
     raiz.addEventListener('vida-som', function (evento) {
-      vozes.tocar(evento.detail.tipo, raiz.object3D);
+      const tipo = evento.detail.tipo;
+      if (tipo === 'bote') {
+        /* o bote toca mesmo que o mesmo som tenha tocado há pouco:
+           é o som que acompanha o movimento */
+        if (SOM_DO_BOTE[animal.id]) {
+          vozes.tocar(SOM_DO_BOTE[animal.id], raiz.object3D, true);
+        }
+        return;
+      }
+      vozes.tocar(tipo, raiz.object3D, tipo === 'voo');
+    });
+
+    /* bote e passagem perto do rosto (comportamentos.js): cada
+       início e fim vira um evento da sessão, com a distância */
+    raiz.addEventListener('animal-bote', function (evento) {
+      marcar('bote', Object.assign({ indice: indice }, evento.detail));
+    });
+    raiz.addEventListener('animal-passagem', function (evento) {
+      marcar('passagem-rosto', Object.assign({ indice: indice }, evento.detail));
     });
 
     /* ---------- tocar no animal (Nível 5) ---------- */
@@ -741,6 +772,12 @@ function iniciarExperiencia() {
   }
 
   function aparecer(copia, indice) {
+    /* um animal de um nível que já terminou (a porta do aparador
+       demora 0,7 s para abrir, e a pessoa pode ter trocado de
+       nível nesse meio-tempo) não aparece no nível novo */
+    if (copias.indexOf(copia) === -1) {
+      return;
+    }
     if (!copia.pronta) {
       copia.aparecerAoFicarPronta = true;
       return;
@@ -795,17 +832,29 @@ function iniciarExperiencia() {
   }
 
   /* ---------- montar ---------- */
-  const presentes = quantosPresentes();
-  const posicoesPresentes = posicoesDosPresentes(presentes);
-  const instantes = instantesDeAparicao(quantidade - posicoesPresentes.length);
+  let posicoesPresentes = [];
+  let instantes = [];
 
-  posicoesPresentes.forEach(function (p) {
-    copias.push(criarAnimal({ presente: true, x: p.x, z: p.z }, copias.length));
-  });
-  instantes.forEach(function (quando) {
-    copias.push(criarAnimal({ presente: false, quando: quando, vida: { oculto: true } },
-      copias.length));
-  });
+  function montarAnimais() {
+    posicoesPresentes = posicoesDosPresentes(quantosPresentes());
+    instantes = instantesDeAparicao(quantidade - posicoesPresentes.length);
+
+    posicoesPresentes.forEach(function (p) {
+      copias.push(criarAnimal({ presente: true, x: p.x, z: p.z }, copias.length));
+    });
+    instantes.forEach(function (quando) {
+      copias.push(criarAnimal({ presente: false, quando: quando, vida: { oculto: true } },
+        copias.length));
+    });
+
+    console.log(
+      `${copias.length} ${copias.length === 1 ? 'animal' : 'animais'} ` +
+      `(${animal.nome}) no cenário "${animal.cenario}", nível ${nivel.numero}. ` +
+      `Já na cena: ${posicoesPresentes.length}. Vão aparecer: ${instantes.length}.`
+    );
+  }
+
+  montarAnimais();
 
   /* A agenda das aparições anda com o tempo de CENA (ver
      "agenda", em comportamentos.js): com o celular no bolso, ou
@@ -821,14 +870,52 @@ function iniciarExperiencia() {
         });
       }
     });
+    agendarPassagens(agenda);
     agenda.ligar();
   }
 
-  console.log(
-    `${copias.length} ${copias.length === 1 ? 'animal' : 'animais'} ` +
-    `(${animal.nome}) no cenário "${animal.cenario}", nível ${nivel.numero}. ` +
-    `Já na cena: ${posicoesPresentes.length}. Vão aparecer: ${instantes.length}.`
-  );
+  /* PASSAGENS PERTO DO ROSTO (Níveis 4 e 5, barata e aranha)
+
+     Na hora marcada, um animal que esteja à vista e livre passa
+     perto do rosto (comportamentos.js). A barata escolhida é a
+     que está mais perto da pessoa; a aranha precisa estar no
+     teto. Se nenhum puder agora, tenta de novo em 3 s. Depois de
+     cada passagem, a seguinte é marcada para um intervalo
+     sorteado (com semente, como o resto do nível). */
+  function agendarPassagens(agenda) {
+    const regra = nivel.passagemRosto;
+    if (!regra || (animal.id !== 'barata' && animal.id !== 'aranha')) {
+      return;
+    }
+    const sorteiaPassagem = sorteador(nivel.numero * 313 + 7);
+
+    function tentar() {
+      /* uma passagem de cada vez */
+      const andamento = copias.some(function (c) {
+        const vida = c.raiz.components['vida-animal'];
+        return vida && vida.emPassagem();
+      });
+      if (andamento) {
+        agenda.agendar(agenda.tempo + 3, tentar);
+        return;
+      }
+      camera.object3D.getWorldPosition(posCameraAgora);
+      const candidatas = copias
+        .map(function (c) { return c.raiz.components['vida-animal']; })
+        .filter(function (v) { return v && v.podePassar(); })
+        .sort(function (a, b) {
+          return a.distanciaDaPessoa(a.el.object3D.position)
+               - b.distanciaDaPessoa(b.el.object3D.position);
+        });
+      const passou = candidatas.some(function (vida) { return vida.passarPeloRosto(); });
+      const espera = passou
+        ? sorteiaPassagem(regra.intervalo[0], regra.intervalo[1])
+        : 3;
+      agenda.agendar(agenda.tempo + espera, tentar);
+    }
+
+    agenda.agendar(regra.primeira, tentar);
+  }
 
   /* =========================================================
      8. INCLINAR A CÂMERA PARA BAIXO
@@ -926,7 +1013,7 @@ function iniciarExperiencia() {
   function layoutLateral() {
     consoleCena.setAttribute('position', '-0.404 1.370 -0.829');
     consoleCena.setAttribute('rotation', '-14 26 0');
-    painelConsole.setAttribute('console-cena', { largura: 0.72, altura: 0.45 });
+    painelConsole.setAttribute('console-cena', { largura: 0.72, altura: 0.52 });
     painelConsole.setAttribute('position', '0 0.06 0');
 
     botoes3d.forEach(function (botao) { botao.setAttribute('visible', true); });
@@ -938,7 +1025,7 @@ function iniciarExperiencia() {
   function layoutCelular() {
     consoleCena.setAttribute('position', '0 1.426 -0.985');
     consoleCena.setAttribute('rotation', '-10 0 0');
-    painelConsole.setAttribute('console-cena', { largura: 0.60, altura: 0.38 });
+    painelConsole.setAttribute('console-cena', { largura: 0.60, altura: 0.44 });
     painelConsole.setAttribute('position', '0 0.03 0');
 
     botoes3d.forEach(function (botao) { botao.setAttribute('visible', true); });
@@ -1029,42 +1116,52 @@ function iniciarExperiencia() {
       + 'pelo ambiente. '
     : 'Use as teclas W, A, S e D para andar pelo ambiente. ';
 
-  /* no Nível 5, como tocar; nos outros, nada a acrescentar */
-  const comoProcurar = nivel.interacao
-    ? 'Para tocar um animal, chegue a menos de 1 metro dele e selecione-o. '
-    : '';
-
   let textoAjuda;
 
-  if (MODO_VRBOX) {
-    /* curto de propósito: dentro da caixa, ler cansa */
-    textoAjuda =
-      'Vire a cabeça para olhar. Para andar, use o joystick ou marche no '
-      + 'lugar. Para selecionar, ponha '
-      + 'o círculo sobre o objeto e aperte um botão (sem controle, segure '
-      + 'o olhar). Segure um botão 2 s para trazer a frente para onde você '
-      + 'olha. '
-      + comoProcurar
-      + '"Sair" encerra a qualquer momento.';
-  } else if (ehMobile) {
-    mira.setAttribute('fuse', true);
-    textoAjuda =
-      'Gire o aparelho para olhar em volta. ' + comoAndar
-      + 'Mire e segure o olhar por um instante para selecionar. '
-      + comoProcurar
-      + 'Use "Sair" para voltar à escolha de estímulo a qualquer momento.';
-  } else {
-    textoAjuda =
-      'Arraste o mouse para olhar em volta. ' + comoAndar
-      + 'Clique para selecionar. ' + comoProcurar
-      + 'Use "Sair" para voltar à escolha de estímulo a qualquer momento.';
+  /* Montada de novo a cada nível: só o Nível 5 explica como
+     tocar um animal. */
+  function montarTextoDaAjuda() {
+    /* no Nível 5, como tocar; nos outros, nada a acrescentar */
+    const comoProcurar = nivel.interacao
+      ? 'Para tocar um animal, chegue a menos de 1 metro dele e selecione-o. '
+      : '';
+
+    if (MODO_VRBOX) {
+      /* curto de propósito: dentro da caixa, ler cansa */
+      textoAjuda =
+        'Vire a cabeça para olhar. Para andar, use o joystick ou marche no '
+        + 'lugar. Para selecionar, ponha '
+        + 'o círculo sobre o objeto e aperte um botão (sem controle, segure '
+        + 'o olhar). Segure um botão 2 s para trazer a frente para onde você '
+        + 'olha. '
+        + comoProcurar
+        + '"Sair" encerra a qualquer momento. Com fone de ouvido, o som '
+      + 'de cada animal vem da direção em que ele está.';
+    } else if (ehMobile) {
+      textoAjuda =
+        'Gire o aparelho para olhar em volta. ' + comoAndar
+        + 'Mire e segure o olhar por um instante para selecionar. '
+        + comoProcurar
+        + 'Use "Sair" para voltar à escolha de estímulo a qualquer momento.';
+    } else {
+      textoAjuda =
+        'Arraste o mouse para olhar em volta. ' + comoAndar
+        + 'Clique para selecionar. ' + comoProcurar
+        + 'Use "Sair" para voltar à escolha de estímulo a qualquer momento.';
+    }
+
+    painelAjuda.setAttribute('painel-texto', {
+      titulo: 'Como usar',
+      texto: textoAjuda + '  Este é um protótipo acadêmico· não é tratamento '
+             + 'nem diagnóstico.'
+    });
   }
 
-  painelAjuda.setAttribute('painel-texto', {
-    titulo: 'Como usar',
-    texto: textoAjuda + '  Este é um protótipo acadêmico· não é tratamento '
-           + 'nem diagnóstico.'
-  });
+  montarTextoDaAjuda();
+
+  if (!MODO_VRBOX && ehMobile) {
+    mira.setAttribute('fuse', true);
+  }
 
   /* =========================================================
      10. TEMPO DA SESSÃO
@@ -1413,22 +1510,14 @@ function iniciarExperiencia() {
     aplicarSom();
   }
 
-  /* ---------- Reiniciar nível ---------- */
+  /* ---------- Reiniciar nível ----------
+     Na mesma página, como a troca de nível: recarregar tiraria a
+     pessoa do modo VR (e, no VR Box, repetiria a preparação). */
   btn3dReiniciar.addEventListener('click', function () {
-    if (MODO_VRBOX) {
-      /* recarregar repetiria a etapa de "coloque o celular na
-         caixa", e quem reinicia já está de óculos */
-      window.location.replace(enderecoDoNivel(nivel.numero));
-      return;
-    }
-    window.location.reload();
+    trocarNivel(nivel.numero, 'reiniciou');
   });
 
   /* ---------- Próximo nível ---------- */
-  const proximoNumero = nivel.numero + 1;
-  const proximoEndereco = buscarNivel(proximoNumero)
-    ? enderecoDoNivel(proximoNumero)
-    : null;
 
   /* Um ouvinte só, que fecha a sessão E navega.
 
@@ -1441,14 +1530,14 @@ function iniciarExperiencia() {
   btn3dProximo.addEventListener('click', function () {
     /* avançar e concluir são as duas formas de TERMINAR o nível;
        nas duas, concluida = verdadeiro */
-    fecharSessao('proximo');
-
-    if (proximoEndereco) {
-      /* montado agora, e não na abertura da página: só agora se
-         sabe se a pessoa usou o controle neste nível */
-      window.location.href = enderecoDoNivel(proximoNumero);
+    if (buscarNivel(nivel.numero + 1)) {
+      /* sem recarregar a página: o modo VR (WebXR ou VR Box) e o
+         som continuam como estão */
+      trocarNivel(nivel.numero + 1, 'proximo');
       return;
     }
+
+    fecharSessao('proximo');
 
     /* Último nível: não há próximo, então o botão encerra o
        percurso e leva ao questionário. Sem isso, quem chegasse
@@ -1520,40 +1609,72 @@ function iniciarExperiencia() {
     return nivel.instrucao;
   }
 
+  /* ONDE FICA O AVISO
+
+     No centro da visão ele tapava justamente o que a pessoa veio
+     ver (apontado na revisão da experiência). Agora ele fica no
+     ALTO do campo de visão, como uma faixa, levemente inclinado
+     para quem olha: dá para ler sem que ele fique na frente dos
+     animais, que estão no chão, nas paredes baixas e nos móveis.
+
+     Na tela a câmera começa inclinada 28 graus para baixo, e o
+     alto da visão fica mais perto da linha dos olhos; nos óculos
+     (WebXR e VR Box) a cabeça está reta, e a faixa sobe mais. */
+  function posicionarAvisoNoAlto() {
+    const noOculos = MODO_VRBOX || cena.is('vr-mode');
+    const altura = noOculos ? 1.95 : 1.62;
+    const distanciaAviso = 1.3;
+    avisoAbertura.object3D.position.set(0, altura, -distanciaAviso);
+    avisoAbertura.object3D.rotation.set(Math.atan2(altura - 1.6, distanciaAviso), 0, 0);
+  }
+
+  posicionarAvisoNoAlto();
+
   /* Um aviso curto, no mesmo painel do aviso de abertura (por
      exemplo: "chegue mais perto para tocar"). Some sozinho. */
-  function avisarRapido(texto) {
+  function reabrirAviso(titulo, texto, duracao) {
     const aviso = avisoAbertura.components['aviso-abertura'];
     if (!aviso) {
       return;
     }
-    if (aviso.alturaInicial !== undefined) {
-      avisoAbertura.object3D.position.y = aviso.alturaInicial;
-    }
+    posicionarAvisoNoAlto();
     aviso.decorrido = 0;
     aviso.saindoDesde = 0;
     aviso.encerrado = false;
     aviso.sumiu = false;
     avisoAbertura.setAttribute('visible', true);
-    avisoAbertura.setAttribute('painel-texto', { titulo: '', texto: texto, destacado: true });
+    avisoAbertura.setAttribute('painel-texto', { titulo: titulo, texto: texto, destacado: true });
     const malha = avisoAbertura.getObject3D('mesh');
     if (malha && malha.material) {
       malha.material.opacity = 1;
     }
-    avisoAbertura.setAttribute('aviso-abertura', 'duracao', 2500);
+    avisoAbertura.setAttribute('aviso-abertura', 'duracao', duracao);
+    ajustarConsoleAosPaineis();
   }
 
-  /* o aviso central repete o nível e a instrução, e some só */
+  function avisarRapido(texto) {
+    reabrirAviso('', texto, 2500);
+  }
+
+  function tituloDoAviso() {
+    return `Nível ${nivel.numero} de ${NIVEIS.length}: ${nivel.nome}`;
+  }
+
+  /* o aviso repete o nível e a instrução, e some só */
   avisoAbertura.setAttribute('painel-texto', {
-    titulo: `Nível ${nivel.numero} de ${NIVEIS.length} — ${nivel.nome}`,
+    titulo: tituloDoAviso(),
     texto: textoDoAviso(),
     destacado: true
   });
 
-  if (!proximoEndereco) {
+  function rotularBotaoProximo() {
     btn3dProximo.setAttribute('painel-texto', 'texto',
-      Armazenamento.participante() ? 'Concluir' : 'Último nível');
+      buscarNivel(nivel.numero + 1)
+        ? 'Próximo nível'
+        : (Armazenamento.participante() ? 'Concluir' : 'Último nível'));
   }
+
+  rotularBotaoProximo();
 
   /* ---------- destaque ao apontar ----------
      Sem isso, nada avisa que o retângulo é clicável. Vale para
@@ -1641,6 +1762,7 @@ function iniciarExperiencia() {
        lateral volta — com os botões 3D, que passam a ser os
        únicos botões da experiência. */
     escolherLayout();
+    posicionarAvisoNoAlto();
 
     /* No óculos não há mouse nem toque de tela: o ponteiro da
        interface fica sem serventia, e a mira precisa enxergar
@@ -1664,6 +1786,7 @@ function iniciarExperiencia() {
 
   cena.addEventListener('exit-vr', function () {
     escolherLayout();
+    posicionarAvisoNoAlto();
     mira.setAttribute('raycaster', 'objects', '.clicavel, .clicavel *');
     mira.setAttribute('fuse', ehMobile);
     console.log('Saiu do modo VR.');
@@ -1755,8 +1878,59 @@ function iniciarExperiencia() {
          + 'este quadro até o círculo fechar.  Controle: ' + sinal;
   }
 
+  /* O SOM NO VR BOX
+
+     O navegador só deixa tocar som depois de um gesto da pessoa
+     NESTA página, e dentro da caixa não há como tocar na tela. Por
+     isso, ainda com o celular na mão, uma capa pede um toque: ele
+     liga o som, que fica ligado em todos os níveis (a troca de
+     nível acontece na mesma página). A capa é desenhada duas vezes,
+     uma em cada metade da tela, como a cena. Quem já pôs o celular
+     na caixa pode seguir com um botão do controle, sem som; o
+     botão "Ativar som" continua no console. */
+  function pedirToqueParaOSom() {
+    if (somLigado && AFRAME.THREE.AudioContext.getContext().state === 'running') {
+      return;
+    }
+    const capa = document.createElement('div');
+    capa.className = 'capa-som';
+    const texto = '<p><strong>Toque na tela</strong> para ligar o som e começar.</p>'
+      + '<p>Se puder, use <strong>fone de ouvido</strong>: o som de cada animal vem '
+      + 'da direção em que ele está.</p>';
+    capa.innerHTML = '<div class="capa-som__metade">' + texto + '</div>'
+                   + '<div class="capa-som__metade">' + texto + '</div>';
+    document.body.appendChild(capa);
+
+    let fechada = false;
+    function fechar(comSom) {
+      if (fechada) {
+        return;
+      }
+      fechada = true;
+      if (capa.parentNode) {
+        capa.parentNode.removeChild(capa);
+      }
+      cena.removeEventListener('vrbox-botao', semSom);
+      if (comSom) {
+        retomarAudio();
+        somLigado = true;
+        guardarPreferencia(true);
+        aplicarSom();
+        marcar('som', { ligado: true, como: 'toque-inicial' });
+      }
+    }
+    function semSom() { fechar(false); }
+    capa.addEventListener('click', function () { fechar(true); });
+    capa.addEventListener('touchend', function (evento) {
+      evento.preventDefault();
+      fechar(true);
+    });
+    cena.addEventListener('vrbox-botao', semSom);
+  }
+
   function comecarPreparacaoVrbox() {
     preparacaoAtiva = true;
+    pedirToqueParaOSom();
 
     /* o quadro fica na altura dos olhos e um pouco mais alto,
        para caber a linha do controle */
@@ -1783,7 +1957,6 @@ function iniciarExperiencia() {
     avisoAbertura.classList.add('interface', 'alvo');
     refrescarApontadores();
     mira.setAttribute('cursor', 'fuseTimeout', 2500);
-    mira.setAttribute('animation__fechando', 'dur', 2500);
     posicionarAviso(camera.object3D.rotation.y);
 
     avisoAbertura.addEventListener('click', terminarPreparacaoVrbox);
@@ -1805,15 +1978,13 @@ function iniciarExperiencia() {
       modo.recentralizar();
     }
 
-    avisoAbertura.object3D.position.set(0, 1.45, -1.15);
-    avisoAbertura.object3D.rotation.set(0, 0, 0);
+    posicionarAvisoNoAlto();
     avisoAbertura.classList.remove('interface', 'alvo');
     refrescarApontadores();
     mira.setAttribute('cursor', 'fuseTimeout', 1500);
-    mira.setAttribute('animation__fechando', 'dur', 1500);
 
     avisoAbertura.setAttribute('painel-texto', {
-      titulo: `Nível ${nivel.numero} de ${NIVEIS.length} — ${nivel.nome}`,
+      titulo: tituloDoAviso(),
       texto: textoDoAviso(),
       altura: 0.34,
       destacado: true
@@ -1925,6 +2096,111 @@ function iniciarExperiencia() {
     Armazenamento.registrarMetricas(sessao, resumo, encerramento === 'proximo');
 
     console.log('Sessão encerrada (' + encerramento + '):', resumo);
+  }
+
+  /* ---------------------------------------------------------
+     TROCAR DE NÍVEL NA MESMA PÁGINA
+
+     Antes, cada nível era uma página nova. Trocar de página tira
+     o navegador do modo de Realidade Virtual (WebXR) e, no VR
+     Box, obrigava a refazer a preparação; o som também voltava
+     desligado. Agora a página é a mesma: o cenário fica, e só o
+     que depende do nível é refeito.
+
+     1. a sessão do nível que termina é fechada (métricas
+        gravadas, com a forma de encerramento);
+     2. os animais dele saem de cena, a agenda de aparições é
+        esvaziada e as portas que se abriram voltam a fechar;
+     3. a pessoa volta ao ponto de partida: os animais do nível
+        novo são dispostos a partir dali, e todos os
+        participantes começam cada nível do mesmo lugar;
+     4. o nível novo monta os seus animais, abre uma sessão nova
+        e o medidor recomeça do zero;
+     5. o aviso mostra o nível e a instrução, como na abertura.
+
+     O endereço da página é atualizado (sem recarregar), para que
+     recarregar ou voltar caia no nível certo.
+     --------------------------------------------------------- */
+  function trocarNivel(numero, encerramento) {
+    const novo = buscarNivel(numero);
+    if (!novo) {
+      return;
+    }
+
+    fecharSessao(encerramento);
+
+    const agenda = rig.components.agenda;
+    if (agenda) {
+      agenda.limpar();
+    }
+    copias.forEach(function (copia) {
+      /* tirar o comportamento primeiro: é ele que apaga o fio
+         da aranha, que não é filho do animal */
+      copia.raiz.removeAttribute('vida-animal');
+      if (copia.raiz.parentNode) {
+        copia.raiz.parentNode.removeChild(copia.raiz);
+      }
+    });
+    copias.length = 0;
+    document.querySelectorAll('[porta-armario]').forEach(function (porta) {
+      const componente = porta.components['porta-armario'];
+      if (componente) {
+        componente.fechar();
+      }
+    });
+
+    rig.object3D.position.set(0, 0, 0);
+    if (!cena.is('vr-mode')) {
+      camera.object3D.position.x = 0;
+      camera.object3D.position.z = 0;
+    }
+
+    nivel = novo;
+    distancia = distanciaDoNivel(animal, nivel);
+    quantidade = quantidadeDoNivel(animal, nivel);
+    sorteia = sorteador(nivel.numero * 7919 + animal.id.length * 131);
+    ordemDasEntradas = ordenarEntradas();
+    proximaEntrada = 0;
+
+    sessao = Armazenamento.abrirSessao(animal.id, nivel.numero, comoEstouUsando);
+    inicioSessao = performance.now();
+    tocouNoAnimal = false;
+    toques = 0;
+    ultimoDesconforto = null;
+    maiorDesconforto = null;
+    relatosDeDesconforto = 0;
+    sessaoFechada = false;
+    medindo = false;
+    segundos = 0;
+    tempoTexto = '00:00';
+    desconfortoTexto = '';
+    desconfortoEscolhido = null;
+    notas.forEach(function (nota) {
+      nota.setAttribute('painel-texto', 'destacado', false);
+    });
+
+    montarAnimais();
+
+    mostrarEscala(false);
+    mostrarAjuda(false);
+    montarTextoDaAjuda();
+    rotularBotaoProximo();
+    atualizarConsole();
+    reabrirAviso(tituloDoAviso(), textoDoAviso(), 6500);
+
+    try {
+      window.history.replaceState(null, '', enderecoDoNivel(nivel.numero));
+    } catch (erro) {
+      /* sem histórico (arquivo aberto do disco): segue igual */
+    }
+
+    const medidor = oMedidor();
+    if (medidor) {
+      medidor.zerar();
+    }
+    ligarMedidor();
+    console.log('Nível trocado na mesma página:', nivel.numero, '| distância:',
+      distancia.toFixed(2), 'm');
   }
 
   document.addEventListener('visibilitychange', function () {

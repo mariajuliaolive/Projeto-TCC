@@ -156,7 +156,7 @@ AFRAME.registerComponent('painel-texto', {
        Movimento do estímulo" na tela de um celular — saía pela
        borda e era cortado no meio da palavra. */
     if (d.titulo) {
-      const tamanhoTitulo = A * 0.13;
+      const tamanhoTitulo = A * 0.15;
       ctx.font = '600 ' + tamanhoTitulo + 'px ' + fonte;
       ctx.fillStyle = '#3ED0C0';
 
@@ -175,7 +175,7 @@ AFRAME.registerComponent('painel-texto', {
          dentro dele e pode ocupar boa parte da altura. Com
          título, é um painel de leitura e precisa caber em várias
          linhas. Daí a diferença grande entre os dois valores. */
-      let tamanhoTexto = d.titulo ? A * 0.115 : A * 0.30;
+      let tamanhoTexto = d.titulo ? A * 0.135 : A * 0.36;
       ctx.font = '400 ' + tamanhoTexto + 'px ' + fonte;
       ctx.fillStyle = '#ECF1F8';
 
@@ -192,8 +192,10 @@ AFRAME.registerComponent('painel-texto', {
          Então, se não couber, a letra diminui um pouco de cada
          vez até caber, com um piso de 60% do tamanho normal para
          continuar legível. */
-      if (d.titulo) {
-        const disponivel = A - y - margem;
+      {
+        /* vale também para os botões: com a letra maior, "Próximo
+           nível" pode quebrar em duas linhas, e elas precisam caber */
+        const disponivel = d.titulo ? A - y - margem : A * 0.88;
         const minimo = tamanhoTexto * 0.6;
         while (linhas.length * alturaLinha > disponivel && tamanhoTexto > minimo) {
           tamanhoTexto = tamanhoTexto * 0.94;

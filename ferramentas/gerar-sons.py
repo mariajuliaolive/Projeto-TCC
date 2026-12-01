@@ -318,6 +318,30 @@ def gerar_porta_armario(taxa=22050):
     colar(saida, toque, duracao - 0.08, taxa)
     return normalizar(saida, 0.75)
 
+def gerar_barata_voo(taxa=22050):
+    """Barata voando perto do rosto: o zumbido grosso e trepidante
+    das asas. As asas batem algumas dezenas de vezes por segundo, e
+    cada batida é um sopro de ruído grave; o conjunto é modulado
+    nessa frequência, com o tom subindo e descendo um pouco, como
+    quem passa e vai embora."""
+    duracao = 1.3
+    n = int(duracao * taxa)
+    base = ruido(duracao, taxa)
+    corpo = ressonador(base, 380, 2.2, taxa)
+    brilho = ressonador(base, 1150, 3.0, taxa)
+    saida = []
+    fase = 0.0
+    for i in range(n):
+        t = i / taxa
+        batida = 28 + 5 * math.sin(2 * math.pi * 0.7 * t)   # asas: 23 a 33 Hz
+        fase += 2 * math.pi * batida / taxa
+        asa = 0.5 + 0.5 * math.sin(fase)
+        asa = asa ** 2.2
+        saida.append((corpo[i] * 0.8 + brilho[i] * 0.35) * asa)
+    saida = passa_alta(saida, 120, taxa)
+    return normalizar(envelope(saida, 0.12, 0.45, taxa), 0.6)
+
+
 
 # ---------------------------------------------------------------
 
@@ -334,6 +358,7 @@ if __name__ == '__main__':
     salvar('sapo-coaxar.wav',     gerar_sapo_coaxar(),     22050)
     salvar('sapo-pouso.wav',      gerar_sapo_pouso(),      22050)
     salvar('porta-armario.wav',   gerar_porta_armario(),   22050)
+    salvar('barata-voo.wav',      gerar_barata_voo(),      22050)
 
     print('\nPara usar gravações reais, troque o .wav mantendo o nome '
           'e registre a origem em assets/CREDITOS.md.')

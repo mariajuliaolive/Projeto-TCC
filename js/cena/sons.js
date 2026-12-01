@@ -74,7 +74,7 @@ AFRAME.registerComponent('voz-segue', {
                 somando todos os animais: evita que dez baratas
                 arrancando juntas virem um chiado contínuo
 
-   Devolve { tocar(nome, objeto3D), ligar(sim) }.
+   Devolve { tocar(nome, objeto3D, forcar), ligar(sim) }.
    --------------------------------------------------------- */
 function criarVozes(pai, definicoes) {
   const vozes = {};
@@ -103,13 +103,15 @@ function criarVozes(pai, definicoes) {
     vozes[nome] = { def: def, emissores: emissores, ultimo: -Infinity };
   });
 
-  function tocar(nome, objeto3D) {
+  /* forcar: ignora o intervalo mínimo (o som do bote e o do voo
+     acompanham um movimento e não podem ser pulados) */
+  function tocar(nome, objeto3D, forcar) {
     const voz = vozes[nome];
     if (!ligado || !voz || !objeto3D) {
       return false;
     }
     const agora = performance.now();
-    if (agora - voz.ultimo < (voz.def.intervalo || 0) * 1000) {
+    if (!forcar && agora - voz.ultimo < (voz.def.intervalo || 0) * 1000) {
       return false;
     }
     const livre = voz.emissores.find(function (emissor) {

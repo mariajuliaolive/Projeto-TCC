@@ -49,6 +49,18 @@ AFRAME.registerComponent('porta-armario', {
 
     this.el.emit('porta-aberta', null, false);
     console.log('Porta aberta.');
+  },
+
+  /* volta a fechar: usada na troca de nível, que acontece na
+     mesma página, para a porta do aparador estar fechada quando
+     a primeira aranha do nível novo sair */
+  fechar: function () {
+    if (!this.aberta) {
+      return;
+    }
+    this.aberta = false;
+    this.el.removeAttribute('animation__abrir');
+    this.el.setAttribute('rotation', '0 0 0');
   }
 
 });

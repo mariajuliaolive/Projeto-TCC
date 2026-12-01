@@ -178,3 +178,38 @@ html, body {
     text-align: center;
   }
 }
+
+/* ---------- capa do som (VR Box) ----------
+   Pede um toque na tela, ainda com o celular na mão, para o
+   navegador liberar o som. Duas metades iguais, uma para cada
+   olho, como a cena no VR Box. */
+.capa-som {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  background: rgba(8, 12, 18, 0.9);
+  color: #ECF1F8;
+  font: 400 17px/1.45 "Segoe UI", Roboto, Arial, sans-serif;
+  cursor: pointer;
+}
+
+.capa-som__metade {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 0.6em;
+  padding: 24px;
+  text-align: center;
+}
+
+.capa-som__metade p {
+  margin: 0;
+  max-width: 22em;
+}
+
+.capa-som strong {
+  color: #3ED0C0;
+}

@@ -79,7 +79,10 @@ const CONSENTIMENTO = {
       titulo: 'Riscos e desconforto',
       destaque: true,
       texto:
-        'O contato com imagens de animais pode causar desconforto. Você ' +
+        'O contato com imagens de animais pode causar desconforto. Nos ' +
+        'níveis 4 e 5, um animal encarado por alguns segundos pode dar um ' +
+        'bote na sua direção, e baratas e aranhas podem passar perto do seu ' +
+        'rosto; isso é avisado no início desses níveis. Você ' +
         'pode interromper a qualquer momento, sem precisar justificar e ' +
         'sem prejuízo nenhum. O uso de óculos de Realidade Virtual pode ' +
         'provocar tontura passageira.'

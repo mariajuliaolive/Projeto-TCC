@@ -232,9 +232,26 @@ O componente `animador` (arquivo `animador.js`) toca as animacoes que ja
 vem dentro do `.glb`. Basta um pedaco do nome: o modelo pode chamar de
 `SnakeArmature|Snake_Idle`, e `Idle` encontra.
 
-As animacoes de ataque que alguns modelos trazem **nao sao usadas**: um
-animal que ataca produz susto, e susto e o oposto de exposicao gradual e
-controlada. Modelos sem animacao recebem um movimento gerado por codigo.
+A animacao de ataque (`Attack`) so e usada no **bote**, nos niveis 4 e 5:
+quando a pessoa encara um animal no chao por 5 s (`nivel.bote.observacao`,
+em `dados.js`), ele avanca rapido na direcao dela, segura e recua. E um
+susto anunciado na instrucao do nivel e evitavel desviando o olhar. Nos
+niveis 1 a 3 nao ha ataque. Modelos sem animacao recebem um movimento
+gerado por codigo.
+
+Tambem nos niveis 4 e 5 (`nivel.passagemRosto`), a barata voa (clipe
+`flying`, som `barata-voo.wav`) atravessando o campo de visao a cerca de
+35 cm dos olhos, e a aranha desce pelo fio, com o ponto de apoio correndo
+pelo teto, passando na altura dos olhos. Uma passagem por vez. Durante o
+bote e a passagem o animal fica marcado (`__foraDaRegra`) e sai das
+medidas de distancia (metricas.js); os dois viram eventos da sessao.
+
+Cada copia sorteia o seu jeito (velocidade, pausas, curiosidade): as
+curiosas escolhem com mais frequencia um destino na direcao da pessoa,
+logo fora da distancia do nivel.
+
+A troca de nivel acontece na mesma pagina (`trocarNivel`, em
+`experiencia.js`): o modo VR (WebXR ou VR Box) e o som continuam.
 
 ### Comportamento de cada copia
 

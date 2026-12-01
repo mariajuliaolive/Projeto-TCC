@@ -76,10 +76,16 @@
                  Vale null quando o modelo não traz animações —
                  nesse caso o código gera um movimento simples.
 
-                 Deliberadamente NÃO usamos as animações de ataque
-                 que alguns modelos trazem: um animal que ataca
-                 produz susto, e susto é o oposto de exposição
-                 gradual e controlada.
+                 'ataque' é o clipe tocado no BOTE (ver
+                 comportamentos.js). O bote passou a existir por
+                 pedido na revisão da experiência, mas só nos
+                 Níveis 4 e 5, só depois de a pessoa encarar o
+                 animal por alguns segundos, e anunciado na
+                 instrução do nível: é um susto previsível, que a
+                 pessoa pode evitar desviando o olhar. Nos Níveis 1
+                 a 3 continua não havendo ataque nenhum.
+                 'voo' (barata) é o clipe da barata voando perto do
+                 rosto, também só nos Níveis 4 e 5.
 
                  'reagindo' vale null quando o modelo não tem uma
                  animação de reação aceitável. É o caso da barata,
@@ -109,7 +115,7 @@ const ANIMAIS = [
       passos: { arquivo: 'assets/sounds/cobra-rastejar.wav', volume: 0.5, duracao: 1.4, intervalo: 3 },
       alerta: { arquivo: 'assets/sounds/cobra-sibilo.wav', volume: 0.9, duracao: 1.3, intervalo: 6 }
     },
-    animacoes: { parado: 'Animation', movendo: 'Animation', reagindo: null },
+    animacoes: { parado: 'Animation', movendo: 'Animation', reagindo: null, ataque: null },
     distanciaLonge: 5.5,
     distanciaPerto: 1.3,
     tamanhoReal: 1.4,
@@ -135,7 +141,7 @@ const ANIMAIS = [
       chamado: { arquivo: 'assets/sounds/rato-guincho.wav', volume: 0.75, duracao: 0.6, intervalo: 3 },
       corrida: { arquivo: 'assets/sounds/rato-patas.wav', volume: 0.6, duracao: 0.9, intervalo: 1.2 }
     },
-    animacoes: { parado: 'Idle', movendo: 'Walk', reagindo: 'Jump' },
+    animacoes: { parado: 'Idle', movendo: 'Walk', reagindo: 'Jump', ataque: 'Attack' },
     distanciaLonge: 3.2,
     distanciaPerto: 0.9,
     tamanhoReal: 0.25,
@@ -154,9 +160,13 @@ const ANIMAIS = [
     modelo: 'assets/models/barata.glb',
     sons: {
       corrida: { arquivo: 'assets/sounds/barata-patas.wav', volume: 0.55, duracao: 0.6,
-                 intervalo: 0.8, emissores: 3 }
+                 intervalo: 0.8, emissores: 3 },
+      /* o zumbido das asas, quando ela voa perto do rosto */
+      voo: { arquivo: 'assets/sounds/barata-voo.wav', volume: 0.9, duracao: 1.3,
+             intervalo: 0, emissores: 1, refDistance: 0.5 }
     },
-    animacoes: { parado: 'Idle', movendo: 'Walk', reagindo: null },
+    animacoes: { parado: 'Idle', movendo: 'Walk', reagindo: null, ataque: 'Attack',
+                 voo: 'flying' },
     distanciaLonge: 1.9,
     distanciaPerto: 0.75,
     tamanhoReal: 0.05,
@@ -176,7 +186,7 @@ const ANIMAIS = [
     inicial: 'A',
     modelo: 'assets/models/aranha.glb',
     sons: {},
-    animacoes: { parado: 'Idle', movendo: 'Walk', reagindo: 'Jump' },
+    animacoes: { parado: 'Idle', movendo: 'Walk', reagindo: 'Jump', ataque: 'Attack' },
     distanciaLonge: 2.6,
     distanciaPerto: 0.85,
     tamanhoReal: 0.08,
@@ -197,7 +207,7 @@ const ANIMAIS = [
       chamado: { arquivo: 'assets/sounds/sapo-coaxar.wav', volume: 0.85, duracao: 1.1, intervalo: 2.5 },
       pouso: { arquivo: 'assets/sounds/sapo-pouso.wav', volume: 0.5, duracao: 0.2, intervalo: 0.3 }
     },
-    animacoes: { parado: 'Idle', movendo: 'Jump', reagindo: 'Jump' },
+    animacoes: { parado: 'Idle', movendo: 'Jump', reagindo: 'Jump', ataque: 'Attack' },
     distanciaLonge: 2.6,
     distanciaPerto: 0.85,
     tamanhoReal: 0.10,
@@ -226,6 +236,15 @@ const ANIMAIS = [
                EM TODOS OS NÍVEIS; o ritmo é o que gradua esse
                movimento
    interacao → o usuário pode tocar o animal? (Nível 5)
+   bote      → (Níveis 4 e 5) se a pessoa encarar um animal por
+               "observacao" segundos, ele dá um bote na direção
+               dela e volta. É anunciado na instrução do nível
+   passagemRosto → (Níveis 4 e 5; barata e aranha) de tempos em
+               tempos, uma barata voa ou uma aranha desce pelo fio
+               e atravessa o campo de visão bem perto do rosto,
+               seguindo depois o seu caminho. "primeira" é quando
+               acontece a primeira (s de cena) e "intervalo", o
+               intervalo sorteado entre uma e outra
 
    A distância do nível é a MENOR distância a que um animal chega
    da pessoa por conta própria (ver comportamentos.js). Se ela
@@ -272,24 +291,33 @@ const NIVEIS = [
   {
     numero: 4,
     nome: 'Proximidade Elevada',
-    descricao: 'Os animais chegam perto de você, mantendo o movimento.',
-    instrucao: 'Os animais vão chegar perto. Permaneça o tempo que precisar '
-             + 'antes de seguir.',
+    descricao: 'Os animais chegam perto de você e às vezes vêm na sua direção; '
+             + 'se você encarar um deles por alguns segundos, ele pode dar um bote. '
+             + 'Baratas e aranhas podem passar perto do seu rosto.',
+    instrucao: 'Os animais vão chegar perto. Se você encarar um deles por alguns '
+             + 'segundos, ele pode dar um bote; baratas e aranhas podem passar '
+             + 'perto do rosto. Fique o tempo que precisar.',
     proporcao: 0.2,
     quantidade: 10,
     ritmo: 1,
-    interacao: false
+    interacao: false,
+    bote: { observacao: 5 },
+    passagemRosto: { primeira: 12, intervalo: [16, 26] }
   },
   {
     numero: 5,
     nome: 'Proximidade e Interação',
-    descricao: 'Os animais chegam ao seu alcance, e você pode se aproximar e tocar um deles.',
-    instrucao: 'Você pode se aproximar e tocar um animal (chegue a menos de '
-             + '1 metro e selecione-o). Avance somente se estiver confortável.',
+    descricao: 'Os animais chegam ao seu alcance, e você pode se aproximar e tocar um deles. '
+             + 'Continuam os botes e as passagens perto do rosto.',
+    instrucao: 'Você pode tocar um animal (chegue a menos de 1 metro e '
+             + 'selecione-o). Encarar um deles pode provocar um bote. Avance '
+             + 'somente se estiver confortável.',
     proporcao: 0.0,
     quantidade: 15,
     ritmo: 1,
-    interacao: true
+    interacao: true,
+    bote: { observacao: 5 },
+    passagemRosto: { primeira: 10, intervalo: [14, 22] }
   }
 ];
 

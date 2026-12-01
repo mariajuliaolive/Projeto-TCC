@@ -246,10 +246,9 @@ AFRAME.registerComponent('modo-vrbox', {
       upEvents: ['vrbox-nunca']
     });
 
-    mira.setAttribute('animation__fechando', {
-      property: 'scale', startEvents: 'fusing', easing: 'linear',
-      dur: this.data.olhar, from: '1 1 1', to: '0.25 0.25 0.25'
-    });
+    /* quanto falta para o olhar selecionar: o arco do
+       componente "anel-tempo" (console.js), que lê o tempo do
+       próprio cursor */
     /* Pulso a cada botão recebido. Sem ele, apertar sem nada na
        mira parece igual a o controle não funcionar. */
     mira.setAttribute('animation__pulso', {

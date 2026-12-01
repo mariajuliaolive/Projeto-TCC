@@ -17,6 +17,41 @@
             intervalos que não dá para prever
    cobra    rasteja devagar, serpenteando
 
+   CADA UM DO SEU JEITO
+
+   Dois animais da mesma espécie não se movem igual: cada
+   exemplar sorteia, ao nascer, o seu "jeito" (mais rápido ou
+   mais lento, mais ou menos parado, mais ou menos curioso). O
+   sorteio tem semente, então o mesmo nível monta sempre igual.
+
+   NA DIREÇÃO DE QUEM OBSERVA
+
+   De vez em quando (mais nos curiosos), o próximo destino de um
+   animal no chão é um ponto na direção da pessoa, logo fora da
+   distância do nível: ele vem vindo, e para ali.
+
+   BOTE (Níveis 4 e 5)
+
+   Se a pessoa encarar um animal no chão por alguns segundos
+   (dados.js, nível.bote.observacao), ele dá um bote na direção
+   dela: avança rápido, segura um instante e recua. Um por vez na
+   cena, e cada animal no máximo a cada 15 s.
+
+   PASSAGEM PERTO DO ROSTO (Níveis 4 e 5)
+
+   A barata VOA: sai de onde está, atravessa o campo de visão a
+   cerca de 35 cm dos olhos, de um lado para o outro (às vezes na
+   diagonal), e pousa no chão do outro lado. A aranha anda pelo
+   teto até um ponto à frente da pessoa e desce pelo fio, que vai
+   correndo pelo teto: o corpo passa na altura dos olhos, de um
+   lado para o outro, e sobe do outro lado. Quem decide quando é
+   experiencia.js.
+
+   Durante o bote e a passagem, o animal fica mais perto do que a
+   distância do nível, de propósito. Ele é marcado (__foraDaRegra)
+   para as medidas de distância não confundirem esses instantes
+   com a pessoa indo até ele (ver metricas.js).
+
    EM TODOS OS NÍVEIS
 
    Todos os animais se movem em todos os níveis. O que muda de um
@@ -82,22 +117,34 @@
                  (o guincho do rato, o coaxar do sapo)
    alerta        (cobra) sibila quando a pessoa chega a menos
                  de (distância do nível + este valor), em metros
+   bote          quanto o animal avança no bote, em metros
 
    Tudo devagar o bastante para não assustar: o objetivo é um
    animal vivo, não um animal que ataca.
    --------------------------------------------------------- */
 const PERFIS_DE_VIDA = {
   barata: { anda: 0.5, vira: 320, pausa: [0.2, 1.4], trecho: [0.4, 1.8], zigue: 1.4,
-            paredes: true, outraSuperficie: 0.5 },
+            paredes: true, outraSuperficie: 0.5, bote: 0.35 },
   aranha: { anda: 0.3, vira: 140, pausa: [0.8, 3.5], trecho: [0.4, 2.0], zigue: 0.4,
-            paredes: true, outraSuperficie: 0.45, fio: 0.5 },
+            paredes: true, outraSuperficie: 0.45, fio: 0.5, bote: 0.3 },
   rato:   { anda: 0.5, vira: 220, pausa: [0.6, 3.5], trecho: [0.8, 3.0], zigue: 0.5,
-            esconder: 0.2, correr: 0.35, chamado: 0.18 },
+            esconder: 0.2, correr: 0.35, chamado: 0.18, bote: 0.35 },
   sapo:   { pulo: true, distanciaPulo: [0.35, 0.9], alturaPulo: 0.22, pausa: [1.0, 5.0],
-            chamado: 0.3 },
+            chamado: 0.3, bote: 0.5 },
   cobra:  { anda: 0.16, vira: 40, pausa: [2.0, 6.0], trecho: [0.8, 2.5], zigue: 0.2,
-            serpenteia: true, alerta: 0.8 }
+            serpenteia: true, alerta: 0.8, bote: 0.55 }
 };
+
+/* o bote: quanto tempo avança, segura e recua (s) */
+const BOTE_IDA = 0.2;
+const BOTE_SEGURA = 0.4;
+const BOTE_VOLTA = 0.8;
+/* o olhar precisa estar a menos disto do animal (graus) para
+   contar como "encarar" */
+const BOTE_CONE = 15;
+/* até que distância (no chão) encarar conta: o bote é uma reação
+   a ser encarado, e não depende de a pessoa estar perto */
+const BOTE_ALCANCE_DO_OLHAR = 4.5;
 
 /* ---------------------------------------------------------
    SUPERFÍCIES
@@ -178,6 +225,15 @@ AFRAME.registerComponent('vida-animal', {
     this.c = c;
     this.perfil = PERFIS_DE_VIDA[c.especie] || PERFIS_DE_VIDA.rato;
     this.sorteia = c.sorteia || function (a, b) { return a + Math.random() * (b - a); };
+
+    /* o jeito deste exemplar (ver o cabeçalho) */
+    this.jeito = {
+      velocidade: this.sorteia(0.75, 1.3),
+      calma: this.sorteia(0.7, 1.5),
+      curiosidade: this.sorteia(0.1, 0.5),
+      zigue: this.sorteia(0.6, 1.6),
+      salto: this.sorteia(0.8, 1.25)
+    };
     this.margem = Math.max(c.tamanho * 0.5, 0.05);
     this.sups = prepararSuperficies(c.superficies, this.margem,
       this.perfil.paredes ? c.especie : '__so-chao__');
@@ -249,6 +305,11 @@ AFRAME.registerComponent('vida-animal', {
     this.matriz = new AFRAME.THREE.Matrix4();
     this.qAlvo = new AFRAME.THREE.Quaternion();
     this.aux = new AFRAME.THREE.Vector3();
+    this.qOlhar = new AFRAME.THREE.Quaternion();
+    this.dirOlhar = new AFRAME.THREE.Vector3();
+    this.paraEle = new AFRAME.THREE.Vector3();
+    this.noMundo = new AFRAME.THREE.Vector3();
+    this.olhado = 0;
 
     this.aplicarPose(1, true);
     this.trocarClipe('parado');
@@ -357,10 +418,47 @@ AFRAME.registerComponent('vida-animal', {
     });
   },
 
+  /* Um destino na direção da pessoa, logo fora da distância do
+     nível, com um pequeno desvio para o lado. Só no chão. */
+  alvoNaDirecaoDaPessoa: function () {
+    const s = this.sup;
+    const camera = this.el.sceneEl.camera;
+    if (!s.chao || !this.raio || !camera) {
+      return false;
+    }
+    camera.getWorldPosition(this.olho);
+    const aqui = pontoDaSuperficie(s, this.U, this.V, this.posicao);
+    let dx = aqui.x - this.olho.x;
+    let dz = aqui.z - this.olho.z;
+    const d = Math.hypot(dx, dz);
+    const parar = this.raio + this.sorteia(0.1, 0.45);
+    if (d - parar < 0.3) {
+      return false;   // já está perto: não há o que vir
+    }
+    dx /= d;
+    dz /= d;
+    const desvio = this.sorteia(-0.35, 0.35);
+    const x = this.olho.x + dx * parar - dz * desvio;
+    const z = this.olho.z + dz * parar + dx * desvio;
+    if (this.dentroDeObstaculo(x, z)) {
+      return false;
+    }
+    this.aux.set(x, 0, z).sub(s.o);
+    const u = Math.max(s.u0, Math.min(s.u1, this.aux.dot(s.u)));
+    const v = Math.max(s.v0, Math.min(s.v1, this.aux.dot(s.v)));
+    this.alvo = { u: u, v: v };
+    return true;
+  },
+
   escolherAlvo: function () {
     const p = this.perfil;
     const s = this.sup;
     this.meta = null;
+
+    /* às vezes, vir na direção de quem observa */
+    if (this.sorteia(0, 1) < this.jeito.curiosidade && this.alvoNaDirecaoDaPessoa()) {
+      return;
+    }
 
     /* outra superfície: mira um ponto além da borda que leva a
        ela, para atravessar a quina andando */
@@ -417,6 +515,14 @@ AFRAME.registerComponent('vida-animal', {
     }
     const dt = Math.min(intervalo || 16, 60) / 1000;
 
+    if (this.c.bote) {
+      /* o tempo de olhar é o tempo de verdade: o dt acima é
+         limitado a 60 ms para o movimento não dar saltos, e num
+         aparelho lento isso faria os 5 s de observação durarem
+         muito mais */
+      this.vigiarOlhar(Math.min(intervalo || 16, 250) / 1000);
+    }
+
     switch (this.estado) {
       case 'parado':      this.ficarParado(dt); break;
       case 'andando':     this.andar(dt); break;
@@ -428,9 +534,13 @@ AFRAME.registerComponent('vida-animal', {
       case 'agachando':
       case 'pulando':
       case 'pousando':    this.pular(dt); break;
+      case 'bote':        this.darBote(dt); break;
+      case 'voando':      this.voar(dt); break;
+      case 'pendulo':     this.atravessarNoFio(dt); break;
     }
 
-    if (this.estado !== 'descendo' && this.estado !== 'pendurada' && this.estado !== 'subindo') {
+    const noAr = ['descendo', 'pendurada', 'subindo', 'voando', 'pendulo'];
+    if (noAr.indexOf(this.estado) === -1) {
       this.aplicarPose(dt, false);
     }
 
@@ -515,9 +625,22 @@ AFRAME.registerComponent('vida-animal', {
     const zigue = p.serpenteia
       ? Math.sin(this.fase * 1.6) * 0.9
       : Math.sin(this.fase * 3.1) * Math.sin(this.fase * 1.3);
-    this.h += zigue * (p.zigue || 0) * dt;
+    this.h += zigue * (p.zigue || 0) * this.jeito.zigue * dt;
 
-    let velocidade = p.anda * (this.correndo ? 2.0 : 1) * (0.6 + 0.4 * this.ritmo);
+    let velocidade = p.anda * (this.correndo ? 2.0 : 1) * (0.6 + 0.4 * this.ritmo)
+      * this.jeito.velocidade * (this.vaiPassar ? 2 : 1);
+
+    /* a caminho da descida pelo fio: se em 15 s não chegou (a
+       pessoa andou, o caminho é longo), desiste e segue a vida */
+    if (this.vaiPassar) {
+      this.vaiPassar.indo = (this.vaiPassar.indo || 0) + dt;
+      if (this.vaiPassar.indo > 15) {
+        this.vaiPassar = null;
+        this.el.emit('animal-passagem', { fase: 'desistiu', tipo: 'fio' }, false);
+        this.parar(0.5, 1.5);
+        return;
+      }
+    }
     velocidade *= Math.max(0.15, Math.cos(diferenca));
     const passo = Math.min(distancia, velocidade * dt);
 
@@ -537,7 +660,7 @@ AFRAME.registerComponent('vida-animal', {
       /* ia entrar no raio da pessoa? para e escolhe outro rumo.
          Só conta se o passo APROXIMA: se a pessoa veio até o
          animal, ele pode seguir se afastando. */
-      if (this.raio) {
+      if (this.raio && !this.vaiPassar) {
         const depois = this.distanciaDaPessoa(novo);
         if (depois < this.raio) {
           pontoDaSuperficie(this.sup, this.U, this.V, this.posicao);
@@ -563,6 +686,10 @@ AFRAME.registerComponent('vida-animal', {
 
   chegou: function () {
     this.entrando = false;
+    if (this.vaiPassar) {
+      this.comecarPendulo();
+      return;
+    }
     if (this.vaiSeEsconder) {
       this.vaiSeEsconder = false;
       this.estado = 'escondido';
@@ -573,7 +700,7 @@ AFRAME.registerComponent('vida-animal', {
     this.estado = 'parado';
     const p = this.perfil;
     /* no ritmo calmo, as pausas são mais longas */
-    this.tempo = this.sorteia(p.pausa[0], p.pausa[1]) / this.ritmo;
+    this.tempo = this.sorteia(p.pausa[0], p.pausa[1]) * this.jeito.calma / this.ritmo;
     this.trocarClipe('parado');
     if (p.chamado && this.sorteia(0, 1) < p.chamado) {
       this.avisarSom('chamado');
@@ -697,7 +824,10 @@ AFRAME.registerComponent('vida-animal', {
     this.descidaMaxima = ponto.y - this.sorteia(1.1, 1.8);
     this.estado = 'descendo';
     this.trocarClipe('parado');
+    this.garantirFio();
+  },
 
+  garantirFio: function () {
     if (!this.fio) {
       this.fio = document.createElement('a-cylinder');
       this.fio.setAttribute('radius', 0.0035);
@@ -733,8 +863,13 @@ AFRAME.registerComponent('vida-animal', {
       }
     }
 
-    /* o corpo pende de cabeça para baixo, com as costas para
-       quem observa, e balança de leve */
+    this.posarNoFio(dt);
+  },
+
+  /* O corpo pende de cabeça para baixo, com as costas para quem
+     observa, e balança de leve; o fio vai da âncora até ele.
+     Usa this.ancora e this.descida. */
+  posarNoFio: function (dt) {
     this.fase += dt;
     const balanco = Math.sin(this.fase * 1.7) * 0.025 * this.descida;
     const p = this.posicao.copy(this.ancora);
@@ -789,7 +924,7 @@ AFRAME.registerComponent('vida-animal', {
     for (let tentativa = 0; tentativa < 12; tentativa++) {
       const rumo = rumoBase + this.sorteia(-abertura, abertura);
       const distancia = this.sorteia(p.distanciaPulo[0], p.distanciaPulo[1]) * (tamanho / 0.3)
-        * (this.destino ? 1.25 : 1);
+        * (this.destino ? 1.25 : 1) * this.jeito.salto;
       const u = this.U + Math.cos(rumo) * distancia;
       const v = this.V + Math.sin(rumo) * distancia;
 
@@ -879,12 +1014,363 @@ AFRAME.registerComponent('vida-animal', {
       } else if (this.sorteia(0, 1) < 0.25) {
         this.tempo = this.sorteia(0.25, 0.6);
       } else {
-        this.tempo = this.sorteia(p.pausa[0], p.pausa[1]) / this.ritmo;
+        this.tempo = this.sorteia(p.pausa[0], p.pausa[1]) * this.jeito.calma / this.ritmo;
         if (p.chamado && this.sorteia(0, 1) < p.chamado) {
           this.avisarSom('chamado');
         }
       }
     }
+  },
+
+  /* =========================================================
+     BOTE (Níveis 4 e 5)
+     ========================================================= */
+
+  /* Conta há quanto tempo a pessoa está encarando este animal. Só
+     vale para quem está no chão, andando ou parado, e não no
+     meio de outra coisa (saindo do esconderijo, indo se esconder,
+     indo passar perto do rosto). Desviar o olhar zera a conta
+     aos poucos. */
+  vigiarOlhar: function (dt) {
+    const pode = this.el.object3D.visible && this.sup.chao && !this.entrando
+      && !this.vaiSeEsconder && !this.vaiPassar
+      && (this.estado === 'parado' || this.estado === 'andando');
+    const camera = this.el.sceneEl.camera;
+    if (!pode || !camera) {
+      this.olhado = 0;
+      return;
+    }
+    camera.getWorldPosition(this.olho);
+    camera.getWorldQuaternion(this.qOlhar);
+    this.dirOlhar.set(0, 0, -1).applyQuaternion(this.qOlhar);
+    this.el.object3D.getWorldPosition(this.noMundo);
+    this.paraEle.subVectors(this.noMundo, this.olho).normalize();
+    const planar = Math.hypot(this.noMundo.x - this.olho.x, this.noMundo.z - this.olho.z);
+    const encarando = this.dirOlhar.dot(this.paraEle) > Math.cos(BOTE_CONE * Math.PI / 180)
+      && planar < BOTE_ALCANCE_DO_OLHAR;
+
+    this.olhado = encarando ? this.olhado + dt : Math.max(0, this.olhado - dt * 2);
+
+    const agora = performance.now();
+    const cena = this.el.sceneEl;
+    if (this.olhado >= this.c.bote
+        && agora - (cena.__ultimoBote || -Infinity) > 8000
+        && agora - (this.ultimoBote || -Infinity) > 15000) {
+      this.comecarBote(planar);
+    }
+  },
+
+  comecarBote: function (distanciaAntes) {
+    const s = this.sup;
+    this.aux.copy(this.olho).sub(s.o);
+    const du = this.aux.dot(s.u) - this.U;
+    const dv = this.aux.dot(s.v) - this.V;
+    const ate = Math.hypot(du, dv);
+    /* nunca até a pessoa: para a 30 cm dela */
+    const alcance = Math.min(this.perfil.bote || 0.35, ate - 0.3);
+    this.olhado = 0;
+    if (alcance < 0.08) {
+      return;
+    }
+    const agora = performance.now();
+    this.el.sceneEl.__ultimoBote = agora;
+    this.ultimoBote = agora;
+
+    this.bote = { de: { u: this.U, v: this.V }, rumo: Math.atan2(dv, du), alcance: alcance,
+                  t: 0, menor: distanciaAntes };
+    this.h = this.bote.rumo;
+    this.estado = 'bote';
+    this.el.__foraDaRegra = true;
+
+    const animador = this.c.modelo && this.c.modelo.components.animador;
+    if (animador && this.c.clipes && this.c.clipes.ataque) {
+      animador.tocarUmaVez(this.c.clipes.ataque);
+    }
+    this.avisarSom('bote');
+    this.el.emit('animal-bote', { fase: 'inicio', distancia: +distanciaAntes.toFixed(2) }, false);
+  },
+
+  /* avança rápido, segura, recua devagar */
+  darBote: function (dt) {
+    const b = this.bote;
+    b.t += dt;
+    let k;
+    if (b.t < BOTE_IDA) {
+      const x = b.t / BOTE_IDA;
+      k = 1 - (1 - x) * (1 - x);
+    } else if (b.t < BOTE_IDA + BOTE_SEGURA) {
+      k = 1;
+    } else if (b.t < BOTE_IDA + BOTE_SEGURA + BOTE_VOLTA) {
+      const x = (b.t - BOTE_IDA - BOTE_SEGURA) / BOTE_VOLTA;
+      k = 1 - x * x * (3 - 2 * x);
+    } else {
+      this.U = b.de.u;
+      this.V = b.de.v;
+      this.elevacao = 0;
+      this.el.__foraDaRegra = false;
+      this.parar(1.0, 2.5);
+      this.el.emit('animal-bote', { fase: 'fim', menor: +b.menor.toFixed(2) }, false);
+      this.bote = null;
+      return;
+    }
+    this.U = b.de.u + Math.cos(b.rumo) * b.alcance * k;
+    this.V = b.de.v + Math.sin(b.rumo) * b.alcance * k;
+    /* o sapo salta no bote; os outros avançam rente ao chão */
+    this.elevacao = (this.perfil.pulo && b.t < BOTE_IDA)
+      ? Math.sin(Math.PI * b.t / BOTE_IDA) * 0.12 : 0;
+    const d = this.distanciaDaPessoa(pontoDaSuperficie(this.sup, this.U, this.V, this.posicao));
+    b.menor = Math.min(b.menor, d);
+  },
+
+  /* =========================================================
+     PASSAGEM PERTO DO ROSTO (Níveis 4 e 5)
+
+     Chamada por experiencia.js. Devolve false quando este animal
+     não pode passar agora (está saindo de um esconderijo, no
+     meio de um bote, ou é uma aranha fora do teto).
+     ========================================================= */
+  /* está no meio de uma passagem (ou indo para ela)? */
+  emPassagem: function () {
+    return Boolean(this.vaiPassar) || this.estado === 'voando' || this.estado === 'pendulo';
+  },
+
+  podePassar: function () {
+    return this.ativo && !this.oculto && this.el.object3D.visible
+      && (this.estado === 'parado' || this.estado === 'andando')
+      && !this.entrando && !this.vaiSeEsconder && !this.vaiPassar;
+  },
+
+  passarPeloRosto: function () {
+    if (!this.podePassar()) {
+      return false;
+    }
+    if (this.c.especie === 'barata') {
+      return this.comecarVoo();
+    }
+    if (this.c.especie === 'aranha') {
+      return this.irParaOFio();
+    }
+    return false;
+  },
+
+  /* a câmera: posição, frente, direita e cima */
+  eixosDaCamera: function () {
+    const camera = this.el.sceneEl.camera;
+    if (!camera) {
+      return null;
+    }
+    const T = AFRAME.THREE;
+    const C = new T.Vector3();
+    const q = new T.Quaternion();
+    camera.getWorldPosition(C);
+    camera.getWorldQuaternion(q);
+    const F = new T.Vector3(0, 0, -1).applyQuaternion(q);
+    const R = new T.Vector3(1, 0, 0).applyQuaternion(q);
+    const Up = new T.Vector3(0, 1, 0).applyQuaternion(q);
+    let Fh = new T.Vector3(F.x, 0, F.z);
+    if (Fh.lengthSq() < 1e-4) {
+      Fh = new T.Vector3(-Up.x, 0, -Up.z);   // olhando para o chão
+    }
+    Fh.normalize();
+    const Rh = new T.Vector3(-Fh.z, 0, Fh.x);
+    return { C: C, F: F, R: R, Up: Up, Fh: Fh, Rh: Rh };
+  },
+
+  /* ---------- a barata voa ----------
+
+     Um caminho suave (curva de Catmull-Rom) por cinco pontos:
+     de onde ela está, para um lado do campo de visão, à frente
+     dos olhos (a 36 cm), para o outro lado, e até um ponto do
+     chão do outro lado, fora da distância do nível. O lado e a
+     inclinação da travessia são sorteados: às vezes da esquerda
+     para a direita, às vezes ao contrário, às vezes na
+     diagonal. */
+  comecarVoo: function () {
+    const T = AFRAME.THREE;
+    const e = this.eixosDaCamera();
+    if (!e) {
+      return false;
+    }
+    const angulo = this.sorteia(-0.8, 0.8) + (this.sorteia(0, 1) < 0.5 ? 0 : Math.PI);
+    const dir = e.R.clone().multiplyScalar(Math.cos(angulo)).addScaledVector(e.Up, Math.sin(angulo));
+    const centro = e.C.clone().addScaledVector(e.F, 0.36);
+    const A = centro.clone().addScaledVector(dir, -0.9).addScaledVector(e.F, 0.35);
+    const B = centro.clone().addScaledVector(dir, 0.9).addScaledVector(e.F, 0.15);
+
+    let lado = new T.Vector3(dir.x, 0, dir.z);
+    if (lado.lengthSq() < 1e-3) {
+      lado = e.Rh.clone();
+    }
+    lado.normalize();
+
+    const chao = this.sups.chao;
+    let pouso = null;
+    for (let tentativa = 0; tentativa < 14 && !pouso; tentativa++) {
+      const longe = Math.max(this.raio + 0.4, 1.0) + this.sorteia(0, 1.2);
+      const giro = this.sorteia(-0.7, 0.7);
+      const d = lado.clone().multiplyScalar(Math.cos(giro)).addScaledVector(e.Fh, Math.sin(giro) + 0.3)
+        .normalize();
+      const x = e.C.x + d.x * longe;
+      const z = e.C.z + d.z * longe;
+      this.aux.set(x, 0, z).sub(chao.o);
+      const u = this.aux.dot(chao.u);
+      const v = this.aux.dot(chao.v);
+      if (u >= chao.u0 && u <= chao.u1 && v >= chao.v0 && v <= chao.v1 && !this.dentroDeObstaculo(x, z)) {
+        pouso = { x: x, z: z, u: u, v: v };
+      }
+    }
+    if (!pouso) {
+      return false;
+    }
+
+    const inicio = this.el.object3D.position.clone().addScaledVector(this.sup.n, 0.12);
+    this.curva = new T.CatmullRomCurve3([
+      this.el.object3D.position.clone(), inicio, A, centro, B,
+      new T.Vector3(pouso.x, 0.25, pouso.z), new T.Vector3(pouso.x, 0.002, pouso.z)
+    ], false, 'centripetal');
+    this.voo = { t: 0, duracao: Math.max(1.8, this.curva.getLength() / 2.2), pouso: pouso,
+                 menor: Infinity, somDeNovo: false };
+    this.estado = 'voando';
+    this.el.__foraDaRegra = true;
+    this.trocarClipe('voo');
+    this.avisarSom('voo');
+    this.el.emit('animal-passagem', { fase: 'inicio', tipo: 'voo' }, false);
+    return true;
+  },
+
+  voar: function (dt) {
+    const v = this.voo;
+    v.t += dt;
+    const u = Math.min(v.t / v.duracao, 1);
+    const ponto = this.curva.getPointAt(u, this.posicao);
+    this.el.object3D.position.copy(ponto);
+
+    /* o corpo segue o caminho, de barriga para baixo */
+    const frente = this.curva.getTangentAt(Math.min(u, 0.995), this.frente).normalize();
+    this.lado.set(0, 1, 0).cross(frente).normalize();
+    const cima = this.aux.crossVectors(frente, this.lado).normalize();
+    this.matriz.makeBasis(this.lado, cima, frente);
+    this.qAlvo.setFromRotationMatrix(this.matriz);
+    this.el.object3D.quaternion.slerp(this.qAlvo, 1 - Math.exp(-dt * 14));
+
+    const camera = this.el.sceneEl.camera;
+    if (camera) {
+      camera.getWorldPosition(this.olho);
+      v.menor = Math.min(v.menor, ponto.distanceTo(this.olho));
+    }
+    /* o zumbido dura 1,3 s; num voo mais longo, ele volta */
+    if (!v.somDeNovo && v.t > 1.2 && v.duracao - v.t > 0.5) {
+      v.somDeNovo = true;
+      this.avisarSom('voo');
+    }
+
+    if (u < 1) {
+      return;
+    }
+    /* pousou: volta a andar no chão */
+    this.sup = this.sups.chao;
+    this.U = v.pouso.u;
+    this.V = v.pouso.v;
+    this.prenderNaSuperficie();
+    this.h = Math.atan2(frente.dot(this.sup.v), frente.dot(this.sup.u));
+    this.aplicarPose(1, true);
+    this.el.__foraDaRegra = false;
+    this.parar(0.6, 1.8);
+    this.el.emit('animal-passagem', { fase: 'fim', tipo: 'voo', menor: +v.menor.toFixed(2) }, false);
+    this.voo = null;
+  },
+
+  /* ---------- a aranha desce pelo fio ----------
+
+     Ela precisa estar no teto. Primeiro anda até o ponto de
+     partida, ao lado e um pouco à frente da pessoa; ali começa a
+     travessia (comecarPendulo). */
+  irParaOFio: function () {
+    const teto = this.sups.teto;
+    if (!teto || this.sup !== teto) {
+      return false;
+    }
+    const e = this.eixosDaCamera();
+    if (!e) {
+      return false;
+    }
+    const giro = this.sorteia(-0.5, 0.5);
+    const sentido = this.sorteia(0, 1) < 0.5 ? 1 : -1;
+    const dir = e.Rh.clone().multiplyScalar(Math.cos(giro) * sentido)
+      .addScaledVector(e.Fh, Math.sin(giro) * sentido);
+    const centro = e.C.clone().addScaledVector(e.Fh, 0.42);
+    const pontoNoTeto = function (p) {
+      const rel = p.clone().sub(teto.o);
+      return { u: rel.dot(teto.u), v: rel.dot(teto.v) };
+    };
+    const a0 = pontoNoTeto(centro.clone().addScaledVector(dir, -0.8));
+    const a1 = pontoNoTeto(centro.clone().addScaledVector(dir, 0.8));
+    const dentro = function (a) {
+      return a.u >= teto.u0 && a.u <= teto.u1 && a.v >= teto.v0 && a.v <= teto.v1;
+    };
+    if (!dentro(a0) || !dentro(a1)) {
+      return false;
+    }
+    this.vaiPassar = { a0: a0, a1: a1 };
+    this.alvo = { u: a0.u, v: a0.v };
+    this.estado = 'andando';
+    this.correndo = false;
+    this.trocarClipe('movendo');
+    this.el.emit('animal-passagem', { fase: 'a-caminho', tipo: 'fio' }, false);
+    return true;
+  },
+
+  comecarPendulo: function () {
+    const teto = this.sup;
+    const passar = this.vaiPassar;
+    const A0 = pontoDaSuperficie(teto, passar.a0.u, passar.a0.v, new AFRAME.THREE.Vector3());
+    const A1 = pontoDaSuperficie(teto, passar.a1.u, passar.a1.v, new AFRAME.THREE.Vector3());
+    const camera = this.el.sceneEl.camera;
+    const olhoY = camera ? camera.getWorldPosition(this.olho).y : 1.6;
+    this.pend = { A0: A0, A1: A1, t: 0, duracao: 3.2,
+                  comprimento: Math.max(0.5, A0.y - (olhoY - 0.03)), menor: Infinity };
+    this.ancora = A0.clone();
+    this.descida = 0;
+    this.garantirFio();
+    this.estado = 'pendulo';
+    this.el.__foraDaRegra = true;
+    this.trocarClipe('parado');
+    this.el.emit('animal-passagem', { fase: 'inicio', tipo: 'fio' }, false);
+  },
+
+  /* O ponto onde o fio está preso corre pelo teto de um lado para
+     o outro, enquanto o fio desce e sobe: o corpo passa na altura
+     dos olhos quando está à frente do rosto, e chega ao teto do
+     outro lado. */
+  atravessarNoFio: function (dt) {
+    const pd = this.pend;
+    pd.t += dt;
+    const x = Math.min(pd.t / pd.duracao, 1);
+    const suave = x * x * (3 - 2 * x);
+    this.ancora.lerpVectors(pd.A0, pd.A1, suave);
+    this.descida = pd.comprimento * Math.pow(Math.sin(Math.PI * x), 0.7);
+    this.posarNoFio(dt);
+
+    const camera = this.el.sceneEl.camera;
+    if (camera) {
+      camera.getWorldPosition(this.olho);
+      pd.menor = Math.min(pd.menor, this.el.object3D.position.distanceTo(this.olho));
+    }
+
+    if (x < 1) {
+      return;
+    }
+    this.U = this.vaiPassar.a1.u;
+    this.V = this.vaiPassar.a1.v;
+    this.prenderNaSuperficie();
+    this.vaiPassar = null;
+    this.descida = 0;
+    this.fio.object3D.visible = false;
+    this.aplicarPose(1, true);
+    this.el.__foraDaRegra = false;
+    this.parar(1.0, 2.5);
+    this.el.emit('animal-passagem', { fase: 'fim', tipo: 'fio', menor: +pd.menor.toFixed(2) }, false);
+    this.pend = null;
   },
 
   /* ---------------------------------------------------------
@@ -945,6 +1431,14 @@ AFRAME.registerComponent('agenda', {
 
   ligar: function () {
     this.ativa = true;
+  },
+
+  /* esvazia a agenda e zera o relógio: usada na troca de nível,
+     que acontece na mesma página */
+  limpar: function () {
+    this.itens = [];
+    this.tempo = 0;
+    this.ativa = false;
   },
 
   tick: function (tempo, intervalo) {

@@ -125,6 +125,7 @@ AFRAME.registerComponent('medidor', {
     this.tempoOlhando = 0;        // s com animal no cone
     this.tempoComSom = 0;         // s com som ligado
     this.somaDistancia = 0;       // Σ distância × dt
+    this.tempoComDistancia = 0;   // s em que houve distância medida
     this.distanciaMinima = Infinity;
     this.giroTotal = 0;           // graus
     this.deslocamento = 0;        // m
@@ -255,21 +256,32 @@ AFRAME.registerComponent('medidor', {
 
     let menor = Infinity;
     let algumNoCone = false;
+    let algumVisivel = false;
 
     for (let i = 0; i < this.animais.length; i++) {
       const raiz = this.animais[i];
       if (!this.visivel(raiz)) {
         continue;
       }
+      algumVisivel = true;
       raiz.object3D.getWorldPosition(this.posAnimal);
 
-      const distancia = Math.hypot(
-        this.posCamera.x - this.posAnimal.x,
-        this.posCamera.z - this.posAnimal.z
-      );
-      if (distancia < menor) {
-        menor = distancia;
-        this.maisProximo.copy(this.posAnimal);
+      /* Durante um bote ou uma passagem perto do rosto (ver
+         comportamentos.js), o animal chega mais perto do que a
+         distância do nível POR CONTA PRÓPRIA, por programação.
+         Esses instantes ficam fora das medidas de distância, que
+         descrevem onde a PESSOA se mantém em relação aos animais;
+         eles continuam contando para o olhar e são registrados
+         como eventos, com a distância de cada um. */
+      if (!raiz.__foraDaRegra) {
+        const distancia = Math.hypot(
+          this.posCamera.x - this.posAnimal.x,
+          this.posCamera.z - this.posAnimal.z
+        );
+        if (distancia < menor) {
+          menor = distancia;
+          this.maisProximo.copy(this.posAnimal);
+        }
       }
 
       this.paraOAnimal.subVectors(this.posAnimal, this.posCamera).normalize();
@@ -279,16 +291,20 @@ AFRAME.registerComponent('medidor', {
       }
     }
 
-    const exposto = menor < Infinity;
+    const exposto = algumVisivel;
+    const comDistancia = menor < Infinity;
 
     if (exposto) {
       this.tempoExposto = this.tempoExposto + dt;
+      if (algumNoCone) {
+        this.tempoOlhando = this.tempoOlhando + dt;
+      }
+    }
+    if (comDistancia) {
+      this.tempoComDistancia = this.tempoComDistancia + dt;
       this.somaDistancia = this.somaDistancia + menor * dt;
       if (menor < this.distanciaMinima) {
         this.distanciaMinima = menor;
-      }
-      if (algumNoCone) {
-        this.tempoOlhando = this.tempoOlhando + dt;
       }
     }
 
@@ -297,7 +313,7 @@ AFRAME.registerComponent('medidor', {
 
     if (!this.passoAnterior) {
       this.passoAnterior = aqui;
-      this.animalNoPasso = exposto ? { x: this.maisProximo.x, z: this.maisProximo.z } : null;
+      this.animalNoPasso = comDistancia ? { x: this.maisProximo.x, z: this.maisProximo.z } : null;
       return;
     }
 
@@ -332,7 +348,7 @@ AFRAME.registerComponent('medidor', {
     }
 
     this.passoAnterior = aqui;
-    this.animalNoPasso = exposto ? { x: this.maisProximo.x, z: this.maisProximo.z } : null;
+    this.animalNoPasso = comDistancia ? { x: this.maisProximo.x, z: this.maisProximo.z } : null;
   },
 
   /* Visível de verdade: ele e todos os pais visíveis. Um animal
@@ -406,8 +422,10 @@ AFRAME.registerComponent('medidor', {
     return {
       duracao: arredondar(t, 1),
       tempo_exposto: arredondar(exposto, 1),
-      distancia_minima: exposto > 0 ? arredondar(this.distanciaMinima, 3) : null,
-      distancia_media: exposto > 0 ? arredondar(this.somaDistancia / exposto, 3) : null,
+      distancia_minima: this.tempoComDistancia > 0 ? arredondar(this.distanciaMinima, 3) : null,
+      distancia_media: this.tempoComDistancia > 0
+        ? arredondar(this.somaDistancia / this.tempoComDistancia, 3)
+        : null,
       aproximacao: arredondar(this.aproximacao, 2),
       afastamento: arredondar(this.afastamento, 2),
       recuos: this.recuos,
