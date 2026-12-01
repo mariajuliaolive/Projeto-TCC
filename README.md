@@ -453,6 +453,33 @@ Nada e sorteado: sem dado, a metrica fica vazia (null). Se a pagina vai
 para o segundo plano, fica gravado um resumo parcial ("interrompida");
 se a pessoa volta, a medicao continua e o resumo final o substitui.
 
+**Medidas extras** (evento `resumo-do-nivel`, gravado ao fechar o nivel;
+a tabela `metricas` nao mudou):
+
+| medida | o que e |
+|--------|---------|
+| tempo_de_costas | fracao do tempo com o animal mais proximo a mais de 100 graus da frente do olhar (de costas para ele) |
+| tempo_alem_do_nivel | fracao do tempo mais perto de um animal do que a distancia do nivel (so a pessoa consegue) |
+| agitacao_base | giro medio da cabeca fora das janelas de reacao |
+
+**Reacoes nos momentos-chave** (evento `reacao`, um por janela): quando
+o animal vem ate os pes (`pes-aproximacao`, `pes`), da o bote (`bote`),
+passa perto do rosto (`rosto`) ou a porta de um armario com baratas abre
+(`armario`), o `metricas.js` mede `recuo_m`, `latencia_recuo_s`,
+`deslocamento_m`, `abaixou_m`, `olhando`, `agitacao`, `agitacao_base`,
+`sobressalto`, `distancia_min_m` e `desconforto` (relato ate 10 s
+depois) e classifica: `recuou` (recuo >= 15 cm; no rosto tambem cabeca
+10 cm ou abaixar 8 cm), `desviou` (olhou menos de 30% da janela) ou
+`permaneceu`. E descritivo, nao escore clinico.
+
+**Indice de permanencia aos pes** (0 a 100, calculado no `admin.js`):
+media de `1 - min(recuo/0,5 m, 1)`, `olhando`, `1` sem sobressalto (0
+com) e `1 - desconforto/10` (so se relatou). 100 = ficou, olhando, sem
+sobressalto e sem desconforto. Sem validacao clinica.
+
+**Faixa etaria**: idade em anos completos na data do consentimento, em
+ate 19, 20 a 24, 25 a 29, 30 a 39, 40 ou mais, e "sem data".
+
 ## Realidade Virtual (WebXR)
 
 A pagina detecta o suporte a WebXR e informa na barra superior. Quando ha
@@ -576,18 +603,29 @@ de leitura), entao alterar a pagina no navegador nao da acesso a nada. A
 pagina nao altera nem apaga dados. A sessao fica so na aba
 (sessionStorage) e acaba ao fechar a aba ou clicar em Sair.
 
-**O que mostra** (com filtros de periodo, participante, animal e nivel):
+**O que mostra** (com filtros de periodo, participante, animal, nivel e
+faixa etaria):
 
-- Visao geral: indicadores e seis graficos (participantes por nivel,
-  distancia minima, tempo de exposicao, desconforto, medo declarado e
-  questionario final), cada um com "Ver tabela".
+- Visao geral: indicadores (inclusive o indice medio aos pes) e oito
+  graficos (participantes por nivel, distancia minima, tempo de
+  exposicao, desconforto, medo declarado, questionario final, reacoes
+  nos momentos-chave e por faixa etaria), cada um com "Ver tabela".
 - Participantes e etapas: cadastro, rastreio, niveis 1 a 5 (concluido,
   iniciado ou nao feito) e questionario final de cada participante.
-- Historico de sessoes, com as metricas gravadas.
+- Historico de sessoes, com as metricas gravadas, tempo de costas e
+  reacoes aos pes.
 - Detalhe de um participante (clique na linha): perfil, rastreio,
-  metricas por nivel, relatos de desconforto, questionario final e as
+  metricas por nivel, reacoes nos momentos-chave (tabela e frase
+  descritiva, com o indice aos pes), relatos de desconforto,
+  questionario final e as
   frases da tela de resultados. O e-mail fica oculto ate ser pedido.
-- Exportar: `sessoes_e_metricas.csv`, `participantes.csv` e `eventos.csv`
+- Exportar tudo (JSON): `exposicao_vr_tudo_AAAA-MM-DD.json`, um arquivo
+  so, por participante (perfil, idade, faixa, medo, rastreio,
+  questionario final, resumo) e, dentro, por sessao (metricas, extras,
+  reacoes com indice aos pes, eventos); mais `definicoes` de cada medida
+  e `agregados` por nivel, animal, faixa etaria e momento-chave. Sem
+  e-mail e sem data de nascimento, a menos que a caixa seja marcada.
+- Planilhas: `sessoes_e_metricas.csv`, `participantes.csv` e `eventos.csv`
   (separador `;`, virgula decimal, sem e-mail).
 
 A pagina rele o banco a cada 20 s (pode desligar) e avisa quantos

@@ -99,6 +99,9 @@
           <label class="adm-filtro"><span>Nível</span>
             <select id="filtroNivel"><option value="">Todos</option></select>
           </label>
+          <label class="adm-filtro"><span>Faixa etária</span>
+            <select id="filtroFaixa"><option value="">Todas</option></select>
+          </label>
           <button class="adm-botao adm-botao--fantasma" id="limparFiltros" type="button">Limpar filtros</button>
         </div>
 
@@ -140,10 +143,11 @@
         <!-- EXPORTAR -->
         <div class="adm-conteudo" id="abaExportar" role="tabpanel" aria-labelledby="tabExportar" hidden>
           <p class="adm-texto-suave">
-            Planilhas em CSV para a análise do TCC, com todos os registros
-            (os filtros acima não se aplicam). Separador ponto e vírgula e
-            vírgula decimal, como o Excel e o Google Planilhas em português
-            esperam. Nenhuma delas leva o e-mail dos participantes.
+            Para a análise do TCC, com todos os registros (os filtros acima
+            não se aplicam). O JSON traz tudo em um arquivo só, com as
+            definições de cada medida. As planilhas em CSV usam ponto e
+            vírgula e vírgula decimal, como o Excel e o Google Planilhas em
+            português esperam. Por padrão, nada leva o e-mail.
           </p>
           <div class="adm-exportar" id="listaExportar"></div>
         </div>

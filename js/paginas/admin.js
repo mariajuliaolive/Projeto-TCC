@@ -52,6 +52,49 @@
   };
   const COR_SERIE = '#338ced';
 
+  /* faixas etárias (idade no dia do consentimento) */
+  const FAIXAS = [
+    { id: 'ate19', nome: 'até 19', ate: 19 },
+    { id: '20a24', nome: '20 a 24', ate: 24 },
+    { id: '25a29', nome: '25 a 29', ate: 29 },
+    { id: '30a39', nome: '30 a 39', ate: 39 },
+    { id: '40mais', nome: '40 ou mais', ate: Infinity }
+  ];
+  const SEM_IDADE = { id: 'sem', nome: 'sem data' };
+  function faixaDe(idade) {
+    if (!numero(idade)) { return SEM_IDADE; }
+    return FAIXAS.find(function (f) { return idade <= f.ate; });
+  }
+
+  /* os momentos-chave medidos pelo medidor (metricas.js) */
+  const TIPOS_DE_REACAO = [
+    { id: 'pes', nome: 'Chegou aos pés' },
+    { id: 'pes-aproximacao', nome: 'Vindo até os pés' },
+    { id: 'bote', nome: 'Bote' },
+    { id: 'rosto', nome: 'Passou perto do rosto' },
+    { id: 'armario', nome: 'Abriu o armário' }
+  ];
+  const NOME_DA_REACAO = { recuou: 'recuou', desviou: 'desviou o olhar', permaneceu: 'permaneceu' };
+  const COR_DA_REACAO = { recuou: '#e76624', desviou: '#d28e05', permaneceu: '#338ced' };
+
+  /* ÍNDICE DE PERMANÊNCIA AOS PÉS (0 a 100), por ida do animal aos pés.
+     Média simples dos componentes que existirem:
+       ficou     1 - recuo/0,5 m   (não se afastar = 1; 50 cm ou mais = 0)
+       olhou     fração da janela olhando o animal (0 a 1)
+       calma     1 sem sobressalto, 0 com sobressalto
+       conforto  1 - desconforto/10 (só se relatou na janela)
+     Descritivo, sem validação clínica: resume o que a pessoa fez
+     com o animal nos pés, para comparar níveis, sessões e grupos. */
+  function indicePes(r) {
+    if (!r || r.tipo !== 'pes') { return null; }
+    const partes = [];
+    if (numero(r.recuo_m)) { partes.push(1 - Math.min(Math.max(r.recuo_m, 0) / 0.5, 1)); }
+    if (numero(r.olhando)) { partes.push(Math.min(Math.max(r.olhando, 0), 1)); }
+    if (typeof r.sobressalto === 'boolean') { partes.push(r.sobressalto ? 0 : 1); }
+    if (numero(r.desconforto)) { partes.push(1 - Math.min(r.desconforto, 10) / 10); }
+    return partes.length ? Math.round(100 * media(partes)) : null;
+  }
+
   const ENCERRAMENTOS = {
     proximo: 'avançou', concluiu: 'concluiu', sair: 'saiu', saiu: 'saiu',
     interrompida: 'interrompida', fechou: 'fechou a página', reiniciou: 'reiniciou'
@@ -304,15 +347,18 @@
     painel.classList.add('adm-painel--lendo');
     estado.textContent = 'Atualizando…';
     try {
-      const [participantes, perfis, rastreios, sessoes, metricas, finais] = await Promise.all([
+      const [participantes, perfis, rastreios, sessoes, metricas, finais, analise] = await Promise.all([
         lerTabela('participantes'),
         lerTabela('respostas_perfil'),
         lerTabela('rastreio'),
         lerTabela('sessoes'),
         lerTabela('metricas'),
-        lerTabela('respostas_finais')
+        lerTabela('respostas_finais'),
+        /* só os eventos que entram nas contas (os demais, que são
+           muitos, só no detalhe e na exportação) */
+        lerTabela('eventos', 'select=id,sessao_id,tipo,dado,instante&tipo=in.(reacao,resumo-do-nivel,encarado)')
       ]);
-      const novo = organizar({ participantes, perfis, rastreios, sessoes, metricas, finais });
+      const novo = organizar({ participantes, perfis, rastreios, sessoes, metricas, finais, analise });
 
       /* quantos registros chegaram desde a leitura anterior */
       const ids = new Set([].concat(participantes, sessoes, metricas, finais, rastreios).map(function (l) { return l.id; }));
@@ -346,12 +392,14 @@
   function organizar(t) {
     const porId = new Map();
     t.participantes.forEach(function (p) {
+      const idade = p.nascimento ? idadeEm(p.nascimento, p.consentimento_em || p.criado_em) : null;
       porId.set(p.id, { linha: p, codigo: p.codigo || '(sem código)', medo: {}, rastreio: null,
-                        sessoes: [], final: null });
+                        sessoes: [], final: null, idade: numero(idade) ? idade : null, faixa: faixaDe(idade) });
     });
     const participante = function (id) {
       if (!porId.has(id)) {   // linha órfã: aparece, mas sinalizada
-        porId.set(id, { linha: { id: id }, codigo: '(sem cadastro)', medo: {}, rastreio: null, sessoes: [], final: null });
+        porId.set(id, { linha: { id: id }, codigo: '(sem cadastro)', medo: {}, rastreio: null, sessoes: [], final: null,
+                        idade: null, faixa: SEM_IDADE });
       }
       return porId.get(id);
     };
@@ -369,6 +417,15 @@
 
     const metricaDaSessao = new Map();
     t.metricas.forEach(function (m) { metricaDaSessao.set(m.sessao_id, m); });
+    /* reações, resumo extra e "encarado", por sessão */
+    const daSessao = new Map();
+    (t.analise || []).forEach(function (e) {
+      const d = daSessao.get(e.sessao_id) || { reacoes: [], extra: null, encarado: { percebeu: 0, desistiu: 0 } };
+      if (e.tipo === 'reacao' && e.dado) { d.reacoes.push(e.dado); }
+      if (e.tipo === 'resumo-do-nivel') { d.extra = e.dado || null; }
+      if (e.tipo === 'encarado' && e.dado && d.encarado[e.dado.fase] !== undefined) { d.encarado[e.dado.fase]++; }
+      daSessao.set(e.sessao_id, d);
+    });
 
     const sessoes = t.sessoes.map(function (s) {
       const m = metricaDaSessao.get(s.id) || {};
@@ -383,7 +440,10 @@
         fim: s.fim || m.fim,
         concluida: Boolean(s.concluida || m.concluida),
         temMetricas: metricaDaSessao.has(s.id),
-        m: m
+        m: m,
+        reacoes: (daSessao.get(s.id) || {}).reacoes || [],
+        extra: (daSessao.get(s.id) || {}).extra || null,
+        encarado: (daSessao.get(s.id) || {}).encarado || { percebeu: 0, desistiu: 0 }
       };
       if (sessaoCompleta.participante) { sessaoCompleta.participante.sessoes.push(sessaoCompleta); }
       return sessaoCompleta;
@@ -399,7 +459,7 @@
      5. FILTROS (valem para tudo: indicadores, gráficos, tabelas)
      --------------------------------------------------------- */
   const filtros = { periodo: $('#filtroPeriodo'), participante: $('#filtroParticipante'),
-                    animal: $('#filtroAnimal'), nivel: $('#filtroNivel') };
+                    animal: $('#filtroAnimal'), nivel: $('#filtroNivel'), faixa: $('#filtroFaixa') };
 
   function preencherFiltros() {
     const manter = function (select, opcoes) {
@@ -413,6 +473,7 @@
     if (filtros.animal.options.length === 1) {
       manter(filtros.animal, ANIMAIS.map(function (a) { return { valor: a.id, rotulo: a.nome }; }));
       manter(filtros.nivel, NIVEIS.map(function (n) { return { valor: String(n.numero), rotulo: n.numero + ' · ' + n.nome }; }));
+      manter(filtros.faixa, FAIXAS.concat([SEM_IDADE]).map(function (f) { return { valor: f.id, rotulo: f.nome }; }));
     }
   }
 
@@ -437,6 +498,7 @@
       return (!filtros.participante.value || (s.participante && s.participante.linha.id === filtros.participante.value))
         && (!filtros.animal.value || s.animal === filtros.animal.value)
         && (!filtros.nivel.value || String(s.nivel) === filtros.nivel.value)
+        && (!filtros.faixa.value || (s.participante && s.participante.faixa.id === filtros.faixa.value))
         && dentroDoPeriodo(s.inicio);
     });
   }
@@ -444,6 +506,7 @@
   function participantesFiltrados() {
     return dados.participantes.filter(function (p) {
       if (filtros.participante.value && p.linha.id !== filtros.participante.value) { return false; }
+      if (filtros.faixa.value && p.faixa.id !== filtros.faixa.value) { return false; }
       if (filtros.animal.value && !p.sessoes.some(function (s) { return s.animal === filtros.animal.value; })) { return false; }
       if (filtros.nivel.value && !p.sessoes.some(function (s) { return String(s.nivel) === filtros.nivel.value; })) { return false; }
       if (filtros.periodo.value !== 'tudo') {
@@ -496,7 +559,14 @@
       ['Sessões', sessoes.length, sessoes.filter(function (s) { return s.concluida; }).length + ' concluídas'],
       ['Tempo exposto', duracaoPorExtenso(exposto), 'soma, com animal visível'],
       ['Desconforto máximo', fmt(media(desconfortos), 1), desconfortos.length + ' sessões com relato (0 a 10, média)'],
-      ['Questionários finais', finais, 'respondidos']
+      ['Questionários finais', finais, 'respondidos'],
+      (function () {
+        const pes = [].concat.apply([], sessoes.map(function (s) { return s.reacoes; })).filter(function (r) { return r.tipo === 'pes'; });
+        const recuou = pes.filter(function (r) { return r.reacao === 'recuou'; }).length;
+        const indice = media(pes.map(indicePes));
+        return ['Índice aos pés', numero(indice) ? Math.round(indice) + '/100' : '–',
+                pes.length ? 'recuaram em ' + recuou + ' de ' + pes.length + ' vezes' : 'nenhuma ida aos pés'];
+      })()
     ];
     $('#indicadores').replaceChildren.apply($('#indicadores'), blocos.map(function (b) {
       return el('div', { classe: 'adm-indicador' },
@@ -734,7 +804,111 @@
         tabelaSimples(['Pergunta', 'Respostas', 'Média (0 a 10)'], QUESTIONARIO_FINAL.map(function (q, i) { return [q.texto, itens[i].nota.split(' ')[0], fmt(itens[i].valor, 1)]; }))));
     }
 
+    /* 8.7 reações nos momentos-chave: barras 100% por tipo */
+    {
+      const todas = [].concat.apply([], sessoes.map(function (s) { return s.reacoes; }));
+      const linhas = TIPOS_DE_REACAO.map(function (t) {
+        const l = todas.filter(function (r) { return r.tipo === t.id; });
+        const conta = function (k) { return l.filter(function (r) { return r.reacao === k; }).length; };
+        const recuaram = l.filter(function (r) { return r.reacao === 'recuou'; });
+        return { tipo: t, n: l.length, recuou: conta('recuou'), desviou: conta('desviou'), permaneceu: conta('permaneceu'),
+                 recuo: media(l.map(function (r) { return r.recuo_m; })),
+                 latencia: media(recuaram.map(function (r) { return r.latencia_recuo_s; })),
+                 olhando: media(l.map(function (r) { return r.olhando; })),
+                 sobressaltos: l.filter(function (r) { return r.sobressalto; }).length };
+      }).filter(function (x) { return x.n > 0; });
+      cartoes.push(cartaoDeGrafico('Reação nos momentos-chave',
+        'O que a pessoa fez quando o animal veio até ela (janelas de reação, metricas.js)',
+        linhas.length ? barrasEmpilhadas(linhas) : vazio('Nenhuma reação registrada neste recorte.'),
+        legendaSimples(['recuou', 'desviou', 'permaneceu'].map(function (k) { return { nome: NOME_DA_REACAO[k], cor: COR_DA_REACAO[k] }; })),
+        tabelaSimples(['Momento', 'Vezes', 'Recuou', 'Desviou o olhar', 'Permaneceu', 'Recuo médio (m)', 'Latência do recuo (s)', 'Olhando (média)', 'Sobressaltos'],
+          linhas.map(function (x) { return [x.tipo.nome, x.n, x.recuou, x.desviou, x.permaneceu, fmt(x.recuo, 2), fmt(x.latencia, 2),
+            numero(x.olhando) ? Math.round(x.olhando * 100) + '%' : '–', x.sobressaltos]; }))));
+    }
+
+    /* 8.8 por faixa etária */
+    {
+      const grupos = porFaixa(participantes, sessoes);
+      cartoes.push(cartaoDeGrafico('Por faixa etária',
+        'Maior nível concluído (média) por faixa; a tabela traz as demais medidas. Grupos pequenos pedem cautela.',
+        grupos.some(function (g) { return g.n > 0; }) ? barrasHorizontais(grupos.filter(function (g) { return g.n > 0; }).map(function (g) {
+          return { rotulo: g.faixa.nome + ' (n=' + g.n + ')', valor: g.maiorNivel, nota: g.n + ' participantes' };
+        }), { titulo: 'Maior nível concluído por faixa etária', maximo: 5, margemEsquerda: 170, formato: function (v) { return fmt(v, 1); } })
+          : vazio(),
+        null,
+        tabelaSimples(['Faixa', 'Participantes', 'Medo do animal (0–5)', 'Maior nível concluído', 'Dist. mínima (m)', 'Tempo exposto/nível', 'Recuos/nível', 'De costas', 'Recuou com animal aos pés', 'Índice aos pés', 'Desconforto máx.'],
+          grupos.map(function (g) { return [g.faixa.nome, g.n, fmt(g.medo, 1), fmt(g.maiorNivel, 1), fmt(g.distMin, 2), duracao(g.exposto),
+            fmt(g.recuos, 1), numero(g.costas) ? Math.round(g.costas * 100) + '%' : '–', g.pesN ? Math.round(100 * g.pesRecuou / g.pesN) + '% de ' + g.pesN : '–',
+            numero(g.pesIndice) ? Math.round(g.pesIndice) + '/100' : '–', fmt(g.desconforto, 1)]; }))));
+    }
+
     $('#graficos').replaceChildren.apply($('#graficos'), cartoes);
+  }
+
+  /* As medidas agregadas por faixa etária (gráfico, tabela e JSON). */
+  function porFaixa(participantes, sessoes) {
+    return FAIXAS.concat([SEM_IDADE]).map(function (f) {
+      const ps = participantes.filter(function (p) { return p.faixa.id === f.id; });
+      const ids = new Set(ps.map(function (p) { return p.linha.id; }));
+      const ss = sessoes.filter(function (s) { return s.participante && ids.has(s.participante.linha.id); });
+      const reacoesPes = [].concat.apply([], ss.map(function (s) { return s.reacoes; })).filter(function (r) { return r.tipo === 'pes'; });
+      return {
+        faixa: f, n: ps.length,
+        idadeMedia: media(ps.map(function (p) { return p.idade; })),
+        medo: media(ss.map(function (s) { return s.participante.medo[s.animal]; }).filter(numero)),
+        maiorNivel: media(ps.map(function (p) {
+          const c = p.sessoes.filter(function (s) { return s.concluida; }).map(function (s) { return s.nivel; });
+          return p.sessoes.length ? (c.length ? Math.max.apply(null, c) : 0) : null;
+        })),
+        distMin: media(ss.map(function (s) { return s.m.distancia_minima; })),
+        exposto: media(ss.map(function (s) { return s.m.tempo_exposto; })),
+        recuos: media(ss.map(function (s) { return s.m.recuos; })),
+        costas: media(ss.map(function (s) { return s.extra && s.extra.tempo_de_costas; })),
+        pesN: reacoesPes.length,
+        pesRecuou: reacoesPes.filter(function (r) { return r.reacao === 'recuou'; }).length,
+        pesIndice: media(reacoesPes.map(indicePes)),
+        desconforto: media(ss.map(function (s) { return s.m.desconforto_maximo; })),
+        final: media(ps.map(function (p) {
+          const r = p.final && p.final.respostas;
+          return r ? media(QUESTIONARIO_FINAL.filter(function (q) { return !q.inverso; }).map(function (q) { return Number(r[q.id]); })) : null;
+        }))
+      };
+    });
+  }
+
+  /* barras 100% empilhadas, uma por momento-chave */
+  function barrasEmpilhadas(linhas) {
+    const alturaLinha = 46, W = 520, mE = 190, mD = 8;
+    const H = linhas.length * alturaLinha + 6;
+    const raiz = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'adm-svg', role: 'img', 'aria-label': 'Reações por momento-chave' });
+    linhas.forEach(function (x, i) {
+      const y = 4 + i * alturaLinha;
+      raiz.append(svg('text', { x: mE - 8, y: y + 18, class: 'adm-svg__rotulo', 'text-anchor': 'end', texto: x.tipo.nome }));
+      raiz.append(svg('text', { x: mE - 8, y: y + 34, class: 'adm-svg__eixo', 'text-anchor': 'end', texto: x.n + (x.n === 1 ? ' vez' : ' vezes') }));
+      let pos = mE;
+      ['recuou', 'desviou', 'permaneceu'].forEach(function (k) {
+        if (!x[k]) { return; }
+        const largura = (W - mE - mD) * x[k] / x.n;
+        const parte = svg('rect', { x: pos + 1, y: y + 6, width: Math.max(1, largura - 2), height: 26, rx: 4, fill: COR_DA_REACAO[k], class: 'adm-svg__barra', tabindex: '0' });
+        const linhasDica = [Math.round(100 * x[k] / x.n) + '% ' + NOME_DA_REACAO[k], x.tipo.nome + ' · ' + x[k] + ' de ' + x.n];
+        parte.addEventListener('pointermove', function (e) { mostrarDica(e, linhasDica); });
+        parte.addEventListener('focus', function (e) { mostrarDica(e, linhasDica); });
+        parte.addEventListener('pointerleave', esconderDica);
+        parte.addEventListener('blur', esconderDica);
+        raiz.append(parte);
+        if (largura > 44) {
+          raiz.append(svg('text', { x: pos + largura / 2, y: y + 24, class: 'adm-svg__valor adm-svg__valor--sobre', 'text-anchor': 'middle', texto: Math.round(100 * x[k] / x.n) + '%' }));
+        }
+        pos += largura;
+      });
+    });
+    return raiz;
+  }
+
+  function legendaSimples(itens) {
+    return el('ul', { classe: 'adm-legenda' }, itens.map(function (i) {
+      return el('li', null, el('span', { classe: 'adm-legenda__marca', style: 'background:' + i.cor }), i.nome);
+    }));
   }
 
   /* ---------------------------------------------------------
@@ -807,6 +981,11 @@
     ['Olhando', function (s) { return numero(s.m.tempo_olhando) ? Math.round(s.m.tempo_olhando * 100) + '%' : '–'; }],
     ['Desconf. máx.', function (s) { return numero(s.m.desconforto_maximo) ? s.m.desconforto_maximo + '/10' : '–'; }],
     ['Toques', function (s) { return numero(s.m.toques) ? s.m.toques : '–'; }],
+    ['De costas', function (s) { return s.extra && numero(s.extra.tempo_de_costas) ? Math.round(s.extra.tempo_de_costas * 100) + '%' : '–'; }],
+    ['Aos pés', function (s) {
+      const l = s.reacoes.filter(function (r) { return r.tipo === 'pes'; });
+      return l.length ? l.filter(function (r) { return r.reacao === 'recuou'; }).length + '/' + l.length + ' recuou' : '–';
+    }],
     ['Fim', function (s) { return s.temMetricas ? (ENCERRAMENTOS[s.m.encerramento] || s.m.encerramento || '–') : 'sem métricas'; }],
     ['Concluída', function (s) { return s.concluida ? 'sim' : 'não'; }]
   ];
@@ -861,7 +1040,7 @@
         par('Cadastrado em', dataHora(l.criado_em)),
         par('Consentimento', l.consentimento_em ? dataHora(l.consentimento_em) : '–'),
         par('Sexo', rotuloDeOpcao('sexo', l.sexo)),
-        par('Idade', numero(idade) ? idade + ' anos' : '–'),
+        par('Idade', numero(idade) ? idade + ' anos (faixa ' + p.faixa.nome + ')' : '–'),
         par('Curso', rotuloDeOpcao('curso', l.curso)),
         par('Já usou óculos de RV', rotuloDeOpcao('usouVR', l.usou_vr)),
         el('dt', { texto: 'E-mail' }), el('dd', null, email, ' ', botaoEmail)));
@@ -906,6 +1085,50 @@
       }
     });
 
+    /* reações nos momentos-chave, com uma leitura descritiva */
+    const todasReacoes = [];
+    p.sessoes.slice().sort(function (a, b) { return String(a.inicio).localeCompare(String(b.inicio)); }).forEach(function (s) {
+      s.reacoes.forEach(function (r) { todasReacoes.push({ s: s, r: r }); });
+    });
+    const reacoes = el('section', { classe: 'adm-detalhe__bloco' }, el('h3', { texto: 'Reações nos momentos-chave' }));
+    if (!todasReacoes.length) {
+      reacoes.append(el('p', { classe: 'adm-texto-suave', texto: 'Nenhuma registrada (só existem nos Níveis 4 e 5 e na abertura de armários).' }));
+    } else {
+      const frases = [];
+      TIPOS_DE_REACAO.forEach(function (t) {
+        const l = todasReacoes.filter(function (x) { return x.r.tipo === t.id; }).map(function (x) { return x.r; });
+        if (!l.length) { return; }
+        const rec = l.filter(function (r) { return r.reacao === 'recuou'; });
+        const des = l.filter(function (r) { return r.reacao === 'desviou'; }).length;
+        let f = t.nome + ': ' + l.length + (l.length === 1 ? ' vez' : ' vezes') + '; recuou em ' + rec.length;
+        if (rec.length) {
+          f += ' (em média ' + fmt(media(rec.map(function (r) { return r.recuo_m; })), 2, 'm')
+            + ', ' + fmt(media(rec.map(function (r) { return r.latencia_recuo_s; })), 1, 's') + ' depois)';
+        }
+        f += ', desviou o olhar em ' + des + ' e permaneceu em ' + l.filter(function (r) { return r.reacao === 'permaneceu'; }).length;
+        const ind = media(l.map(indicePes));
+        f += numero(ind) ? '; índice de permanência aos pés ' + Math.round(ind) + '/100.' : '.';
+        frases.push(f);
+      });
+      const encarado = p.sessoes.reduce(function (t, s) { t.percebeu += s.encarado.percebeu; t.desistiu += s.encarado.desistiu; return t; }, { percebeu: 0, desistiu: 0 });
+      if (encarado.percebeu) {
+        frases.push('Encarou um animal até ele perceber ' + encarado.percebeu + (encarado.percebeu === 1 ? ' vez' : ' vezes')
+          + ' e desviou o olhar antes do bote em ' + encarado.desistiu + '.');
+      }
+      reacoes.append(el('div', { classe: 'adm-frases' },
+        el('p', { classe: 'adm-rotulo', texto: 'Leitura descritiva das reações (não é diagnóstico)' }),
+        el('ul', null, frases.map(function (f) { return el('li', { texto: f }); }))));
+      reacoes.append(el('div', { classe: 'adm-tabela-rolagem' }, tabelaSimples(
+        ['Animal', 'Nível', 'Momento', 'Reação', 'Recuo (m)', 'Latência (s)', 'Cabeça (m)', 'Abaixou (m)', 'Olhando', 'Sobressalto', 'Desconforto', 'Índice aos pés'],
+        todasReacoes.map(function (x) {
+          const r = x.r;
+          return [nomeAnimal(x.s.animal), x.s.nivel, (TIPOS_DE_REACAO.find(function (t) { return t.id === r.tipo; }) || { nome: r.tipo }).nome,
+            NOME_DA_REACAO[r.reacao] || r.reacao, fmt(r.recuo_m, 2), fmt(r.latencia_recuo_s, 2), fmt(r.deslocamento_m, 2), fmt(r.abaixou_m, 2),
+            numero(r.olhando) ? Math.round(r.olhando * 100) + '%' : '–', r.sobressalto ? 'sim' : 'não', numero(r.desconforto) ? r.desconforto + '/10' : '–',
+            numero(indicePes(r)) ? indicePes(r) + '/100' : '–'];
+        }))));
+    }
+
     /* relatos de desconforto, ao longo do tempo (lidos sob demanda) */
     const relatos = el('section', { classe: 'adm-detalhe__bloco' }, el('h3', { texto: 'Relatos de desconforto durante a experiência' }),
       el('p', { classe: 'adm-texto-suave', texto: 'Carregando…' }));
@@ -925,7 +1148,7 @@
       final.append(el('p', { classe: 'adm-texto-suave', texto: 'Ainda não respondido.' }));
     }
 
-    corpo.replaceChildren(perfil, medo, experiencia, relatos, final);
+    corpo.replaceChildren(perfil, medo, experiencia, reacoes, relatos, final);
     if (!detalhe.open) { detalhe.showModal(); }
 
     /* eventos: só desta pessoa, e só agora (podem ser muitos) */
@@ -1039,9 +1262,197 @@
       } }
   ];
 
+  /* ---------- EXPORTAR TUDO EM UM JSON ----------
+     Um arquivo só, aninhado: participante → sessões → métricas,
+     medidas extras, reações e eventos; mais as definições de cada
+     medida e os agregados (por nível, animal, faixa etária e
+     momento-chave). Os filtros do painel não se aplicam. */
+  const DEFINICOES = {
+    metricas: {
+      duracao: 's: tempo de medição (só conta com a cena rodando)',
+      tempo_exposto: 's: parte do tempo com pelo menos um animal visível',
+      distancia_nivel: 'm: distância de referência do nível',
+      distancia_minima: 'm: menor distância, no chão, entre a cabeça e o animal visível mais próximo (só a movida pela pessoa)',
+      distancia_media: 'm: média dessa distância no tempo exposto',
+      aproximacao: 'm: quanto a pessoa andou em direção ao animal mais próximo',
+      afastamento: 'm: quanto a pessoa andou para longe dele',
+      recuos: 'nº: afastamentos de pelo menos 15 cm feitos pela pessoa',
+      agitacao_media: '°/s: giro médio da cabeça',
+      tempo_olhando: '0-1: fração do tempo exposto com algum animal num cone de 30° à frente do olhar',
+      deslocamento: 'm: caminho total percorrido',
+      aparicoes: 'nº: animais que surgiram durante o nível',
+      aparicoes_vistas: 'nº: quantos deles a pessoa chegou a olhar',
+      latencia_media: 's: tempo médio entre o animal surgir e a pessoa olhar',
+      tocou: 'se tocou algum animal (Nível 5)', toques: 'nº de toques',
+      desconforto: '0-10: último autorrelato', desconforto_maximo: '0-10: maior autorrelato',
+      relatos_desconforto: 'nº de autorrelatos', som_ligado: '0-1: fração do tempo com som',
+      encerramento: 'como o nível terminou'
+    },
+    extras: {
+      tempo_de_costas: '0-1: fração do tempo exposto com o animal mais próximo a mais de 100° da frente do olhar',
+      tempo_alem_do_nivel: '0-1: fração do tempo mais perto de um animal do que a distância do nível',
+      agitacao_base: '°/s: giro da cabeça fora das janelas de reação (média móvel de 5 s)'
+    },
+    reacoes: {
+      tipos: { 'pes-aproximacao': 'do animal partir rumo aos pés até chegar', pes: 'do animal chegar aos pés até sair (até 8 s)',
+               bote: '4 s desde o início do bote', rosto: 'passagem perto do rosto, até 1 s depois (até 7 s)', armario: '4 s desde a abertura de um armário com baratas' },
+      recuo_m: 'maior afastamento da pessoa em relação ao animal na janela',
+      latencia_recuo_s: 'tempo até se afastar 15 cm (null se não se afastou)',
+      deslocamento_m: 'maior deslocamento 3D da cabeça', abaixou_m: 'quanto a cabeça desceu',
+      olhando: '0-1: fração da janela com o animal a menos de 30° do olhar',
+      agitacao: '°/s na janela', agitacao_base: '°/s antes da janela',
+      sobressalto: 'agitacao >= 60°/s e >= 2 x agitacao_base',
+      distancia_min_m: 'menor distância ao animal na janela',
+      desconforto: 'maior autorrelato na janela ou até 10 s depois',
+      reacao: 'recuou (recuo >= 0,15 m; no rosto também cabeça >= 0,10 m ou abaixar >= 0,08 m), desviou (olhou < 30% da janela), permaneceu (nenhum dos dois)',
+      indice_pes: '0-100, só nos pés: média de (1 - recuo/0,5 m), olhando, (sem sobressalto = 1) e (1 - desconforto/10, se relatou). Descritivo, sem validação clínica.'
+    },
+    faixas_etarias: FAIXAS.map(function (f) { return f.nome; }).concat([SEM_IDADE.nome + ' (data de nascimento não informada)']),
+    idade: 'anos completos na data do consentimento'
+  };
+
+  function resumoDeReacoes(lista) {
+    const saida = {};
+    TIPOS_DE_REACAO.forEach(function (t) {
+      const l = lista.filter(function (r) { return r.tipo === t.id; });
+      if (!l.length) { return; }
+      const rec = l.filter(function (r) { return r.reacao === 'recuou'; });
+      const arred = function (v, c) { return numero(v) ? +v.toFixed(c) : null; };
+      saida[t.id] = {
+        vezes: l.length, recuou: rec.length,
+        desviou: l.filter(function (r) { return r.reacao === 'desviou'; }).length,
+        permaneceu: l.filter(function (r) { return r.reacao === 'permaneceu'; }).length,
+        proporcao_recuou: +(rec.length / l.length).toFixed(3),
+        sobressaltos: l.filter(function (r) { return r.sobressalto; }).length,
+        recuo_medio_m: arred(media(l.map(function (r) { return r.recuo_m; })), 3),
+        latencia_media_recuo_s: arred(media(rec.map(function (r) { return r.latencia_recuo_s; })), 2),
+        olhando_medio: arred(media(l.map(function (r) { return r.olhando; })), 3),
+        desconforto_medio: arred(media(l.map(function (r) { return r.desconforto; })), 2),
+        indice_pes_medio: t.id === 'pes' ? arred(media(l.map(indicePes)), 1) : undefined
+      };
+    });
+    return saida;
+  }
+
+  function agregarSessoes(ss) {
+    const arred = function (v, c) { return numero(v) ? +v.toFixed(c) : null; };
+    const m = function (f, c) { return arred(media(ss.map(f)), c === undefined ? 2 : c); };
+    return {
+      sessoes: ss.length, concluidas: ss.filter(function (s) { return s.concluida; }).length,
+      participantes: new Set(ss.map(function (s) { return s.participante && s.participante.linha.id; })).size,
+      duracao_media_s: m(function (s) { return s.m.duracao; }, 1),
+      tempo_exposto_medio_s: m(function (s) { return s.m.tempo_exposto; }, 1),
+      distancia_minima_media_m: m(function (s) { return s.m.distancia_minima; }),
+      distancia_media_m: m(function (s) { return s.m.distancia_media; }),
+      recuos_medios: m(function (s) { return s.m.recuos; }),
+      tempo_olhando_medio: m(function (s) { return s.m.tempo_olhando; }, 3),
+      agitacao_media: m(function (s) { return s.m.agitacao_media; }, 1),
+      latencia_media_s: m(function (s) { return s.m.latencia_media; }),
+      tempo_de_costas_medio: m(function (s) { return s.extra && s.extra.tempo_de_costas; }, 3),
+      tempo_alem_do_nivel_medio: m(function (s) { return s.extra && s.extra.tempo_alem_do_nivel; }, 3),
+      desconforto_maximo_medio: m(function (s) { return s.m.desconforto_maximo; }, 1),
+      tocaram: ss.filter(function (s) { return s.m.tocou; }).length,
+      reacoes: resumoDeReacoes([].concat.apply([], ss.map(function (s) { return s.reacoes; })))
+    };
+  }
+
+  async function exportarJSON(botao, comPessoais) {
+    botao.disabled = true; botao.textContent = 'Lendo eventos…';
+    try {
+      const eventos = await lerTabela('eventos', 'select=sessao_id,tipo,dado,instante,criado_em');
+      const eventosDa = new Map();
+      eventos.forEach(function (e) {
+        const l = eventosDa.get(e.sessao_id) || [];
+        l.push({ tipo: e.tipo, instante_s: numero(e.instante) ? e.instante / 1000 : null, dado: e.dado, gravado_em: e.criado_em });
+        eventosDa.set(e.sessao_id, l);
+      });
+      eventosDa.forEach(function (l) { l.sort(function (a, b) { return (a.instante_s || 0) - (b.instante_s || 0); }); });
+
+      const participantes = dados.participantes.map(function (p) {
+        const l = p.linha;
+        const ss = p.sessoes.slice().sort(function (a, b) { return String(a.inicio).localeCompare(String(b.inicio)); });
+        const concl = ss.filter(function (s) { return s.concluida; }).map(function (s) { return s.nivel; });
+        const perfil = { sexo: l.sexo || null, curso: l.curso || null, usou_vr: l.usou_vr === undefined ? null : l.usou_vr, cadastro: l.criado_em || null };
+        if (comPessoais) { perfil.email = l.email || null; perfil.nascimento = l.nascimento || null; }
+        const todas = [].concat.apply([], ss.map(function (s) { return s.reacoes; }));
+        return {
+          codigo: p.codigo, id: l.id, idade: p.idade, faixa_etaria: p.faixa.nome, perfil: perfil,
+          medo_declarado: p.medo, rastreio: p.rastreio || null,
+          questionario_final: p.final ? p.final.respostas : null,
+          resumo: {
+            niveis_iniciados: ss.length, niveis_concluidos: concl.length,
+            maior_nivel_concluido: concl.length ? Math.max.apply(null, concl) : null,
+            indice_pes_medio: (function (v) { return numero(v) ? +v.toFixed(1) : null; })(media(todas.map(indicePes))),
+            reacoes: resumoDeReacoes(todas)
+          },
+          sessoes: ss.map(function (s) {
+            return {
+              id: s.id, animal: s.animal, nivel: s.nivel, dispositivo: s.dispositivo || null,
+              inicio: s.inicio, fim: s.fim, concluida: s.concluida,
+              medo_declarado_do_animal: numero(p.medo[s.animal]) ? p.medo[s.animal] : null,
+              metricas: s.temMetricas ? s.m : null,
+              extras: s.extra ? { tempo_de_costas: s.extra.tempo_de_costas, tempo_alem_do_nivel: s.extra.tempo_alem_do_nivel, agitacao_base: s.extra.agitacao_base } : null,
+              encarado: s.encarado,
+              reacoes: s.reacoes.map(function (r) { return Object.assign({}, r, { indice_pes: indicePes(r) }); }),
+              eventos: eventosDa.get(s.id) || []
+            };
+          })
+        };
+      });
+
+      const sessoes = dados.sessoes;
+      const json = {
+        gerado_em: new Date().toISOString(),
+        versao: 1,
+        observacao: 'Dados descritivos de um protótipo acadêmico. Não são diagnóstico nem avaliação clínica.',
+        dados_pessoais: comPessoais ? 'incluídos (e-mail e data de nascimento)' : 'sem e-mail e sem data de nascimento',
+        definicoes: DEFINICOES,
+        totais: { participantes: participantes.length, sessoes: sessoes.length, eventos: eventos.length },
+        agregados: {
+          por_nivel: NIVEIS.map(function (n) {
+            return Object.assign({ nivel: n.numero, nome: n.nome }, agregarSessoes(sessoes.filter(function (s) { return s.nivel === n.numero; })));
+          }),
+          por_animal: ANIMAIS.map(function (a) {
+            return Object.assign({ animal: a.id }, agregarSessoes(sessoes.filter(function (s) { return s.animal === a.id; })));
+          }),
+          por_faixa_etaria: porFaixa(dados.participantes, sessoes).map(function (g) {
+            const ids = new Set(dados.participantes.filter(function (p) { return p.faixa.id === g.faixa.id; }).map(function (p) { return p.linha.id; }));
+            const arred = function (v, c) { return numero(v) ? +v.toFixed(c) : null; };
+            return Object.assign({ faixa: g.faixa.nome, participantes_na_faixa: g.n, idade_media: arred(g.idadeMedia, 1),
+              medo_medio_do_animal: arred(g.medo, 2), maior_nivel_concluido_medio: arred(g.maiorNivel, 2),
+              questionario_final_medio: arred(g.final, 2) },
+              agregarSessoes(sessoes.filter(function (s) { return s.participante && ids.has(s.participante.linha.id); })));
+          }),
+          reacoes_por_tipo: resumoDeReacoes([].concat.apply([], sessoes.map(function (s) { return s.reacoes; })))
+        },
+        participantes: participantes
+      };
+      const blob = new Blob([JSON.stringify(json, null, 2)], { type: 'application/json' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'exposicao_vr_tudo_' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.append(link); link.click(); link.remove();
+      setTimeout(function () { URL.revokeObjectURL(link.href); }, 2000);
+    } catch (erro) {
+      window.alert('Não foi possível gerar o JSON: ' + erro.message);
+    } finally {
+      botao.disabled = false; botao.textContent = 'Exportar tudo (JSON)';
+    }
+  }
+
   function desenharExportar() {
     const lista = $('#listaExportar');
     if (lista.childElementCount) { return; }
+    {
+      const botao = el('button', { classe: 'adm-botao', type: 'button', id: 'botaoJSON', texto: 'Exportar tudo (JSON)' });
+      const pessoais = el('input', { type: 'checkbox', id: 'jsonPessoais' });
+      botao.addEventListener('click', function () { exportarJSON(botao, pessoais.checked); });
+      lista.append(el('div', { classe: 'adm-cartao adm-exportar__item adm-exportar__item--destaque' },
+        el('div', null, el('h3', { texto: 'Tudo, em um arquivo' }),
+          el('p', { classe: 'adm-texto-suave', texto: 'Participantes com perfil, idade e faixa etária, medo declarado, rastreio, questionário final e, dentro de cada um, as sessões com métricas, medidas extras, reações (com o índice aos pés) e todos os eventos. Traz também as definições de cada medida e os agregados por nível, animal, faixa etária e momento-chave.' }),
+          el('label', { classe: 'adm-checagem' }, pessoais, ' incluir e-mail e data de nascimento'),
+          el('code', { texto: 'exposicao_vr_tudo_AAAA-MM-DD.json' })), botao));
+    }
     EXPORTACOES.forEach(function (x) {
       const botao = el('button', { classe: 'adm-botao', type: 'button', texto: 'Baixar' });
       botao.addEventListener('click', function () { x.gerar.call(x, botao); });

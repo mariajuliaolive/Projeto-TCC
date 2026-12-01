@@ -166,13 +166,13 @@ níveis (\texttt{dados.js}), os textos dos questionários
 configuração do banco, a leitura do controle e funções gerais & 1.804 \\
 \texttt{js/paginas} & o comportamento de cada página fora da cena:
 página inicial, cadastro, seleção, preparo do VR Box, finalização,
-regras da tela de resultados e área do pesquisador & 3.073 \\
+regras da tela de resultados e área do pesquisador & 3.484 \\
 \texttt{js/cena} & a cena tridimensional: montagem e condução da sessão
 (\texttt{experiencia.js}), cenários, comportamento dos animais,
 métricas, sons, painel de interface, modo VR Box, controle por toque,
-animações e portas dos móveis & 9.151 \\
+animações e portas dos móveis & 9.497 \\
 \midrule
-\multicolumn{2}{l}{Total} & 14.028 \\
+\multicolumn{2}{l}{Total} & 14.785 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1113,6 +1113,87 @@ deixavam; valores menores que 1 indicam que ela foi até eles.
 olhar ou clique) é registrado com ele, e as tentativas fora de alcance
 são registradas à parte.
 
+\paragraph{Medidas extras do nível.} Duas medidas completam a tabela e
+são gravadas, ao fim de cada nível, num evento de resumo (o que dispensa
+alterar as colunas da tabela de métricas):
+\begin{itemize}
+  \item \textbf{Tempo de costas (0-1)}: fração do tempo com distância
+  medida em que o animal mais próximo estava a mais de 100° da direção
+  do olhar, no plano do chão, isto é, atrás da pessoa. Corresponde ao
+  ato de se virar de costas para o estímulo, diferente de apenas não
+  olhar para ele.
+  \item \textbf{Tempo além do nível (0-1)}: fração do tempo em que a
+  pessoa esteve mais perto de um animal do que a distância do nível. Como
+  os animais param nessa distância, só a própria pessoa chega mais perto.
+\end{itemize}
+
+\paragraph{Reações nos momentos-chave.} As médias de um nível inteiro
+diluem os poucos segundos em que um animal vem até a pessoa. Por isso,
+nesses momentos, o componente de métricas abre uma \emph{janela de
+reação}, ancorada na posição do animal (ou da porta) no início da janela
+(Tabela~\ref{tab:janelas}), e mede o que a pessoa fez dentro dela.
+
+\begin{table}[htbp]
+\centering
+\caption{Janelas de reação: quando abrem e quanto duram.}
+\label{tab:janelas}
+\small
+\begin{tabular}{p{3.9cm}p{8.9cm}}
+\toprule
+\textbf{Momento} & \textbf{Janela} \\
+\midrule
+Vindo até os pés & do instante em que o animal parte em direção aos pés até chegar \\
+Chegou aos pés & da chegada até o animal ir embora, no máximo 8~s \\
+Bote & 4~s a partir do início do bote \\
+Passou perto do rosto & da passagem até 1~s depois do fim, no máximo 7~s \\
+Abriu o armário & 4~s a partir da abertura de uma porta com baratas \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Em cada janela são registrados: o \textbf{recuo}, maior afastamento da
+pessoa em relação ao ponto de onde o animal partiu (a componente do
+deslocamento da cabeça, no chão, na direção contrária a ele); a
+\textbf{latência do recuo}, tempo até esse afastamento atingir 15~cm
+(vazia se não atingiu); o maior \textbf{deslocamento} da cabeça em três
+dimensões e o quanto ela \textbf{abaixou}; a fração da janela
+\textbf{olhando} o animal (cone de 30°); a \textbf{agitação} na janela e
+a agitação de \textbf{base}, média móvel de 5~s calculada apenas fora das
+janelas; o \textbf{sobressalto}, quando a agitação da janela chega a
+60°/s e ao dobro da base; a menor distância ao animal; e o maior
+\textbf{desconforto} relatado durante a janela ou até 10~s depois dela.
+A reação é então classificada em três categorias, nesta ordem:
+\emph{recuou} (recuo de ao menos 15~cm; na passagem perto do rosto,
+também afastar a cabeça 10~cm ou abaixá-la 8~cm), \emph{desviou o
+olhar} (não recuou e olhou o animal menos de 30\% da janela) ou
+\emph{permaneceu} (nenhum dos dois). A classificação descreve o que a
+pessoa fez, com os números que a decidiram, e não é um escore clínico.
+
+\paragraph{Índice de permanência aos pés.} Para resumir, num único
+número, a reação ao momento em que o animal chega aos pés, a área do
+pesquisador calcula, para cada ida aos pés, a média dos componentes
+disponíveis, multiplicada por 100:
+\[
+I = 100 \cdot \mbox{média}\Big( 1 - \min\big(\frac{\mbox{recuo}}{0{,}5\,\mbox{m}}, 1\big),\;
+\mbox{olhando},\; s,\; 1 - \frac{\mbox{desconforto}}{10} \Big),
+\]
+em que $s$ vale 1 sem sobressalto e 0 com sobressalto, e o termo do
+desconforto só entra quando houve relato na janela. O índice vai de 0
+(recuou meio metro ou mais, sem olhar, com sobressalto e desconforto
+máximo) a 100 (ficou, olhando o animal, sem sobressalto e sem
+desconforto). É calculado na área do pesquisador a partir das medidas
+brutas gravadas, o que permite revisá-lo sem alterar os registros. Não
+foi validado como medida de medo: serve para comparar níveis, sessões e
+grupos dentro deste protótipo, sempre ao lado das medidas que o compõem
+e do que o participante declarou.
+
+\paragraph{Faixa etária.} A idade é calculada em anos completos na data
+do consentimento, a partir da data de nascimento informada no cadastro,
+e agrupada em cinco faixas: até 19, 20 a 24, 25 a 29, 30 a 39 e 40 anos
+ou mais, além de um grupo para quem não informou a data. As faixas
+servem para descrever os resultados por idade; com amostras pequenas em
+cada faixa, as comparações entre elas são apenas descritivas.
+
 \paragraph{Por que estas métricas.} Cada uma corresponde a um aspecto do
 comportamento diante do estímulo que a literatura revisada apontou como
 relevante (Seção~\ref{sec:rv-fobias}): aproximar-se ou afastar-se,
@@ -1130,7 +1211,9 @@ a distância até o participante naquele momento), cada animal olhado
 pela primeira vez (com a latência), cada relato de desconforto, cada
 toque ou tentativa de toque fora de alcance, as pausas e retomadas, a
 ativação do som e, nos Níveis~4 e~5, o início e o fim de cada bote e de
-cada passagem perto do rosto (com a menor distância alcançada). Os
+cada passagem perto do rosto (com a menor distância alcançada), cada
+vez que um animal percebe que está sendo encarado, as reações descritas
+acima e, ao fim do nível, o resumo com as medidas extras. Os
 eventos permitem reconstruir a sequência do nível e
 conferir qualquer métrica a partir dos dados brutos.
 
@@ -1241,17 +1324,23 @@ da conta administradora é feito pela pesquisadora no próprio painel do
 Supabase.
 
 \paragraph{O que a página mostra.} Os dados podem ser filtrados por
-período, participante, animal e nível, e o filtro vale para todos os
-quadros. A página é organizada em quatro partes:
+período, participante, animal, nível e faixa etária, e o filtro vale
+para todos os quadros. A página é organizada em quatro partes:
 \begin{itemize}
   \item \textbf{Visão geral}: indicadores (participantes cadastrados,
   quantos fizeram ao menos um nível, quantos concluíram o Nível~5,
   sessões, tempo total de exposição, média do desconforto máximo
-  relatado e questionários finais respondidos) e seis gráficos:
-  participantes que chegaram a cada nível; distância mínima média por
-  nível e animal; tempo de exposição médio por nível; desconforto
-  máximo médio por nível; medo declarado médio por animal; e média de
-  cada pergunta do questionário final. Cada gráfico mostra o valor ao
+  relatado, questionários finais respondidos e índice médio de
+  permanência aos pés) e oito gráficos: participantes que chegaram a
+  cada nível; distância mínima média por nível e animal; tempo de
+  exposição médio por nível; desconforto máximo médio por nível; medo
+  declarado médio por animal; média de cada pergunta do questionário
+  final; proporção de reações (recuou, desviou o olhar, permaneceu) em
+  cada momento-chave, com recuo, latência e sobressaltos; e maior nível
+  concluído por faixa etária, com uma tabela que traz, para cada faixa,
+  o medo declarado, a distância mínima, o tempo exposto, os recuos, o
+  tempo de costas, a proporção de recuos com o animal aos pés, o índice
+  aos pés e o desconforto. Cada gráfico mostra o valor ao
   passar o cursor ou o foco do teclado sobre a barra e traz os mesmos
   números em forma de tabela, para que a leitura não dependa de cor nem
   de mouse. Os gráficos são desenhados em SVG pela própria página, sem
@@ -1261,20 +1350,31 @@ quadros. A página é organizada em quatro partes:
   não realizou cada etapa: cadastro, questionário de rastreio, cada um
   dos cinco níveis e questionário final.
   \item \textbf{Histórico de sessões}: todas as sessões, da mais recente
-  para a mais antiga, com as métricas gravadas e a forma de
-  encerramento.
-  \item \textbf{Exportar}: três planilhas em CSV para a análise (uma
-  linha por sessão com o perfil do participante e todas as métricas;
-  uma linha por participante com o perfil, o rastreio, os níveis e o
-  questionário final; e todos os eventos), sem o e-mail dos
-  participantes.
+  para a mais antiga, com as métricas gravadas, o tempo de costas, as
+  reações aos pés e a forma de encerramento.
+  \item \textbf{Exportar}: um único arquivo JSON com tudo, e três
+  planilhas em CSV. O JSON é organizado por participante (perfil, idade
+  e faixa etária, medo declarado, rastreio, questionário final e um
+  resumo) e, dentro de cada um, por sessão (métricas, medidas extras,
+  reações com o índice aos pés e todos os eventos). Traz também a
+  definição de cada medida e os agregados por nível, por animal, por
+  faixa etária e por momento-chave, de modo que o arquivo possa ser
+  lido sem consultar o código. As planilhas trazem uma linha por sessão,
+  uma por participante e uma por evento. Por padrão, nenhum arquivo leva
+  o e-mail, e o JSON também não leva a data de nascimento (apenas a
+  idade); incluí-los exige marcar essa opção.
 \end{itemize}
 Ao selecionar um participante, abre-se o detalhe: cadastro (com o
 e-mail oculto até ser pedido), medo declarado, somas do rastreio,
-métricas de cada nível, relatos de desconforto com o momento em que
-foram feitos, respostas do questionário final e as mesmas frases
+métricas de cada nível, as reações em cada momento-chave com uma frase
+descritiva por tipo (por exemplo, quantas vezes recuou com o animal aos
+pés, quanto e com que latência, e o índice aos pés), relatos de
+desconforto com o momento em que foram feitos, respostas do
+questionário final e as mesmas frases
 descritivas da tela de resultados, calculadas pelas mesmas regras. A
-página não recalcula as métricas: exibe as que foram gravadas.
+página não recalcula as métricas: exibe as que foram gravadas; apenas a
+faixa etária e o índice aos pés são derivados ali, pelas regras
+descritas na Seção~\ref{sec:variaveis}.
 
 \paragraph{Atualização.} A página relê o banco a cada 20~segundos
 (o que pode ser desligado) e informa quantos registros novos chegaram
@@ -1423,6 +1523,20 @@ que nascesse dentro do raio de um obstáculo (uma árvore, um móvel) ficava
 preso, porque todo passo era recusado; agora os passos que o afastam do
 obstáculo são permitidos.
 
+\paragraph{Verificação das janelas de reação.} Em teste automatizado na
+cena, um rato foi levado aos pés da câmera e a câmera foi recuada 0,6~m
+logo após a chegada, com um relato de desconforto 7 em seguida. Abriram-se
+as duas janelas (aproximação e chegada); a da chegada registrou recuo de
+0,60~m, latência de 0,67~s, desconforto 7 e a reação \emph{recuou}, e foi
+enviada como evento. Nos dois botes do mesmo teste, com a câmera parada e
+voltada para o animal, a reação foi \emph{permaneceu}. Numa passagem de
+barata perto do rosto (0,23~m no chão), com a câmera parada e olhando para
+outro lado, a reação foi \emph{desviou o olhar}, e não recuo; e a abertura
+de um armário com baratas abriu uma janela de 4~s. Ao fechar o nível, o
+evento de resumo trouxe o tempo de costas, o tempo além do nível e as
+reações agrupadas por tipo, e a linha da tabela de métricas manteve as
+mesmas colunas, sem exigir mudança no banco.
+
 \paragraph{Verificação da área do pesquisador.} A área do pesquisador
 foi verificada em teste automatizado no navegador, com o serviço do
 Supabase simulado e um conjunto de dados \emph{fictícios} criado apenas
@@ -1434,10 +1548,18 @@ nenhuma leitura de tabela saiu sem o token da sessão; e a senha não
 ficou guardada no navegador. Com a conta administradora, os indicadores,
 as etapas de cada participante e o histórico corresponderam aos
 registros do conjunto de teste; o filtro por animal restringiu todos os
-quadros; uma resposta aberta contendo código HTML foi exibida como
-texto, sem ser executada; as planilhas exportadas não continham e-mail;
-a exportação de eventos leu os 4.496 registros em páginas de 1.000, o
-limite por pedido do Supabase; e um registro inserido durante o teste
+quadros, assim como o filtro por faixa etária; uma resposta aberta
+contendo código HTML foi exibida como texto, sem ser executada; as
+reações de teste apareceram no gráfico e no detalhe com as proporções e
+os valores do conjunto (um participante que recuou 0,60~m aos pés, com
+índice 35, e outro que ficou, com índice 93, dando média 64), e cada
+participante caiu na faixa etária correspondente à sua data de
+nascimento; o JSON trouxe os seis participantes, com as sessões, as
+reações e os eventos de cada uma, as definições e os agregados, sem
+e-mail nem data de nascimento, que só apareceram com a opção marcada;
+as planilhas exportadas não continham e-mail; a exportação de eventos
+leu os 4.524 registros em páginas de 1.000, o limite por pedido do
+Supabase; e um registro inserido durante o teste
 apareceu na atualização seguinte, sinalizado como novo. O roteiro de
 acesso ainda precisa ser executado no projeto real do Supabase, e o uso
 da página com os dados da coleta faz parte da etapa de testes com

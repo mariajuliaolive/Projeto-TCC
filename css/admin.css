@@ -186,6 +186,7 @@
 .adm-svg__eixo { fill: var(--texto-suave); font-size: 11px; }
 .adm-svg__rotulo { fill: var(--texto); font-size: 12px; }
 .adm-svg__valor { fill: var(--texto); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.adm-svg__valor--sobre { fill: #0f1626; font-size: 12px; pointer-events: none; }
 .adm-svg__trilho { fill: rgba(255, 255, 255, 0.04); }
 .adm-svg__barra { cursor: default; transition: filter 0.15s; outline: none; }
 .adm-svg__barra:hover,
@@ -268,6 +269,8 @@
 .adm-exportar__item h3 { font-size: 16px; }
 .adm-exportar__item p { font-size: 14px; margin: 2px 0 6px; }
 .adm-exportar__item code { font-size: 12px; color: var(--texto-suave); }
+.adm-exportar__item--destaque { border-color: var(--verde); }
+.adm-checagem { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--texto-suave); margin: 4px 0 8px; cursor: pointer; }
 
 /* ---------- detalhe ---------- */
 .adm-detalhe {
