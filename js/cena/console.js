@@ -759,7 +759,13 @@ AFRAME.registerComponent('console-flutuante', {
     const cam = camera3D.el.object3D;
     this.frente.set(0, 0, -1).applyQuaternion(cam.quaternion);
     const giro = Math.atan2(-this.frente.x, -this.frente.z);
-    const e = (this.data.repouso + this.data.centroAberto - 2) * Math.PI / 180;
+    /* na altura do olhar de quem apertou o botão, entre um pouco
+       abaixo do repouso e a altura do console aberto: com o
+       console grande, os botões de baixo ficam baixos, e a escala
+       aberta no alto ficaria longe do olhar */
+    const olhar = Math.asin(Math.max(-1, Math.min(1, this.frente.y))) * 180 / Math.PI;
+    const graus = Math.max(this.data.repouso - 8, Math.min(this.data.repouso + this.data.centroAberto - 2, olhar));
+    const e = graus * Math.PI / 180;
     const dist = distancia || 1.1;
     el.object3D.position.set(cam.position.x - Math.sin(giro) * Math.cos(e) * dist,
                              cam.position.y + Math.sin(e) * dist,
