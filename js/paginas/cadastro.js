@@ -595,11 +595,23 @@ if (jaCadastrado) {
   passos[1].prepend(aviso);
 
   document.querySelector('#recomecar').addEventListener('click', async function () {
+    const botao = this;
+    botao.disabled = true;
+    botao.textContent = 'Enviando dados pendentes…';
+
     /* Antes de soltar o cadastro, tenta enviar o que ficou
-       pendente dele — senão o dado da pessoa anterior
-       ficaria preso numa fila sem dono. */
+       pendente. Mas sem prender a próxima pessoa: com a rede
+       lenta, ou com muitos eventos na fila, o envio podia levar
+       minutos (ou nunca terminar), e o botão parecia não
+       funcionar. Espera no máximo 5 s; o que não foi ainda fica
+       na fila e sai no próximo envio. Não se mistura com a
+       próxima pessoa: cada linha da fila já leva o identificador
+       de quem a gerou. */
     if (Armazenamento.configurado()) {
-      await Armazenamento.sincronizar();
+      await Promise.race([
+        Armazenamento.sincronizar(),
+        new Promise(function (pronto) { setTimeout(pronto, 5000); })
+      ]);
     }
 
     Armazenamento.encerrarParticipacao();

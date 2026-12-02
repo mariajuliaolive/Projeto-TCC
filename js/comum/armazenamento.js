@@ -444,12 +444,26 @@ const Armazenamento = (function () {
     return cabecalho;
   }
 
+  /* Cada envio tem no máximo 10 s. Sem limite, uma rede que
+     aceita a conexão e não responde deixava o envio (e o
+     "Enviando…" na tela) parado para sempre. Estourado o tempo,
+     conta como rede caída: a linha fica na fila. */
+  const LIMITE_DO_ENVIO = 10000;
+
   async function enviarLinha(tabela, linha) {
-    const resposta = await fetch(endereco(tabela), {
-      method: 'POST',
-      headers: cabecalhos(),
-      body: JSON.stringify(linha)
-    });
+    const controle = typeof AbortController === 'function' ? new AbortController() : null;
+    const relogio = controle ? setTimeout(function () { controle.abort(); }, LIMITE_DO_ENVIO) : null;
+    let resposta;
+    try {
+      resposta = await fetch(endereco(tabela), {
+        method: 'POST',
+        headers: cabecalhos(),
+        body: JSON.stringify(linha),
+        signal: controle ? controle.signal : undefined
+      });
+    } finally {
+      clearTimeout(relogio);
+    }
 
     if (!resposta.ok) {
       const detalhe = await resposta.text();
