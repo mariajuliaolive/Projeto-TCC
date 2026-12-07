@@ -74,11 +74,11 @@ etapa de compilação (a aplicação é publicada copiando arquivos) e
 mantém o código legível como artefato acadêmico. Da mesma forma, a
 comunicação com o banco não usa biblioteca: o Supabase expõe as tabelas
 por uma interface REST, e o navegador as alcança com requisições HTTP
-comuns. Os modelos tridimensionais não foram modelados neste trabalho:
-são modelos prontos, obtidos de repositório público, cuja origem é
-registrada no arquivo de créditos do projeto.
-% [COMPLETAR] autor e licença de cada modelo em assets/CREDITOS.md
-% (a barata já está registrada: "American cockroach", Sketchfab).
+comuns. Os modelos tridimensionais dos animais não foram modelados neste
+trabalho: são modelos prontos, obtidos nas plataformas de recursos 3D
+Poly Pizza e Sketchfab, com licenças que permitem o uso; a autoria e a
+licença de cada um estão na Tabela~\ref{tab:creditos}
+(Seção~\ref{sec:modelos}).
 
 \subsection{Arquitetura do sistema}
 \label{sec:arquitetura}
@@ -430,9 +430,43 @@ retângulos ligados pelas bordas, por onde os animais podem andar
 que ocupam o piso e que os animais contornam.
 
 \subsubsection{Modelos tridimensionais e escala}
+\label{sec:modelos}
 
-Os animais são modelos tridimensionais animados no formato glTF binário
-(Tabela~\ref{tab:modelos}). As animações de morte que eles trazem não
+Os animais são modelos tridimensionais animados no formato glTF binário,
+obtidos em duas plataformas especializadas na disponibilização de
+recursos 3D: o rato, a aranha e o sapo, no Poly Pizza; a cobra e a
+barata, no Sketchfab (Tabela~\ref{tab:creditos}). Os três primeiros são
+de domínio público (CC0~1.0), que não exige atribuição, mas a autoria é
+citada; os dois últimos estão sob a licença Creative Commons Atribuição
+4.0 (CC~BY~4.0), que permite o uso desde que os créditos sejam dados ao
+autor original, o que é feito aqui, nas referências e no arquivo de
+créditos do projeto (\texttt{assets/CREDITOS.md}). Nos arquivos da cobra e
+da barata, o autor, a licença e o endereço de origem estão gravados nos
+próprios metadados do modelo.
+
+\begin{table}[htbp]
+\centering
+\caption{Origem, autoria e licença dos modelos tridimensionais.}
+\label{tab:creditos}
+\small
+\begin{tabular}{p{1.6cm}p{4.4cm}p{2.4cm}p{2.0cm}p{2.4cm}}
+\toprule
+\textbf{Animal} & \textbf{Modelo} & \textbf{Autor} & \textbf{Plataforma} & \textbf{Licença} \\
+\midrule
+Rato & Rat & Quaternius & Poly Pizza & CC0 1.0 \\
+Aranha & Spider & Quaternius & Poly Pizza & CC0 1.0 \\
+Sapo & Frog & Quaternius & Poly Pizza & CC0 1.0 \\
+Cobra & Snake attack Animations (Multiple) & Imagigoo & Sketchfab & CC BY 4.0 \\
+Barata & Giant cockroach & Drillimpact & Sketchfab & CC BY 4.0 \\
+\bottomrule
+\end{tabular}
+\par\vspace{2pt}
+{\footnotesize Endereços de cada modelo: nas referências (DRILLIMPACT, [s.d.]; IMAGIGOO, [s.d.]; QUATERNIUS, [s.d.]a, [s.d.]b, [s.d.]c).\\
+Fonte: elaboração própria a partir das páginas dos modelos (2026).}
+\end{table}
+
+A Tabela~\ref{tab:modelos} resume o tamanho de cada arquivo e as
+animações que ele traz. As animações de morte que eles trazem não
 são utilizadas; a de ataque, só no bote (Seção~\ref{sec:bote}), e a de
 voo da barata, só na passagem perto do rosto.
 
@@ -1680,8 +1714,7 @@ em lugar de nove \\
 \subsubsection{Avaliação com participantes}
 
 % Datas e números conforme a exportação da área do pesquisador de
-% 07/12/2026. [COMPLETAR] o local das sessões, que não consta dos
-% registros.
+% 07/12/2026; local e ocasião informados pela autoria do trabalho.
 A avaliação com participantes foi planejada com estudantes dos cursos
 de Ciência da Computação e de Psicologia da Faculdade Nova Roma, com
 participação voluntária e mediante concordância com o Termo de
@@ -1689,10 +1722,15 @@ Consentimento Livre e Esclarecido (Apêndice~A), cujo aceite é condição
 para concluir o cadastro na plataforma. A escolha de dois cursos foi
 intencional: estudantes de Computação tendem a avaliar a aplicação pelo
 funcionamento; estudantes de Psicologia, pela adequação do procedimento.
-Os testes foram realizados entre 30 de novembro e 2 de dezembro de 2026,
-com seis participantes voluntários, quatro de Ciência da Computação e
-dois de outros cursos; nenhum estudante de Psicologia participou. Os
-resultados estão na Seção~\ref{sec:resultados}.
+Os testes foram realizados no hall da Faculdade Nova Roma, durante o
+encerramento do Projeto Integrador do 7º período, ocasião em que o
+projeto foi apresentado ao público e os visitantes puderam experimentar
+o ambiente de Realidade Virtual. Os registros reúnem seis participantes
+voluntários, quatro de Ciência da Computação e dois de outros cursos;
+nenhum estudante de Psicologia participou. Cinco deles (P02 a P08) fizeram
+a experiência em 1º de dezembro de 2026, entre 19h56 e 21h18 (horário de
+Recife); o registro de P01 é de 30 de novembro, às 19h22. Os resultados estão na
+Seção~\ref{sec:resultados}.
 
 Cada sessão segue o mesmo roteiro:
 

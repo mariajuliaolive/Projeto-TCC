@@ -12,63 +12,36 @@ honestidade acadêmica.
 
 ## Modelos 3D
 
-### Barata — `assets/models/barata.glb`
+Obtidos nas plataformas Poly Pizza e Sketchfab. Nenhum foi modelado neste
+projeto. Na cobra e na barata, autor, licença e endereço também estão
+gravados nos metadados do próprio `.glb` (campo `asset.extras`).
 
-| campo | valor |
-|---|---|
-| Título | American cockroach |
-| Autor | rstr_tv |
-| Origem | Sketchfab |
-| Link | https://sketchfab.com/3d-models/american-cockroach-7c26fbd1de9443cf89b6f9f02ddcf015 |
-| Licença | *(a confirmar na página de download)* |
-| Baixado em | *(preencher)* |
+| animal | arquivo | título | autor | plataforma | licença | link |
+|---|---|---|---|---|---|---|
+| Rato | `assets/models/rato.glb` | Rat | Quaternius | Poly Pizza | CC0 1.0 (domínio público) | https://poly.pizza/m/iltq5bVNaV |
+| Aranha | `assets/models/aranha.glb` | Spider | Quaternius | Poly Pizza | CC0 1.0 (domínio público) | https://poly.pizza/m/yRYJiAJyiM |
+| Sapo | `assets/models/sapo.glb` | Frog | Quaternius | Poly Pizza | CC0 1.0 (domínio público) | https://poly.pizza/m/9Z2V8fpazF |
+| Cobra | `assets/models/cobra.glb` | Snake attack Animations (Multiple) | Imagigoo | Sketchfab | CC BY 4.0 | https://sketchfab.com/3d-models/snake-attack-animations-multiple-83c4290cd4b648fd942d4bbc2280a3f6 |
+| Barata | `assets/models/barata.glb` | Giant cockroach | Drillimpact | Sketchfab | CC BY 4.0 | https://sketchfab.com/3d-models/giant-cockroach-4b19ed8851f74c278eef835250a82896 |
 
-Modelo de 576 triângulos com textura 512x256 — o mais leve do conjunto.
-Traz seis animações, das quais o projeto usa apenas `idle` e `walking`.
+Arquivos adicionados ao repositório em 16/09/2026.
 
-### Cobra — `assets/models/cobra.glb`
+**Atribuição exigida (CC BY 4.0):**
 
-| campo | valor |
-|---|---|
-| Título | *(preencher)* |
-| Autor | *(preencher)* |
-| Origem | *(preencher)* |
-| Link | *(preencher)* |
-| Licença | *(preencher)* |
+- "Snake attack Animations (Multiple)" by Imagigoo, licensed under CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/).
+- "Giant cockroach" by Drillimpact, licensed under CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/).
 
-### Rato — `assets/models/rato.glb`
+Os modelos da Quaternius são CC0: não exigem atribuição, mas a autoria é
+citada.
 
-| campo | valor |
-|---|---|
-| Título | *(preencher)* |
-| Autor | *(preencher)* |
-| Origem | *(preencher)* |
-| Link | *(preencher)* |
-| Licença | *(preencher)* |
+Alterações feitas no projeto:
 
-Obs.: a textura original deste modelo foi reduzida de 2048x2048 para
-512x512 pixels, para viabilizar o uso em dispositivos móveis. O arquivo
-passou de 5,03 MB para 0,31 MB.
-
-### Aranha — `assets/models/aranha.glb`
-
-| campo | valor |
-|---|---|
-| Título | *(preencher)* |
-| Autor | *(preencher)* |
-| Origem | *(preencher)* |
-| Link | *(preencher)* |
-| Licença | *(preencher)* |
-
-### Sapo — `assets/models/sapo.glb`
-
-| campo | valor |
-|---|---|
-| Título | *(preencher)* |
-| Autor | *(preencher)* |
-| Origem | *(preencher)* |
-| Link | *(preencher)* |
-| Licença | *(preencher)* |
+- sapo: o material do corpo é recolorido em tempo de execução (tons de
+  marrom-ocre), sem alterar o arquivo;
+- barata: 576 triângulos e seis animações, das quais o projeto usa `idle`,
+  `walking`, `Attack` e as de voo.
 
 ---
 
