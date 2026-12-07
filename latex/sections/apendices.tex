@@ -9,11 +9,9 @@
 
 \noindent Termo apresentado na tela de cadastro da plataforma. O cadastro
 só é concluído após o aceite, que fica registrado para cada participante;
-todos os participantes da coleta aceitaram o termo. Os dados ficam
-armazenados em banco de dados PostgreSQL hospedado no Supabase; a leitura
-é restrita à conta de administradora da pesquisadora, e as análises usam
-apenas o código do participante, sem o e-mail
-(Seção~\ref{sec:admin}).
+todos os participantes da coleta aceitaram o termo. Após o texto do
+termo, seguem esclarecimentos sobre o tratamento dos dados, o contato com
+a pesquisadora e a exclusão dos dados.
 
 \vspace{0.4cm}
 \begingroup\singlespacing\small
@@ -75,6 +73,53 @@ Você pode desistir a qualquer momento e pedir a exclusão dos seus dados.
 participar.
 
 \endgroup
+
+\newpage
+\noindent\textbf{Esclarecimentos sobre os dados, o contato e a exclusão}
+
+\vspace{0.2cm}
+\noindent\textbf{Dados tratados.} O sistema registra quatro tipos de
+informação: (1) os dados de cadastro (e-mail, sexo, data de nascimento,
+curso e experiência prévia com óculos de Realidade Virtual), que são dados
+pessoais; (2) as informações declaradas pelo participante sobre o medo de
+cada animal, as respostas ao questionário de rastreio, a experiência
+anterior com os animais e as respostas ao questionário final; (3) os dados
+de utilização coletados automaticamente durante a experiência (sessões,
+eventos e métricas, como distância, tempo olhando os animais e
+movimentação); e (4) os dados usados nas análises, nos quais o
+participante é identificado apenas por um código (P01, P02, \ldots).
+O e-mail serve para identificar o cadastro e não acompanha os dados das
+análises: as consultas de análise e as exportações da área do
+pesquisador usam o código e, por padrão, não incluem o e-mail nem a data
+de nascimento (Seção~\ref{sec:admin}).
+
+\vspace{0.2cm}
+\noindent\textbf{Armazenamento.} Os dados serão armazenados em banco de
+dados PostgreSQL hospedado no Supabase e serão mantidos durante o período
+necessário para a realização das análises e a conclusão do Trabalho de
+Conclusão de Curso, observadas as exigências institucionais aplicáveis.
+A aplicação pode apenas inserir registros no banco; a leitura é restrita
+à conta de administradora da pesquisadora. Enquanto não são enviados ao
+banco, os registros ficam temporariamente no navegador do aparelho usado
+na experiência.
+
+\vspace{0.2cm}
+\noindent\textbf{Contato.} A pesquisadora responsável é a autora deste
+trabalho, identificada no início do termo. Dúvidas, esclarecimentos e
+solicitações podem ser feitos diretamente a ela, pessoalmente ou pelo
+WhatsApp utilizado na comunicação sobre a pesquisa.
+
+\vspace{0.2cm}
+\noindent\textbf{Exclusão dos dados.} Caso deseje desistir da pesquisa e
+solicitar a exclusão de seus dados, o participante poderá comunicar
+diretamente à pesquisadora, pessoalmente ou pelo WhatsApp utilizado na
+comunicação da pesquisa. A solicitação será verificada para identificação
+do cadastro correspondente e tratamento dos dados, observadas as
+limitações técnicas e institucionais aplicáveis. No banco, o cadastro é
+localizado pelo e-mail informado, e os registros ligados a ele (medo
+declarado, rastreio, sessões, eventos, métricas e questionário final)
+podem então ser identificados; resultados já agregados e publicados,
+que não identificam o participante, não são alterados.
 
 \newpage
 \section*{Apêndice B - Questionário de avaliação do protótipo}
@@ -230,7 +275,7 @@ cada termo a título e resumo. Sem essa restrição, a busca alcança
 outros campos e recupera trabalhos que apenas mencionam os termos de
 passagem.
 
-\begin{quote}\footnotesize\singlespacing\ttfamily
+\begin{quote}\footnotesize\singlespacing\ttfamily\shorthandoff{"}%
 ("virtual reality"[tiab] OR "immersive environment"[tiab]\\
 \phantom{xxxxx}OR WebXR[tiab])\\
 AND (phobia*[tiab] OR "specific phobia"[tiab] OR fear[tiab]\\
@@ -246,7 +291,7 @@ Na OpenAlex, a mesma restrição é obtida aplicando a expressão ao campo
 \texttt{title\_and\_abstract.search}. Essa base reduz as palavras ao
 radical por conta própria, de modo que o asterisco é dispensado:
 
-\begin{quote}\footnotesize\singlespacing\ttfamily
+\begin{quote}\footnotesize\singlespacing\ttfamily\shorthandoff{"}%
 ("virtual reality" OR "immersive environment" OR WebXR)\\
 AND (phobia OR "specific phobia" OR fear OR anxiety)\\
 AND (spider OR snake OR cockroach OR insect OR animal\\

@@ -124,6 +124,7 @@ def preparar(texto):
     for c in ['\\begingroup', '\\endgroup', '\\singlespacing', '\\raggedright', '\\small', '\\footnotesize']:
         texto = texto.replace(c, '')
     texto = re.sub(r'\\setlength\{[^}]*\}\{[^}]*\}', '', texto)
+    texto = texto.replace('\\shorthandoff{"}', '')
     texto = re.sub(r'\\addlinespace(\[[^\]]*\])?', '', texto)   # o pandoc o lê mal e come o número seguinte
     texto = re.sub(r'\\vspace\*?\{[^}]*\}', '', texto)
     return texto
