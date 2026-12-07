@@ -159,9 +159,13 @@ página foi fechada.
 
 \emph{Interpretação.} O sistema permite escolher qualquer nível, e os
 participantes usaram essa liberdade para explorar, em vez de percorrer a
-progressão. Isso tem duas consequências. Para a avaliação, as
-diferenças entre níveis misturam animal, participante e nível, e não
-podem ser atribuídas ao nível. Para o propósito do protótipo, mostra que
+progressão. A progressão gradual estava disponível no sistema (os níveis
+são apresentados em ordem e o botão de avançar leva ao seguinte), mas a
+seleção livre foi a forma de uso predominante. Isso tem duas
+consequências. Para a avaliação, as diferenças entre níveis misturam
+participante, animal, aparelho e nível, e não podem ser atribuídas
+exclusivamente ao aumento da intensidade da exposição. Para o propósito
+do protótipo, mostra que
 a gradação, princípio central da exposição gradual
 (Seção~\ref{sec:fundamentacao}), não se sustenta apenas por estar
 disponível: se o objetivo for uma progressão, ela precisa ser conduzida
@@ -255,7 +259,8 @@ uma resposta aberta também indica (Seção~\ref{sec:res-questionario}).
 O menor tempo olhando no Nível~1 é compatível com o desenho do nível, em
 que um único animal surge ao longe. As diferenças de agitação e de tempo
 de costas não podem ser atribuídas ao nível, porque cada nível reúne
-animais e participantes diferentes.
+animais, participantes e aparelhos diferentes (no computador a cabeça
+gira pelo mouse; no celular e no VR Box, pelo movimento da cabeça).
 
 \subsection{Reações nos momentos-chave}
 \label{sec:res-reacoes}
@@ -332,7 +337,10 @@ animal no campo de visão em 77\% da janela, em média, e o animal
 chegando, no ponto mais próximo do bote, a uma distância entre 0,39 e
 2,4~m do participante.
 
-\emph{Interpretação.} A ausência de recuos, somada à predominância do
+\emph{Interpretação.} Antes de tudo, a ausência de recuos não significa
+ausência de medo: o recuo depende de a pessoa se deslocar, e, no modo de
+uso dos testes, o deslocamento foi pouco usado
+(Seção~\ref{sec:res-niveis}). Feita essa ressalva, a ausência de recuos, somada à predominância do
 desvio do olhar, sugere que, diante do animal que se aproxima, os
 participantes reagiram pelo olhar, e não pelo corpo. Esse é justamente o
 tipo de comportamento que a literatura usa como indicador de esquiva:
@@ -342,7 +350,9 @@ A leitura, contudo, exige cautela. Um animal aos pés fica abaixo do
 campo de visão de quem olha para a frente; ``desviar o olhar'' pode
 significar apenas não ter abaixado a cabeça, e não evitar o animal. No
 bote, a permanência é em parte consequência do próprio desenho, já que
-o bote só acontece quando o participante encara o animal. As 22
+o bote só acontece quando o participante encara o animal; os nove botes
+mostram que o mecanismo funcionou, mas não indicam aumento nem redução do
+medo. As 22
 ocasiões em que o participante desviou o olhar depois de o animal
 perceber são, por isso, um registro mais informativo do que a reação ao
 bote.
@@ -366,7 +376,10 @@ que têm sessão do Nível~5 com métricas registradas (P04, 5; P08, 4; P02,
 a distâncias entre 0,23 e 0,88~m do animal. Houve ainda 11 tentativas de
 toque fora do alcance, isto é, 44\% das 25 tentativas.
 
-\emph{Interpretação.} O toque funcionou e foi procurado por todos os que
+\emph{Interpretação.} Os 14 toques mostram que a funcionalidade de
+interação foi usada, e não comprovam o enfrentamento de um medo: tocar
+um animal virtual, em um evento e por curiosidade, não equivale a uma
+aproximação terapêutica. O toque funcionou e foi procurado por todos os que
 têm o último nível registrado, inclusive por participantes com nota máxima de
 medo. A proporção de tentativas fora do alcance indica que o limite de
 1~m não é evidente para quem usa o sistema, um problema de usabilidade a
@@ -523,11 +536,14 @@ questão que os dados não resolvem.
 
 \paragraph{Diferenças entre os níveis.} A distância mínima diminuiu com o
 nível, por construção. As demais medidas não mostraram tendência
-consistente, e, como cada nível reuniu animais e participantes
-diferentes e a progressão não foi seguida, as diferenças observadas não
-podem ser atribuídas ao nível. A comparação entre níveis, que é a
-pergunta central de um sistema de exposição gradual, exige que os mesmos
-participantes percorram os níveis em ordem, com tempo mínimo em cada um.
+consistente, e, como cada nível reuniu participantes, animais e
+aparelhos diferentes e a progressão não foi seguida, as diferenças
+observadas não podem ser atribuídas ao nível. A comparação entre níveis,
+que é a pergunta central de um sistema de exposição gradual, exige que os
+mesmos participantes percorram os níveis em ordem, com tempo mínimo em
+cada um e no mesmo aparelho; uma evolução do protótipo pode implementar
+essa progressão conduzida, pelo próprio sistema ou pelo procedimento de
+avaliação.
 
 \paragraph{Contribuição das métricas.} As métricas e as janelas de
 reação permitiram descrever o que aconteceu nos poucos segundos em que
@@ -539,6 +555,40 @@ acompanhada dos números que a decidiram permitiu, também, identificar o
 artefato de altura e descartar a única classificação de recuo. Por
 outro lado, medidas desenhadas para o movimento da pessoa (aproximação,
 afastamento, recuos) quase não variaram, porque houve pouco movimento.
+
+\paragraph{Síntese da interpretação.} A Tabela~\ref{tab:res-sintese}
+reúne, para os principais resultados, o que foi observado, o que os
+dados sugerem e o que não pode ser concluído a partir deles.
+
+\begin{table}[htbp]
+\centering
+\caption{Síntese: o que foi observado, o que os dados sugerem e o que não se pode concluir.}
+\label{tab:res-sintese}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{4.5cm}>{\raggedright\arraybackslash}p{5.4cm}}
+\toprule
+\textbf{Observado} & \textbf{O que os dados sugerem} & \textbf{O que não se pode concluir} \\
+\midrule
+6 participantes, 35 sessões e 635 eventos gravados e exportados & a coleta funcionou em uso real & que o sistema funcione igualmente em outros aparelhos e contextos \\ \addlinespace[3pt]
+distância mínima menor nos níveis mais altos & a gradação de distância programada chegou ao participante & que os participantes tenham se aproximado por vontade própria \\ \addlinespace[3pt]
+nenhum recuo nas 80 chegadas aos pés & reação mais pelo olhar do que pelo corpo & ausência de medo (o deslocamento foi pouco usado) \\ \addlinespace[3pt]
+desvio do olhar em 60\% das chegadas aos pés & possível evitação pelo olhar & esquiva: o animal aos pés fica abaixo do campo de visão \\ \addlinespace[3pt]
+9 botes, todos com a reação ``permaneceu'' & o mecanismo do bote funcionou & aumento ou redução do medo \\ \addlinespace[3pt]
+14 toques e 11 tentativas fora do alcance & a interação foi usada; o alcance não é evidente & enfrentamento do medo \\ \addlinespace[3pt]
+progressão não seguida pela maioria & a gradação precisa ser conduzida & efeito do nível sobre as medidas \\ \addlinespace[3pt]
+2 questionários: usabilidade de 5 a 10, presença de 6 e 8, desconforto físico de 5 e 8 & indícios de uso viável e de desconforto físico a acompanhar & a percepção da amostra (2 de 6) \\ \addlinespace[3pt]
+\bottomrule
+\end{tabular}
+\par\vspace{2pt}
+{\footnotesize No item de desconforto físico, nota alta significa mais desconforto.\\
+Fonte: dados da pesquisa (2026).}
+\end{table}
+
+O que limita essa interpretação, em todas as linhas, é o mesmo conjunto
+de condições: amostra pequena e homogênea, coleta em evento aberto, uso
+livre dos níveis, sessões curtas, poucos questionários finais e os
+problemas de registro da Tabela~\ref{tab:res-qualidade}.
 
 \paragraph{O que se esperava e o que se observou.} Esperava-se que os
 participantes interagissem de forma intuitiva com o ambiente, que os

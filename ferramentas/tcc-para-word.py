@@ -118,12 +118,13 @@ def preparar(texto):
     texto = re.sub(r'\\rule\{[^}]*\}\{[^}]*\}', '\\\\_\\\\_\\\\_\\\\_\\\\_\\\\_\\\\_\\\\_\\\\_\\\\_', texto)
     # marcadores entre colchetes ([ler], [N], [COMPLETAR...]): o pandoc os
     # leria como argumento opcional e os apagaria
-    texto = re.sub(r'\[((?:ler|N|COMPLETAR|ESCREVER|TO COMPLETE|CONFERIR)[^\[\]]*)\]', r'{[}\1{]}', texto)
+    texto = re.sub(r'\[((?:ler|N|COMPLETAR|ESCREVER|TO COMPLETE|CONFERIR|PREENCHER)[^\[\]]*)\]', r'{[}\1{]}', texto)
     texto = re.sub(r'\\addcontentsline\{[^}]*\}\{[^}]*\}\{[^}]*\}', '', texto)
     texto = texto.replace('\\newpage', '\n\n\\begin{quebra}\\end{quebra}\n\n')
     for c in ['\\begingroup', '\\endgroup', '\\singlespacing', '\\raggedright', '\\small', '\\footnotesize']:
         texto = texto.replace(c, '')
     texto = re.sub(r'\\setlength\{[^}]*\}\{[^}]*\}', '', texto)
+    texto = re.sub(r'\\addlinespace(\[[^\]]*\])?', '', texto)   # o pandoc o lê mal e come o número seguinte
     texto = re.sub(r'\\vspace\*?\{[^}]*\}', '', texto)
     return texto
 

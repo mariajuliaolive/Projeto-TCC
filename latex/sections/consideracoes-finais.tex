@@ -7,66 +7,85 @@ Virtual, executável no navegador, que simulasse cenários com animais
 associados a fobias específicas, organizados em níveis progressivos de
 exposição, como ferramenta de apoio a processos de exposição gradual, e
 avaliar a sua usabilidade, a imersão percebida e a percepção dos
-participantes. O protótipo foi desenvolvido com cinco animais, quatro
-cenários e cinco níveis, funciona no computador, no celular, no celular
-encaixado em óculos de baixo custo e em óculos de Realidade Virtual,
-registra sessões, eventos e métricas de comportamento em banco de dados
-e oferece uma área do pesquisador para acompanhar e exportar esses
-dados.
+participantes.
 
-Os testes com seis participantes permitem separar três níveis de
-afirmação. O que os dados sustentam, como fato, é que o sistema
-funcionou em uso real: os participantes fizeram 35 sessões nos cinco
-níveis, os comportamentos previstos dos animais ocorreram durante as
-sessões, a interação por toque foi usada por todos os que tiveram o
-último nível registrado, e os dados de cada sessão foram gravados e
-recuperados pela exportação. Os dados mostram também que os
-participantes se deslocaram pouco, não recuaram diante dos animais que
-chegaram aos pés e, na maior parte dessas chegadas, desviaram o olhar;
-que a progressão dos níveis não foi seguida; e que o relato de
-desconforto e o questionário final foram pouco usados.
+\paragraph{O protótipo desenvolvido.} O objetivo de desenvolvimento foi
+alcançado. O protótipo integra tecnologias web e de Realidade Virtual
+(HTML5, CSS3 e JavaScript; A-Frame e Three.js sobre WebGL; WebXR; Web
+Audio) e funciona no computador, no celular, no celular encaixado em
+óculos de baixo custo e em óculos de Realidade Virtual, sem instalação.
+Implementa os cinco animais (cobra, rato, barata, aranha e sapo) em
+quatro cenários e os cinco níveis de exposição, com variação de
+distância, quantidade, movimento e interação, e com comportamentos
+próprios de cada espécie, inclusive a ida até os pés, o bote e a
+passagem perto do rosto. Registra sessões, eventos e métricas de
+comportamento, integrados a um banco PostgreSQL por meio do Supabase,
+com políticas de acesso que só permitem inserir a partir da aplicação e
+ler a partir da área do pesquisador, que acompanha e exporta os dados.
+O funcionamento foi verificado por testes automatizados e confirmado em
+uso real: na coleta, seis participantes fizeram 35 sessões, e os 635
+eventos registrados foram recuperados pela exportação.
 
-O que os dados permitem interpretar, com cautela, é que os participantes
-reagiram aos estímulos sobretudo pelo olhar, e que a gradação de
-intensidade precisa ser conduzida, e não apenas oferecida, para que o
-sistema sirva a uma exposição gradual. Os dois questionários finais
-indicam usabilidade e presença de moderadas a altas e chamam a atenção
-para o desconforto físico, que precisa ser acompanhado.
+\paragraph{A avaliação exploratória.} O objetivo de avaliação foi
+atendido apenas em parte. A avaliação realizada é exploratória: seis
+voluntários, todos homens, em um evento aberto ao público, com escolha
+livre dos animais e dos níveis, e somente dois questionários finais.
+Com isso, a usabilidade, a imersão e a presença têm apenas indícios, de
+dois participantes, e os recursos sonoros, embora implementados, quase
+não foram usados (o som ficou desligado em 32 das 35 sessões). O
+registro do aparelho também se mostrou pouco confiável, o que impediu a
+comparação entre computador, celular, VR Box e óculos.
 
-O que permanece como hipótese é a contribuição do sistema para o
-enfrentamento do medo. A hipótese do trabalho
-(Seção~\ref{sec:hipotese}) não pode ser considerada verificada: os
-testes foram de sessão única, curta, com amostra pequena e homogênea, sem
-grupo de controle e sem participantes selecionados por ter fobia. Os
-resultados apontam a viabilidade técnica do protótipo como recurso
-complementar, na posição discutida na fundamentação
-(Seção~\ref{sec:fundamentacao}), e não constituem evidência de eficácia
+\paragraph{O que os resultados permitem afirmar.} Separam-se três níveis
+de afirmação. Como fato, os dados mostram que o sistema funcionou nos
+cinco níveis; que os comportamentos programados dos animais ocorreram
+(80 chegadas aos pés, 24 passagens de baratas perto do rosto, 9 botes);
+que a interação por toque foi usada (14 toques); que os participantes se
+deslocaram pouco, não recuaram diante dos animais aos pés e, na maior
+parte dessas chegadas, desviaram o olhar; e que a progressão dos níveis
+não foi seguida pela maioria. Como interpretação, os dados sugerem que
+os participantes reagiram aos estímulos sobretudo pelo olhar, e que a
+gradação precisa ser conduzida, e não apenas oferecida, para que o
+sistema sirva a uma exposição gradual; os dois questionários indicam
+uso viável e chamam a atenção para o desconforto físico. Como hipótese,
+permanece a contribuição do sistema para o enfrentamento do medo: a
+hipótese do trabalho (Seção~\ref{sec:hipotese}) não pode ser considerada
+verificada, e os resultados não constituem evidência de eficácia
 terapêutica. O sistema não realiza diagnóstico nem substitui o
 acompanhamento profissional.
 
-A principal contribuição do trabalho, para a Ciência da Computação, está
-na implementação de um ambiente de exposição graduável que roda no
-navegador, sem instalação, com animais pouco estudados na literatura de
+\paragraph{Contribuição.} A contribuição do trabalho, para a Ciência da
+Computação, está na implementação de um ambiente de exposição graduável
+que roda no navegador, com animais pouco estudados na literatura de
 Realidade Virtual (rato, barata e sapo), e na coleta estruturada de
 medidas de comportamento, com as regras de cada classificação gravadas
 junto dos números que a decidiram. Essa transparência mostrou o seu
 valor na própria análise, ao permitir identificar e descartar
 classificações produzidas por falhas de medição.
 
-\paragraph{Trabalhos futuros.} A partir dos resultados, propõem-se: um
-modo de estudo que conduza a progressão dos níveis, com tempo mínimo em
-cada um; a correção do artefato de altura da câmera e o registro
-confiável do dispositivo; a solicitação do relato de desconforto em
-momentos definidos e a aplicação do questionário final como etapa da
-sessão; a indicação do alcance do toque e maior evidência do controle de
-deslocamento; e novos testes com amostra maior e mais diversa, incluindo
-estudantes de Psicologia, com o som ativado e com todos os animais e
-recursos. Permanecem, ainda, os aprimoramentos já identificados durante
-o desenvolvimento: o rastreamento das mãos pela câmera do aparelho, para
-que o toque seja um gesto e não uma seleção; o uso de gravações reais em
-lugar de sons sintetizados; a apresentação dos animais pequenos em
-escala real; e a validação dos questionários. Estudos sobre eficácia
-terapêutica, com participantes com fobia diagnosticada, acompanhamento
-ao longo de várias sessões, condução profissional e aprovação em Comitê
-de Ética em Pesquisa, estão fora do escopo deste trabalho e constituem
-o seu desdobramento natural.
+\paragraph{Melhorias necessárias e trabalhos futuros.} A partir dos
+resultados, propõem-se:
+\begin{itemize}
+  \item ampliar e diversificar a amostra, incluindo estudantes de
+  Psicologia e participantes de ambos os sexos;
+  \item aplicar os níveis de forma controlada, com um modo de estudo que
+  conduza a progressão e exija tempo mínimo em cada nível;
+  \item melhorar o deslocamento no ambiente e torná-lo mais evidente ao
+  participante;
+  \item corrigir as limitações de rastreamento (a variação brusca da
+  altura da câmera e o registro do aparelho);
+  \item aprimorar a experiência imersiva: realismo dos cenários, uso
+  efetivo do som, gravações reais em lugar de sons sintetizados,
+  animais pequenos em escala real e rastreamento das mãos, para que o
+  toque seja um gesto e não uma seleção;
+  \item aumentar a participação no questionário final, apresentando-o
+  como etapa da sessão, e solicitar o relato de desconforto em momentos
+  definidos;
+  \item acompanhar o desconforto físico relatado antes de sessões mais
+  longas;
+  \item validar os questionários empregados;
+  \item caso se pretenda investigar eficácia clínica, conduzir estudos
+  com participantes com fobia diagnosticada, acompanhamento profissional,
+  várias sessões e aprovação ética apropriada, o que está fora do escopo
+  deste trabalho.
+\end{itemize}
