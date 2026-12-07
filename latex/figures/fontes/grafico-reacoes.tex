@@ -1,0 +1,23 @@
+\documentclass[border=4pt]{standalone}
+\input{estilo}
+\begin{document}
+\begin{tikzpicture}
+% Proporção de cada reação por momento-chave (janelas de reação).
+% Pés: 80 (0 recuou, 48 desviou, 32 permaneceu); rosto: 24 (1, 13, 10);
+% bote: 9 (0, 0, 9).
+\begin{axis}[
+  width=12cm, height=5.2cm, xbar stacked, bar width=14pt, barra,
+  xmin=0, xmax=100, xlabel={Proporção das janelas (\%)},
+  ytick={1,2,3}, yticklabels={{Bote (n = 9)},{Passagem pelo rosto (n = 24)},{Animal aos pés (n = 80)}},
+  y dir=reverse, enlarge y limits=0.3,
+  legend style={at={(0.5,-0.38)}, anchor=north, legend columns=3},
+  xmajorgrids, grid style={gray!20},
+  /pgf/number format/use comma,
+]
+\addplot[fill=vinho, draw=none] coordinates {(0,1) (4.2,2) (0,3)};
+\addplot[fill=laranja, draw=none] coordinates {(0,1) (54.2,2) (60,3)};
+\addplot[fill=azul, draw=none] coordinates {(100,1) (41.7,2) (40,3)};
+\legend{recuou, desviou o olhar, permaneceu}
+\end{axis}
+\end{tikzpicture}
+\end{document}

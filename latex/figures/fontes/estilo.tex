@@ -1,0 +1,23 @@
+% Estilo comum dos gráficos dos resultados (pgfplots).
+% Os números de cada gráfico foram calculados a partir da exportação
+% da área do pesquisador de 07/12/2026 (exposicao_vr_tudo_2026-12-07.json)
+% e estão escritos em cada arquivo, junto do gráfico.
+\usepackage[scaled]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots}
+\definecolor{azul}{HTML}{2F6DB5}
+\definecolor{laranja}{HTML}{D9772B}
+\definecolor{cinza}{HTML}{9AA3AD}
+\definecolor{verde}{HTML}{3A9A6B}
+\definecolor{vinho}{HTML}{9C3D54}
+\pgfplotsset{
+  every axis/.append style={font=\small, axis line style={gray!70}, tick style={gray!70},
+    /pgf/number format/assume math mode=true, /pgf/number format/use comma,
+    legend cell align=left},
+  every axis legend/.append style={draw=none, fill=none, font=\small},
+  barra/.style={legend image code/.code={\fill[##1] (0cm,-0.1cm) rectangle (0.32cm,0.12cm);}},
+}

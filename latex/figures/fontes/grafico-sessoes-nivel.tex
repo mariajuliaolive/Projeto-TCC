@@ -1,0 +1,35 @@
+\documentclass[border=4pt]{standalone}
+\input{estilo}
+\begin{document}
+\begin{tikzpicture}
+% (a) sessões por nível, pela forma de encerramento
+\begin{axis}[
+  name=a, width=7.6cm, height=6.2cm, ybar stacked, bar width=15pt, barra,
+  ymin=0, ymax=15, ytick={0,3,6,9,12,15},
+  xtick={1,2,3,4,5}, xticklabels={N1,N2,N3,N4,N5},
+  ylabel={Sessões}, title={(a) Sessões por nível},
+  legend style={at={(0.5,-0.2)}, anchor=north, legend columns=2},
+  ymajorgrids, grid style={gray!20},
+]
+\addplot[fill=azul, draw=none] coordinates {(1,2) (2,3) (3,5) (4,4) (5,2)};
+\addplot[fill=laranja, draw=none] coordinates {(1,0) (2,0) (3,1) (4,4) (5,11)};
+\addplot[fill=vinho, draw=none] coordinates {(1,0) (2,0) (3,0) (4,1) (5,0)};
+\addplot[fill=cinza, draw=none] coordinates {(1,0) (2,1) (3,0) (4,0) (5,1)};
+\legend{avançou ou concluiu, página fechada, botão Sair, sem métricas}
+\end{axis}
+% (b) tempo total e mediana da duração por nível
+\begin{axis}[
+  at={(a.east)}, anchor=west, xshift=1.6cm,
+  width=7.6cm, height=6.2cm, ybar, bar width=15pt, barra,
+  ymin=0, ymax=15, ytick={0,3,6,9,12,15},
+  xtick={1,2,3,4,5}, xticklabels={N1,N2,N3,N4,N5},
+  ylabel={Minutos}, title={(b) Tempo total no nível},
+  nodes near coords, nodes near coords style={font=\scriptsize},
+  every node near coord/.append style={/pgf/number format/.cd, fixed, precision=1, use comma},
+  ymajorgrids, grid style={gray!20},
+]
+% 143,2 s; 114,7 s; 372,6 s; 230,5 s; 802,4 s
+\addplot[fill=azul, draw=none] coordinates {(1,2.39) (2,1.91) (3,6.21) (4,3.84) (5,13.37)};
+\end{axis}
+\end{tikzpicture}
+\end{document}

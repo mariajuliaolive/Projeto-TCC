@@ -1,0 +1,568 @@
+%===================== RESULTADOS E DISCUSSÃO =====================
+\section{Resultados e discussão}
+\label{sec:resultados}
+
+% Todos os números desta seção foram calculados a partir da exportação
+% completa da área do pesquisador de 07/12/2026
+% (exposicao_vr_tudo_2026-12-07.json, sem e-mail e sem data de
+% nascimento). Nenhum valor foi estimado ou completado. Os gráficos são
+% gerados por latex/figures/fontes/compilar.sh, com os números escritos
+% em cada arquivo-fonte.
+
+Esta seção apresenta os dados registrados nos testes com participantes e
+os discute à luz dos objetivos e da fundamentação teórica. Os dados vêm
+da exportação completa da área do pesquisador (arquivo JSON) gerada em 7
+de dezembro de 2026, que reúne seis participantes, as sessões de cada um
+(cada sessão corresponde a uma passagem por um nível) com as respectivas
+métricas, medidas extras, reações e eventos. O banco continha 37
+sessões, das quais 35 estão associadas a esses seis participantes; as
+duas restantes não têm participante associado e ficaram fora da análise.
+As 35 sessões ocorreram entre 30 de novembro e 2 de dezembro de 2026 e
+somam 635 eventos. Os participantes são identificados apenas pelo código
+gerado pelo sistema; os códigos não são contínuos (não há P03 nem P05)
+porque esses registros não constam da exportação.
+
+Dado o tamanho da amostra, a análise é exclusivamente descritiva:
+contagens, proporções, medianas e médias. Não se aplicou teste
+estatístico, e nenhuma diferença relatada deve ser lida como
+generalizável. Nas médias de medidas que são frações do tempo (tempo
+olhando, tempo de costas) ou taxas (agitação), cada sessão pesa
+proporcionalmente à sua duração, para que sessões de poucos segundos
+não tenham o mesmo peso de sessões de minutos. Ao longo da seção,
+separam-se os resultados observados, que são o que os registros mostram,
+das interpretações, que são leituras possíveis desses resultados e vêm
+identificadas como tal.
+
+\subsection{Caracterização dos participantes}
+\label{sec:res-participantes}
+
+Participaram seis pessoas, todas do sexo masculino, com idades entre 25
+e 47 anos (média de 33,7 anos): três na faixa de 25 a 29 anos, uma na de
+30 a 39 e duas na de 40 anos ou mais. Quatro declararam o curso de
+Ciência da Computação e duas, outro curso; nenhuma declarou Psicologia.
+Cinco já haviam usado óculos de Realidade Virtual; apenas P08 não. A
+Tabela~\ref{tab:participantes} resume o perfil declarado e a
+participação de cada um.
+
+\begin{table}[htbp]
+\centering
+\caption{Perfil declarado e participação de cada participante.}
+\label{tab:participantes}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{1.7cm}>{\raggedright\arraybackslash}p{1.9cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{1.7cm}>{\raggedright\arraybackslash}p{1.7cm}>{\raggedright\arraybackslash}p{1.5cm}}
+\toprule
+\textbf{Código} & \textbf{Faixa etária} & \textbf{Curso} & \textbf{Animal-alvo (medo, 0 a 5)} & \textbf{Rastreio (0 a 40)} & \textbf{N.º de sessões} & \textbf{Tempo (min)} \\
+\midrule
+P01 & 40 ou mais & Computação & cobra (5) & 31 & 6 & 5,5 \\
+P02 & 30 a 39 & Computação & cobra* (3) & 12 & 4 & 2,5 \\
+P04 & 25 a 29 & outro & cobra (5) & 30 & 5 & 2,7 \\
+P06 & 25 a 29 & Computação & cobra (3) & 9 & 8 & 5,9 \\
+P07 & 25 a 29 & Computação & barata (5) & 32 & 2 & 4,8 \\
+P08 & 40 ou mais & outro & cobra* (1) & 16 & 10 & 6,3 \\
+\bottomrule
+\end{tabular}
+\par\vspace{2pt}
+{\footnotesize * animal-alvo escolhido pelo participante em empate na maior nota. Tempo: soma da duração medida das sessões.\\
+Fonte: dados da pesquisa (2026).}
+\end{table}
+
+O animal-alvo, aquele a que o participante deu a maior nota de medo no
+cadastro, foi a cobra para cinco participantes (dois deles por escolha,
+em empate) e a barata para um. Três participantes deram ao animal-alvo
+a nota máxima (5); os demais, 3, 3 e 1. As somas do questionário de
+rastreio variaram de 9 a 32 pontos, em 40 possíveis, e cinco
+participantes declararam alguma experiência marcante com animais. Esses
+valores são autorrelato e, como explicado na
+Seção~\ref{sec:avaliacao}, servem para descrever a amostra, e não para
+diagnosticar.
+
+\emph{Interpretação.} A amostra é pequena, de conveniência e homogênea:
+apenas homens, na maioria estudantes de Computação e com experiência
+prévia em Realidade Virtual. A ausência de estudantes de Psicologia,
+previstos no planejamento, retira da avaliação o olhar sobre a
+adequação do procedimento. Como nenhum participante foi selecionado por
+ter fobia, os resultados descrevem o uso do protótipo por pessoas com
+diferentes graus de medo declarado, e não por uma população clínica.
+
+\subsection{Percurso pelos níveis}
+\label{sec:res-percurso}
+
+As 35 sessões se distribuem de forma desigual entre os animais e os
+níveis. A cobra concentrou 20 sessões (cinco participantes); o rato, 5
+(um participante); a aranha, 6 (um participante); a barata, 4 (dois
+participantes); o sapo não foi escolhido por nenhum participante. Duas
+sessões não têm métricas registradas (o nível foi aberto, mas a linha de
+métricas não chegou ao banco), de modo que as medidas a seguir referem-se
+às 33 sessões restantes. Elas somam 1.663~s (27,7~min) de cena, dos
+quais 1.630~s (98\%) com ao menos um animal visível; o tempo por
+participante variou de 2,5 a 6,3~min (média de 4,6~min). Doze sessões
+(36\%) duraram menos de 10~s, e nove (27\%) duraram 60~s ou mais. A
+Tabela~\ref{tab:percurso} mostra a sequência de cada participante.
+
+\begin{table}[htbp]
+\centering
+\caption{Sequência de sessões de cada participante, na ordem em que ocorreram.}
+\label{tab:percurso}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{12.0cm}}
+\toprule
+\textbf{Código} & \textbf{Sessões: animal e nível (duração, forma de encerramento)} \\
+\midrule
+P01 & C2 (33~s, A); C3 (152~s, A); C4 (44~s, F); C4 (90~s, S); C4 (9~s, A); C5 (sem métricas) \\
+P02 & C2 (77~s, A); C3 (10~s, A); C4 (8~s, A); C5 (57~s, F) \\
+P04 & C3 (46~s, F); C3 (36~s, A); C4 (21~s, A); C5 (55~s, F); C5 (6~s, A) \\
+P06 & R1 (34~s, A); R2 (5~s, A); R3 (3~s, A); R4 (3~s, A); R5 (133~s, F); C3 (127~s, A); C4 (43~s, F); C4 (8~s, F) \\
+P07 & B5 (35~s, F); B5 (253~s, A) \\
+P08 & B5 (15~s, F); B5 (100~s, F); C5 (10~s, F); C5 (118~s, F); A5 (7~s, F); A5 (9~s, F); A5 (6~s, F); A4 (5~s, F); A1 (109~s, A); A2 (sem métricas) \\
+\bottomrule
+\end{tabular}
+\par\vspace{2pt}
+{\footnotesize Animais: C = cobra; R = rato; B = barata; A = aranha. Encerramento: A = avançou para o nível seguinte ou concluiu o Nível~5; F = a página foi fechada ou recarregada; S = botão Sair.\\
+Fonte: dados da pesquisa (2026).}
+\end{table}
+
+A ordem crescente dos níveis, prevista no roteiro da avaliação
+(Seção~\ref{sec:avaliacao}), foi seguida por apenas um participante, e
+mesmo assim de forma muito rápida: P06 começou pelo Nível~1 com o rato e
+passou pelos Níveis~2, 3 e 4 em 5, 3 e 3~s. Dois participantes
+começaram pelo Nível~2 (P01 e P02), um pelo Nível~3 (P04) e dois
+diretamente pelo Nível~5 (P07 e P08). O Nível~5 reuniu 13 das 33
+sessões com métricas e 48\% do tempo total
+(Figura~\ref{fig:sessoes-nivel}).
+
+\begin{figure}[htbp]
+\centering
+\caption{Sessões por nível, pela forma de encerramento (a), e tempo total de cena em cada nível (b).}
+\label{fig:sessoes-nivel}
+\includegraphics[width=\textwidth]{figures/grafico-sessoes-nivel.png}
+\par\vspace{2pt}
+{\footnotesize Fonte: dados da pesquisa (2026).}
+\end{figure}
+
+Quanto ao encerramento, 16 sessões terminaram com o participante
+avançando para o nível seguinte ou concluindo o Nível~5, 16 terminaram
+com o fechamento ou o recarregamento da página, uma terminou pelo botão
+Sair e duas não têm registro. No Nível~5, 11 das 13 sessões com
+métricas terminaram com a página fechada. O percurso de P08 chama a
+atenção por ir no sentido inverso ao previsto: depois de sessões no
+Nível~5 com a barata e a cobra, o participante abriu três vezes o
+Nível~5 da aranha, encerrando cada uma em 6 a 9~s, passou pelo Nível~4
+(5~s) e permaneceu 109~s no Nível~1, que concluiu. Nas três sessões
+curtas do Nível~5 da aranha, a menor distância registrada até o animal
+foi de 3,8~m, ou seja, a aranha ainda não havia se aproximado quando a
+página foi fechada.
+
+\emph{Interpretação.} O sistema permite escolher qualquer nível, e os
+participantes usaram essa liberdade para explorar, em vez de percorrer a
+progressão. Isso tem duas consequências. Para a avaliação, as
+diferenças entre níveis misturam animal, participante e nível, e não
+podem ser atribuídas ao nível. Para o propósito do protótipo, mostra que
+a gradação, princípio central da exposição gradual
+(Seção~\ref{sec:fundamentacao}), não se sustenta apenas por estar
+disponível: se o objetivo for uma progressão, ela precisa ser conduzida
+pelo procedimento ou pelo próprio sistema. O fechamento da página como
+forma mais comum de saída nos níveis mais altos não tem, nos dados, um
+motivo identificável: pode indicar desejo de interromper, troca de
+animal ou de nível pelo navegador, ou simples recarregamento. Por isso,
+o fato de uma sessão não estar ``concluída'' não foi tratado como medida
+de tolerância. O percurso decrescente de P08 é compatível com a busca de
+uma intensidade menor, mas essa é uma hipótese que os registros, sozinhos,
+não confirmam.
+
+\subsection{Comportamento registrado por nível}
+\label{sec:res-niveis}
+
+A Tabela~\ref{tab:res-niveis} apresenta as métricas por nível. A
+Figura~\ref{fig:distancia} compara, em cada sessão, a menor distância
+registrada até um animal visível com a distância do nível, que é a
+distância a que os animais param por conta própria.
+
+\begin{table}[htbp]
+\centering
+\caption{Métricas por nível de exposição (33 sessões com métricas).}
+\label{tab:res-niveis}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{1.4cm}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{1.4cm}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{1.3cm}}
+\toprule
+\textbf{Nível} & \textbf{Sessões (partic.)} & \textbf{Duração mediana (s)} & \textbf{Tempo total (min)} & \textbf{Distância do nível (m)} & \textbf{Dist. mínima (m)} & \textbf{Olhando} & \textbf{Agitação (°/s)} & \textbf{De costas} \\
+\midrule
+1 & 2 (2) & 71,6 & 2,4 & 2,60 a 3,20 & 3,60 & 0,22 & 29,1 & 0,29 \\
+2 & 3 (3) & 32,9 & 1,9 & 2,17 a 3,61 & 3,64 & 0,52 & 35,1 & 0,25 \\
+3 & 6 (4) & 40,7 & 6,2 & 2,17 a 3,61 & 3,85 & 0,67 & 26,7 & 0,08 \\
+4 & 9 (5) & 8,6 & 3,8 & 1,20 a 2,14 & 2,32 & 0,65 & 34,6 & 0,09 \\
+5 & 13 (5) & 35,0 & 13,4 & 0,75 a 1,30 & 1,29 & 0,67 & 33,2 & 0,26 \\
+\bottomrule
+\end{tabular}
+\par\vspace{2pt}
+{\footnotesize Dist. mínima: mediana, por sessão, da menor distância até um animal visível. Olhando: fração do tempo com um animal no cone de 30° do olhar. De costas: fração do tempo com o animal mais próximo atrás da pessoa. Olhando, agitação e de costas: médias ponderadas pela duração. De costas: só as 28 sessões com o resumo extra (as de P01 foram feitas na versão anterior, que não o gravava). A distância do nível varia com o animal.\\
+Fonte: dados da pesquisa (2026).}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\caption{Menor distância registrada até um animal visível, em função da distância do nível, por sessão.}
+\label{fig:distancia}
+\includegraphics[width=0.85\textwidth]{figures/grafico-distancia.png}
+\par\vspace{2pt}
+{\footnotesize Pontos sobre a linha tracejada: a pessoa ficou onde os animais param; abaixo dela: a pessoa chegou mais perto; acima: o animal não chegou à distância do nível durante a sessão.\\
+Fonte: dados da pesquisa (2026).}
+\end{figure}
+
+A distância mínima acompanhou a distância do nível: a mediana caiu de
+3,6 a 3,9~m nos Níveis~1 a 3 para 2,3~m no Nível~4 e 1,3~m no Nível~5.
+Em 19 das 33 sessões, a distância mínima ficou a menos de 0,5~m da
+distância do nível; nas outras 14, ficou mais de 0,5~m acima dela, e
+em nenhuma ficou mais de 0,5~m abaixo. A pessoa esteve mais perto de um
+animal do que a distância do nível, o que só ela pode provocar, em seis
+sessões de cinco participantes, por no máximo 22,7\% do tempo (P04, no
+Nível~5 da cobra, sessão em que se aproximou 0,78~m do animal). O
+deslocamento dos participantes foi pequeno: a mediana do caminho
+percorrido por sessão foi de 0,27~m, dez sessões não tiveram
+deslocamento algum, e o recuo (afastamento de pelo menos 15~cm) ocorreu
+uma única vez nas 33 sessões.
+
+O tempo olhando os animais foi menor no Nível~1 (0,22) do que nos
+demais (0,52 a 0,67). A agitação da cabeça ficou entre 27 e 35~°/s em
+todos os níveis, sem tendência. O tempo de costas para o animal mais
+próximo foi maior nos Níveis~1 (0,29) e~5 (0,26) do que nos Níveis~3 e~4
+(0,08 e 0,09). A latência de detecção só pôde ser calculada em sete
+sessões, as que tiveram animais surgindo durante o nível, e variou de
+0,04 a 14,9~s. A interação por toque, disponível apenas no Nível~5,
+foi usada pelos cinco participantes que têm sessão do Nível~5 com
+métricas registradas, com 14 toques ao todo (Seção~\ref{sec:res-interacao}).
+
+\emph{Interpretação.} A redução da distância mínima entre os níveis é,
+antes de tudo, efeito do próprio projeto: os animais param na distância
+do nível, e os participantes pouco se moveram. Ela confirma que a
+gradação de distância implementada chegou de fato ao participante, mas
+não diz, por si, que a pessoa buscou ou evitou a proximidade. As medidas
+da própria pessoa (aproximação, afastamento, recuos) foram quase todas
+nulas, e o deslocamento pequeno sugere que, no modo de uso dos testes, o
+deslocamento pelo ambiente foi pouco usado ou pouco percebido, o que
+uma resposta aberta também indica (Seção~\ref{sec:res-questionario}).
+O menor tempo olhando no Nível~1 é compatível com o desenho do nível, em
+que um único animal surge ao longe. As diferenças de agitação e de tempo
+de costas não podem ser atribuídas ao nível, porque cada nível reúne
+animais e participantes diferentes.
+
+\subsection{Reações nos momentos-chave}
+\label{sec:res-reacoes}
+
+Os momentos em que um animal vem até a pessoa ocorreram em grande
+número. Os animais partiram 92 vezes em direção aos pés de um
+participante e chegaram 80 vezes; houve 24 passagens de baratas perto
+do rosto e 9 botes. Nenhuma janela de reação de armário foi aberta, pois
+nenhum participante abriu um armário com baratas. A
+Tabela~\ref{tab:res-reacoes} e a Figura~\ref{fig:reacoes} resumem as
+reações registradas.
+
+\begin{table}[htbp]
+\centering
+\caption{Reações registradas nos momentos-chave.}
+\label{tab:res-reacoes}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{1.4cm}>{\raggedright\arraybackslash}p{1.6cm}}
+\toprule
+\textbf{Momento} & \textbf{Janelas} & \textbf{Recuou} & \textbf{Desviou o olhar} & \textbf{Permaneceu} & \textbf{Sobres\-saltos} & \textbf{Olhando (média)} & \textbf{Distância mínima (m)} \\
+\midrule
+Animal aos pés & 80 & 0 & 48 (60\%) & 32 (40\%) & 5 & 0,34 & 0,33 \\
+Passagem pelo rosto & 24 & 1* & 13 (54\%) & 10 (42\%) & 1 & 0,28 & 0,17 \\
+Bote & 9 & 0 & 0 & 9 (100\%) & 0 & 0,77 & 0,79 \\
+\bottomrule
+\end{tabular}
+\par\vspace{2pt}
+{\footnotesize * classificação produzida por um artefato de medição, e não por movimento do participante (Seção~\ref{sec:res-qualidade}).\\
+Fonte: dados da pesquisa (2026).}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\caption{Proporção de cada reação, por momento-chave.}
+\label{fig:reacoes}
+\includegraphics[width=0.9\textwidth]{figures/grafico-reacoes.png}
+\par\vspace{2pt}
+{\footnotesize Fonte: dados da pesquisa (2026).}
+\end{figure}
+
+\paragraph{Animal aos pés.} Em nenhuma das 80 chegadas aos pés houve
+recuo: o afastamento médio foi de 1,4~cm. A reação predominante foi
+desviar o olhar (60\%), e a fração média da janela olhando o animal foi
+de 0,34. Houve sobressalto em 5 janelas. O índice de permanência aos pés
+(Seção~\ref{sec:variaveis}) teve média de 75, em 100. O padrão variou
+entre participantes (Figura~\ref{fig:pes-participante}): P02 e P04, ambos
+com a cobra, olharam o animal em mais de 90\% do tempo e permaneceram em
+todas as chegadas (índices médios de 91,5 e 89,8); P06, P07 e P08 desviaram
+o olhar na maior parte das chegadas, olhando o animal entre 15\% e 32\%
+do tempo (índices de 68,8, 75,0 e 71,8).
+
+\begin{figure}[htbp]
+\centering
+\caption{Reações com o animal aos pés, por participante, e fração média da janela olhando o animal.}
+\label{fig:pes-participante}
+\includegraphics[width=0.9\textwidth]{figures/grafico-pes-participante.png}
+\par\vspace{2pt}
+{\footnotesize P01 não aparece porque as suas sessões foram feitas na versão anterior, sem as janelas de reação.\\
+Fonte: dados da pesquisa (2026).}
+\end{figure}
+
+\paragraph{Passagem pelo rosto.} As 24 passagens ocorreram com baratas,
+17 com P07 e 7 com P08, a uma distância mínima média de 0,17~m. Desviar
+o olhar (13) e permanecer (10) tiveram frequências próximas. A única
+classificação \emph{recuou} não corresponde a um movimento do
+participante, como se explica na Seção~\ref{sec:res-qualidade}.
+
+\paragraph{Encarar e bote.} Em 35 ocasiões um animal percebeu que estava
+sendo encarado e se voltou para o participante; em 22 delas o
+participante desviou o olhar antes do bote, que ocorreu 9 vezes, com
+P04, P07 e P08. Nos 9 botes, a reação foi \emph{permaneceu}, com o
+animal no campo de visão em 77\% da janela, em média, e o animal
+chegando, no ponto mais próximo do bote, a uma distância entre 0,39 e
+2,4~m do participante.
+
+\emph{Interpretação.} A ausência de recuos, somada à predominância do
+desvio do olhar, sugere que, diante do animal que se aproxima, os
+participantes reagiram pelo olhar, e não pelo corpo. Esse é justamente o
+tipo de comportamento que a literatura usa como indicador de esquiva:
+Binder et al. (2022) mediram a esquiva por tarefas de busca e de
+aproximação, e Mohamad et al. (2025) acompanharam o movimento da cabeça.
+A leitura, contudo, exige cautela. Um animal aos pés fica abaixo do
+campo de visão de quem olha para a frente; ``desviar o olhar'' pode
+significar apenas não ter abaixado a cabeça, e não evitar o animal. No
+bote, a permanência é em parte consequência do próprio desenho, já que
+o bote só acontece quando o participante encara o animal. As 22
+ocasiões em que o participante desviou o olhar depois de o animal
+perceber são, por isso, um registro mais informativo do que a reação ao
+bote.
+
+Os dados permitem ainda uma observação, que não é conclusão. Os três
+participantes que deram nota máxima de medo ao animal-alvo não tiveram
+comportamento comum: P04 aproximou-se da cobra, olhou-a quando chegou
+aos pés e a tocou cinco vezes; P07 desviou o olhar em 21 das 34
+chegadas da barata, mas concluiu o Nível~5; P01 relatou desconforto de
+9, em 10, no Nível~3 da cobra (Seção~\ref{sec:res-desconforto}). Com
+seis participantes, não é possível avaliar a relação entre o medo
+declarado e o comportamento, relação que outros trabalhos observaram em
+amostras maiores (LEMMENS; AARTS; DIBBETS, 2024; KRUMNIKL et al., 2026).
+
+\subsection{Interação}
+\label{sec:res-interacao}
+
+Foram registrados 14 toques em animais, feitos pelos cinco participantes
+que têm sessão do Nível~5 com métricas registradas (P04, 5; P08, 4; P02,
+2; P07, 2; P06, 1). Todos foram feitos pela seleção com o olhar,
+a distâncias entre 0,23 e 0,88~m do animal. Houve ainda 11 tentativas de
+toque fora do alcance, isto é, 44\% das 25 tentativas.
+
+\emph{Interpretação.} O toque funcionou e foi procurado por todos os que
+têm o último nível registrado, inclusive por participantes com nota máxima de
+medo. A proporção de tentativas fora do alcance indica que o limite de
+1~m não é evidente para quem usa o sistema, um problema de usabilidade a
+corrigir com uma indicação visual de alcance.
+
+\subsection{Desconforto relatado durante a experiência}
+\label{sec:res-desconforto}
+
+O relato de desconforto, de 0 a 10, foi usado três vezes nas 33 sessões,
+por dois participantes: P01 relatou 9 no Nível~3 da cobra, aos 123~s, e
+seguiu para o Nível~4; P06 relatou 0 no Nível~3 da cobra e 3 no Nível~5
+do rato. Nenhuma sessão teve dois relatos ou mais, de modo que a variação
+do desconforto ao longo do nível não pôde ser calculada.
+
+\emph{Interpretação.} O relato espontâneo foi pouco usado, o que impede
+qualquer análise do desconforto declarado durante a exposição. O relato
+de 9 seguido da continuidade para o nível seguinte mostra, de todo modo,
+que o participante manteve o controle sobre o próprio ritmo, como
+previsto na delimitação ética. Para que essa medida produza dados, o
+relato precisa ser solicitado em momentos definidos, e não apenas
+oferecido.
+
+\subsection{Questionário final}
+\label{sec:res-questionario}
+
+O questionário final foi respondido por dois dos seis participantes:
+P01, que saiu no Nível~4 da cobra, e P07, que concluiu o Nível~5 da
+barata. As notas estão na Tabela~\ref{tab:res-questionario} e na
+Figura~\ref{fig:questionario}.
+
+\begin{table}[htbp]
+\centering
+\caption{Respostas ao questionário final (0 a 10).}
+\label{tab:res-questionario}
+\small
+\begin{tabular}{p{8.4cm}p{1.6cm}p{1.6cm}}
+\toprule
+\textbf{Item} & \textbf{P01} & \textbf{P07} \\
+\midrule
+1. Sensação de estar presente no ambiente virtual & 6 & 8 \\
+2. Realismo do animal & 6 & 8 \\
+3. Facilidade de aprender a usar o sistema & 6 & 10 \\
+4. Facilidade de se deslocar pelo ambiente & 5 & 8 \\
+5. Clareza das instruções & 7 & 10 \\
+6. Desconforto físico (tontura, enjoo)* & 5 & 8 \\
+7. Controle sobre o próprio ritmo & 7 & 9 \\
+\bottomrule
+\end{tabular}
+\par\vspace{2pt}
+{\footnotesize * item invertido: nota alta significa mais desconforto.\\
+Fonte: dados da pesquisa (2026).}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\caption{Respostas ao questionário final, por participante.}
+\label{fig:questionario}
+\includegraphics[width=0.9\textwidth]{figures/grafico-questionario.png}
+\par\vspace{2pt}
+{\footnotesize * item invertido: nota alta significa mais desconforto físico.\\
+Fonte: dados da pesquisa (2026).}
+\end{figure}
+
+Nas perguntas abertas, sobre o que levaria a interromper a experiência,
+P01 respondeu ``Achei tranquilo'' e P07, ``Susto e desconforto''. Sobre o
+que mudaria no sistema, P01 respondeu ``Melhoraria o cenário pra ficar
+ainda mais real'' e P07, ``A possibilidade de se mover para frente e para
+trás''.
+
+\emph{Interpretação.} Com duas respostas, os resultados de percepção
+são indicativos e não descrevem a amostra. Nos itens de usabilidade
+(3 a 5), P07 deu notas de 8 a 10, e P01, de 5 a 7; nos de imersão (1 e
+2), 8 e 6. Ambos se sentiram no controle do próprio ritmo (9 e 7). O
+ponto que mais merece atenção é o desconforto físico: 5 e 8, em 10, em
+um item que pergunta por tontura e enjoo. O desconforto físico é um
+desfecho que a literatura acompanha (BUDIMAN et al., 2026; BUNNELL et
+al., 2026), e notas dessa ordem pedem investigação antes de sessões mais
+longas. As respostas abertas apontam duas direções de melhoria: o
+realismo do cenário, que se relaciona à presença (SLATER et al., 2022),
+e o deslocamento, coerente com o pouco movimento registrado
+(Seção~\ref{sec:res-niveis}).
+
+\subsection{Qualidade dos dados e problemas identificados}
+\label{sec:res-qualidade}
+
+A análise revelou problemas nos próprios registros, reunidos na
+Tabela~\ref{tab:res-qualidade} com o tratamento dado a cada um.
+
+\begin{table}[htbp]
+\centering
+\caption{Problemas identificados nos dados e tratamento adotado na análise.}
+\label{tab:res-qualidade}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}p{4.4cm}}
+\toprule
+\textbf{Problema} & \textbf{Evidência nos dados} & \textbf{Tratamento} \\
+\midrule
+Salto de 1,6~m na altura da câmera & três janelas de reação no celular com a cabeça ``abaixando'' 1,6~m; rastreio posicional detectado em 14 sessões no celular, que não acompanha a posição da cabeça & rastreio posicional, afastamento da cabeça e abaixar não foram analisados; o único \emph{recuou} (rosto, P08) decorre desse salto \\
+Classificação do dispositivo & o mesmo participante aparece como ``celular'' e ``óculos'' em níveis seguidos, separados por menos de um minuto & não houve comparação por dispositivo \\
+Sessões muito curtas & 12 das 33 sessões com menos de 10~s & medianas e médias ponderadas pela duração \\
+Encerramento pela página & 16 das 33 sessões terminaram com a página fechada ou recarregada & ``concluída'' não foi usada como medida de tolerância \\
+Versão anterior & as seis sessões de P01 (30/11) não têm resumo extra nem janelas de reação & P01 fora do tempo de costas e das reações \\
+Sessões sem métricas & duas sessões (P01, Nível~5; P08, aranha, Nível~2) & só nas contagens de sessões \\
+Sessões sem participante & 37 sessões no banco, 35 associadas & as duas excluídas \\
+Som desligado & som ligado em 3 das 35 sessões, todas de P01 & os sons não foram avaliados \\
+Recursos não exercitados & nenhuma sessão com o sapo; nenhum armário aberto perto & sem dados sobre eles \\
+Questionário final & respondido por 2 dos 6 & percepção restrita a dois \\
+\bottomrule
+\end{tabular}
+\par\vspace{2pt}
+{\footnotesize Fonte: dados da pesquisa (2026).}
+\end{table}
+
+Os dois primeiros problemas são da implementação. O salto de altura
+ocorre no celular quando a câmera muda de altura de uma vez
+(provavelmente ao entrar ou sair do modo de Realidade Virtual do
+navegador, o que os registros não permitem confirmar), e foi interpretado pelo sistema como se a cabeça tivesse descido 1,6~m; a
+regra de detecção do rastreio posicional (variação de altura acima de
+2~cm, Seção~\ref{sec:variaveis}) não distingue esse salto de um
+movimento real. A classificação do dispositivo, por sua vez, parece
+refletir o modo de exibição e não necessariamente o aparelho; o registro
+não permite confirmar qual aparelho foi usado em cada sessão. Ambos têm
+correção simples (ignorar variações bruscas de altura entre duas
+amostras e registrar o tipo de sessão de Realidade Virtual informado
+pelo navegador) e foram identificados justamente porque os dados
+brutos e as medidas que compõem cada classificação são gravados.
+
+\subsection{Discussão}
+\label{sec:res-discussao}
+
+\paragraph{O que os resultados mostram sobre o funcionamento.} Os
+registros mostram que o protótipo funcionou em uso real, fora dos testes
+automatizados: seis pessoas fizeram 35 sessões, todos os cinco níveis
+foram usados, e o sistema produziu, durante as sessões, os
+comportamentos dos animais previstos para os níveis mais altos (80
+chegadas aos pés, 24 passagens perto do rosto, 35 animais que
+perceberam estar sendo encarados e 9 botes), registrou 14 toques e gravou
+635 eventos, recuperados integralmente pela exportação da área do
+pesquisador. A gradação de distância chegou ao participante como
+projetada (Figura~\ref{fig:distancia}). Esses resultados sustentam o
+objetivo de desenvolver um protótipo funcional, executável no
+navegador, com coleta estruturada de dados.
+
+\paragraph{Como os participantes reagiram.} Observou-se pouco
+deslocamento, nenhum recuo diante do animal aos pés e predominância do
+desvio do olhar; todos os que têm o Nível~5 registrado tocaram um animal, e
+os relatos espontâneos de desconforto foram raros. A interpretação mais
+cautelosa é que os participantes interagiram com os estímulos sobretudo
+pelo olhar. Se esse padrão reflete esquiva, como na literatura de
+medidas de comportamento (BINDER et al., 2022; MOHAMAD et al., 2025), ou
+apenas a posição dos estímulos em relação ao campo de visão, é uma
+questão que os dados não resolvem.
+
+\paragraph{Diferenças entre os níveis.} A distância mínima diminuiu com o
+nível, por construção. As demais medidas não mostraram tendência
+consistente, e, como cada nível reuniu animais e participantes
+diferentes e a progressão não foi seguida, as diferenças observadas não
+podem ser atribuídas ao nível. A comparação entre níveis, que é a
+pergunta central de um sistema de exposição gradual, exige que os mesmos
+participantes percorram os níveis em ordem, com tempo mínimo em cada um.
+
+\paragraph{Contribuição das métricas.} As métricas e as janelas de
+reação permitiram descrever o que aconteceu nos poucos segundos em que
+o animal se aproxima, o que as médias de nível inteiro diluiriam, e
+mostraram, por exemplo, a diferença entre participantes que olharam o
+animal aos pés e os que desviaram o olhar
+(Figura~\ref{fig:pes-participante}). O fato de cada classificação vir
+acompanhada dos números que a decidiram permitiu, também, identificar o
+artefato de altura e descartar a única classificação de recuo. Por
+outro lado, medidas desenhadas para o movimento da pessoa (aproximação,
+afastamento, recuos) quase não variaram, porque houve pouco movimento.
+
+\paragraph{O que se esperava e o que se observou.} Esperava-se que os
+participantes interagissem de forma intuitiva com o ambiente, que os
+cenários proporcionassem sensação de presença, que o comportamento
+registrado variasse entre os níveis e que os testes revelassem problemas
+de uso. O último ponto se confirmou com clareza (tentativas de toque
+fora do alcance, progressão não seguida, relato pouco usado, artefatos
+de medição). Os dois primeiros têm apenas indícios, de dois
+questionários, com notas de usabilidade de 5 a 10 e de presença de 6 e
+8. A variação entre níveis não pôde ser avaliada, pelas razões
+expostas.
+
+\paragraph{Limitações.} Além das limitações do protótipo já registradas
+(Seção~\ref{sec:avaliacao}), a avaliação teve: amostra de seis
+participantes, homogênea e de conveniência, sem estudantes de
+Psicologia; sessão única e curta (de 2,5 a 6,3~min por participante, bem
+abaixo dos 45 a 180~min das sessões únicas de tratamento descritas por
+Krzystanek et al. (2021), o que reforça que se trata de avaliação de uso,
+e não de exposição terapêutica); progressão não seguida; questionário
+final respondido por dois participantes; som desligado em quase todas as
+sessões; um animal e um recurso (o sapo e o armário) sem uso; e os
+problemas de registro da Tabela~\ref{tab:res-qualidade}. Nenhum
+resultado desta seção constitui evidência de eficácia terapêutica, e
+nenhum dado foi usado para avaliar clinicamente os participantes.
+
+\paragraph{Melhorias indicadas pelos resultados.} Os dados apontam
+melhorias concretas: (1) um modo de estudo que conduza a progressão,
+exigindo a passagem pelos níveis em ordem e um tempo mínimo em cada um;
+(2) a correção do artefato de altura e o registro confiável do
+dispositivo; (3) a solicitação do relato de desconforto em momentos
+definidos; (4) a apresentação do questionário final como etapa da
+sessão, antes da saída; (5) uma indicação visual do alcance do toque;
+(6) maior evidência do controle de deslocamento; (7) atenção ao
+desconforto físico relatado, com sessões mais curtas ou pausas
+programadas, antes de testes mais longos; e (8) a inclusão, nos
+próximos testes, do sapo, dos armários e do som.

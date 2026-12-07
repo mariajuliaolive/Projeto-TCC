@@ -1,0 +1,23 @@
+\documentclass[border=4pt]{standalone}
+\input{estilo}
+\begin{document}
+\begin{tikzpicture}
+% Reações com o animal aos pés, por participante (contagens) e fração
+% média da janela olhando o animal.
+% P02 6/0 (0,93, cobra); P04 4/0 (0,95, cobra); P06 3/12 (0,15, rato e cobra);
+% P07 13/21 (0,32, barata); P08 6/15 (0,22, barata e cobra).
+\begin{axis}[
+  width=12cm, height=6.4cm, xbar stacked, bar width=12pt, barra,
+  xmin=0, xmax=40, xlabel={Janelas com o animal aos pés},
+  ytick={1,2,3,4,5},
+  yticklabels={{P02 (olhou 93\%)},{P04 (olhou 95\%)},{P06 (olhou 15\%)},{P07 (olhou 32\%)},{P08 (olhou 22\%)}},
+  y dir=reverse, enlarge y limits=0.15,
+  legend style={at={(0.97,0.03)}, anchor=south east},
+  xmajorgrids, grid style={gray!20},
+]
+\addplot[fill=azul, draw=none] coordinates {(6,1) (4,2) (3,3) (13,4) (6,5)};
+\addplot[fill=laranja, draw=none] coordinates {(0,1) (0,2) (12,3) (21,4) (15,5)};
+\legend{permaneceu, desviou o olhar}
+\end{axis}
+\end{tikzpicture}
+\end{document}

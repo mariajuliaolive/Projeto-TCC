@@ -70,9 +70,35 @@ def numerar(m):
         titulo = titulo.upper()
     return '\\%s*{%s %s}' % (m.group(1), num, titulo)
 
+figura = [0]
+
 def legenda(m):
+    if m.group(1).startswith('Figura '):   # já numerada (abaixo)
+        return m.group(0)
     tabela[0] += 1
     return '\\caption{Tabela %d - %s}' % (tabela[0], m.group(1))
+
+NOTA = r'\\par\\vspace\{2pt\}\s*\{\\footnotesize\s*((?:[^{}]|\{[^{}]*\})*)\}'
+
+def legenda_de_figura(m):
+    """Figuras têm numeração própria (Figura 1, 2...), como no PDF. O
+    ambiente figure vira três blocos (legenda, imagem em largura real e
+    fonte embaixo): como Figure, o pandoc põe a imagem numa tabela, com
+    largura relativa e a fonte ao lado."""
+    env = m.group(0)
+    figura[0] += 1
+    cap = re.search(r'\\caption\{((?:[^{}]|\{[^{}]*\})*)\}', env).group(1)
+    img = re.search(r'\\includegraphics(?:\[([^\]]*)\])?\{([^}]*)\}', env)
+    fator = re.search(r'width=([\d.]*)\\textwidth', img.group(1) or '')
+    largura = TEXTO_FIG * (float(fator.group(1)) if fator and fator.group(1) else 1.0)
+    nota = re.search(NOTA, env)
+    saida = '\n\n\\begin{legendafig}Figura %d - %s\\end{legendafig}\n\n' % (figura[0], cap)
+    saida += '\\begin{imagemfig}\\includegraphics[width=%.1fcm]{%s}\\end{imagemfig}\n\n' % (largura, img.group(2))
+    if nota:
+        saida += '\\begin{nota}%s\\end{nota}\n\n' % nota.group(1)
+    return saida
+
+TEXTO_FIG = 15.0    # cm: largura útil da página
 
 def preparar(texto):
     texto = re.sub(r'(?m)^%.*\n?', '', texto)                         # comentários
@@ -85,6 +111,9 @@ def preparar(texto):
     # ">{\\raggedright\\arraybackslash}p{..}": o pandoc não entende o
     # prefixo e perde a largura da coluna; fica só o p{..}
     texto = re.sub(r'>\{\\raggedright\\arraybackslash\}', '', texto)
+    texto = re.sub(r'\\begin\{figure\}(?:\[[^\]]*\])?.*?\\end\{figure\}', legenda_de_figura, texto, flags=re.S)
+    # notas abaixo das tabelas (fonte, legenda de símbolos): estilo próprio
+    texto = re.sub(NOTA, lambda m: '\n\n\\begin{nota}%s\\end{nota}\n\n' % m.group(1), texto)
     texto = re.sub(r'\\caption\{((?:[^{}]|\{[^{}]*\})*)\}', legenda, texto)
     texto = re.sub(r'\\rule\{[^}]*\}\{[^}]*\}', '\\\\_\\\\_\\\\_\\\\_\\\\_\\\\_\\\\_\\\\_\\\\_\\\\_', texto)
     # marcadores entre colchetes ([ler], [N], [COMPLETAR...]): o pandoc os
@@ -146,6 +175,22 @@ def trocar_quebras(blocos):
             saida.append(b)
     return saida
 ast['blocks'] = trocar_quebras(ast['blocks'])
+
+# os ambientes próprios (nota, legenda e imagem de figura) chegam como Div
+# com a classe do nome; viram parágrafos com estilo do Word próprio
+ESTILO_DO_DIV = {'nota': 'Nota', 'legendafig': 'Legenda de figura', 'imagemfig': 'Imagem'}
+def estilizar(no):
+    if isinstance(no, list):
+        return [estilizar(x) for x in no]
+    if isinstance(no, dict):
+        if no.get('t') == 'Div':
+            classes = no['c'][0][1]
+            for classe, estilo in ESTILO_DO_DIV.items():
+                if classe in classes:
+                    no['c'][0] = ['', [], [['custom-style', estilo]]]
+        return {k: estilizar(v) for k, v in no.items()}
+    return no
+ast['blocks'] = estilizar(ast['blocks'])
 
 # "{[}" vira um Span vazio em volta do colchete, e o escritor de Word do
 # pandoc o perde dentro de tabelas: desembrulhar Spans sem atributos
@@ -308,6 +353,11 @@ novo('Capa', WD_ALIGN_PARAGRAPH.CENTER, linha=1.15)
 novo('Espaco', WD_ALIGN_PARAGRAPH.LEFT, linha=1.15)
 novo('Natureza', WD_ALIGN_PARAGRAPH.JUSTIFY, esquerda=Cm(7.5), linha=1.0, tam=10)
 novo('SemRecuo', WD_ALIGN_PARAGRAPH.JUSTIFY)
+novo('Nota', WD_ALIGN_PARAGRAPH.CENTER, linha=1.0, tam=10).paragraph_format.space_after = Pt(8)
+st = novo('Legenda de figura', WD_ALIGN_PARAGRAPH.CENTER, linha=1.0, tam=10)
+st.paragraph_format.space_before = Pt(6); st.paragraph_format.space_after = Pt(4)
+st.paragraph_format.keep_with_next = True
+novo('Imagem', WD_ALIGN_PARAGRAPH.CENTER, linha=1.0).paragraph_format.keep_with_next = True
 
 # página do corpo: A4, margens do PDF, número de página no rodapé, logo no cabeçalho
 sec = d.sections[0]
@@ -355,8 +405,10 @@ def borda(el, lados, esp='8'):
         bd.append(b)
 
 TEXTO_CM = 15.0     # largura útil: 21 cm − 3 cm − 3 cm
-print('tabelas no LaTeX:', len(LARGURAS), '| no Word:', len(doc.tables))
-for n, t in enumerate(doc.tables):
+# o pandoc põe cada figura numa tabela de uma célula: essas ficam de fora
+TABELAS = [t for t in doc.tables if not t._tbl.xpath('.//w:drawing')]
+print('tabelas no LaTeX:', len(LARGURAS), '| no Word:', len(TABELAS), '| figuras:', len(doc.tables) - len(TABELAS))
+for n, t in enumerate(TABELAS):
     tblPr = t._tbl.tblPr
     cols = LARGURAS[n] if n < len(LARGURAS) else []
     ncol = len(t.columns)
@@ -386,6 +438,14 @@ for n, t in enumerate(doc.tables):
                 tcW.set(qn('w:w'), str(dxa[c])); tcW.set(qn('w:type'), 'dxa')
         lay = OxmlElement('w:tblLayout'); lay.set(qn('w:type'), 'fixed'); tblPr.append(lay)
     borda(tblPr, ['top', 'bottom'], '12')
+    # tabelas largas (7 colunas ou mais): fonte 9 e margem interna menor,
+    # para os cabeçalhos não partirem palavras ao meio
+    larga = ncol >= 7
+    if larga:
+        mar = OxmlElement('w:tblCellMar')
+        for lado in ['left', 'right']:
+            m = OxmlElement('w:' + lado); m.set(qn('w:w'), '57'); m.set(qn('w:type'), 'dxa'); mar.append(m)
+        tblPr.append(mar)
     w = tblPr.find(qn('w:tblW'))
     if w is not None and len(cols) == ncol:
         w.set(qn('w:type'), 'dxa'); w.set(qn('w:w'), str(sum(dxa)))
@@ -401,7 +461,7 @@ for n, t in enumerate(doc.tables):
                 p.paragraph_format.space_after = Pt(2)
                 p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.LEFT
                 for run in p.runs:
-                    run.font.size = Pt(10)
+                    run.font.size = Pt(9 if larga else 10)
                     if i == 0:
                         run.font.bold = True
 
@@ -425,4 +485,4 @@ u = OxmlElement('w:updateFields'); u.set(qn('w:val'), 'true'); st.append(u)
 doc.core_properties.title = TITULO
 doc.core_properties.author = AUTOR
 doc.save(SAIDA)
-print('tabelas:', len(doc.tables), '| seções numeradas até:', cont, '| legendas:', tabela[0])
+print('tabelas:', len(TABELAS), '| seções numeradas até:', cont, '| legendas:', tabela[0])

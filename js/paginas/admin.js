@@ -92,6 +92,18 @@
   const NOME_DA_REACAO = { recuou: 'recuou', desviou: 'desviou o olhar', permaneceu: 'permaneceu' };
   const COR_DA_REACAO = { recuou: '#e76624', desviou: '#d28e05', permaneceu: '#338ced' };
 
+  /* final.js grava o questionário final como { escala: {presenca: 7,
+     ...}, texto: {interromperia: '...', mudaria: '...'}, animal,
+     nivel_alcancado, motivo_saida, invertidas }. O painel lê as
+     respostas por id (r.presenca, r.mudaria): aqui as notas e os
+     textos sobem para o primeiro nível, e o resto continua lá. Uma
+     linha já plana (formato antigo) passa sem mudança. */
+  function comRespostasPlanas(linha) {
+    const r = linha && linha.respostas;
+    if (!r || (typeof r.escala !== 'object' && typeof r.texto !== 'object')) { return linha; }
+    return Object.assign({}, linha, { respostas: Object.assign({}, r, r.escala || {}, r.texto || {}) });
+  }
+
   /* ÍNDICE DE PERMANÊNCIA AOS PÉS (0 a 100), por ida do animal aos pés.
      Média simples de três componentes, todos medidos em toda janela:
        ficou     1 - recuo/0,5 m   (não se afastar = 1; 50 cm ou mais = 0)
@@ -429,7 +441,7 @@
     t.finais.forEach(function (r) {
       if (!r.participante_id) { return; }
       const p = participante(r.participante_id);
-      if (!p.final || String(r.criado_em) > String(p.final.criado_em)) { p.final = r; }
+      if (!p.final || String(r.criado_em) > String(p.final.criado_em)) { p.final = comRespostasPlanas(r); }
     });
 
     const metricaDaSessao = new Map();
